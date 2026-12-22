@@ -81,6 +81,14 @@ final class EngineSound implements Runnable {
     static volatile boolean ringRefused;
     /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows). */
     static final long SOURCE_POLL_MS=1000;
+    /** Every output's start and end (owner 12-22, kernel sources report 1절, C457 tcc893x = our V141's): the main output 자동
+     *  plays on (Audio1 I2S, tcc-pcm-ch1.c:606-688) turns its volume back in one step 20 ms after the clock starts and stops
+     *  with no mute, closing after 3 s of no audio; route 0's (SPDIF, tcc-pcm.c) has no mute at all. So a new output first
+     *  plays START_SILENCE_MS of zeros (the output's start and its volume step land on silence), then FADE_IN_MS up from 0;
+     *  a stop fades FADE_OUT_MS down to 0 and plays zeros until the fade has left the track (drain), and only then stops it.
+     *  While it plays nothing stops, pauses or re-creates the track; 자동's source change fades out, then opens the new one. */
+    static final int START_SILENCE_MS=200,FADE_IN_MS=100,FADE_OUT_MS=80;
+    static final int START_SILENCE=START_SILENCE_MS*EngineSynth.RATE/1000,FADE_IN=FADE_IN_MS*EngineSynth.RATE/1000,FADE_OUT=FADE_OUT_MS*EngineSynth.RATE/1000;
     /** A micom audio mode's track session (V141 MicomAudioService.setAudioSessionTrack, names AudioManager.SESSION_TRACK_*) for the
      *  sources the Android main output carries; 0 for the rest (radio, CarPlay, none): route 0. Bluetooth 14: session 13, its
      *  track playing on the main output in our car's dump (12-21 evening, Server at 44.1 kHz). */
@@ -101,6 +109,10 @@ final class EngineSound implements Runnable {
     static volatile int process;
     private SoundLink.Client link;
     private volatile Thread thread;
+    /** The last thread stopped, still fading out and draining (at most about 0.3 s); a new one waits for it. */
+    private volatile Thread fading;
+    /** True while a thread plays or still fades out (:sound says it is quiet only after that, SoundLink). */
+    boolean sounding(){Thread t=thread,f=fading;return t!=null&&t.isAlive()||f!=null&&f.isAlive();}
     volatile float volume=.7f;
     private int route=-1;
     /** A one-shot beep (ShiftBeep.pcmMix, already at EngineSynth.RATE, mono) mixed into the stream so a shift beep is
@@ -161,8 +173,8 @@ final class EngineSound implements Runnable {
     /** Idempotent. route -1 stops. A new route stops the old thread first, so its endAudio never closes the new path. */
     synchronized void play(int r){
         if(data!=null&&process==1&&!SoundLink.failed){   // :sound: never this thread at the same time
-            Thread old=thread;thread=null;
-            if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+            Thread old=thread;thread=null;if(old!=null)fading=old;
+            Thread f=fading;if(f!=null)try{f.join(1500);}catch(InterruptedException e){Thread.currentThread().interrupt();}   // its fade first: never two at once
             dead=false;route=-1;startedRec=-1;
             if(link==null)link=new SoundLink.Client(context,this);
             link.want(r);return;}
@@ -170,17 +182,21 @@ final class EngineSound implements Runnable {
         if(dead){if(r>=0&&SystemClock.uptimeMillis()-diedAt<RETRY_MS)return;dead=false;thread=null;route=-1;}
         int k=rec,g=EnginePackIn.gen;
         if(r==route&&(r<0||k==startedRec&&g==startedGen))return;
-        Thread old=thread;thread=null;
-        if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+        Thread old=thread;thread=null;if(old!=null)fading=old;   // it fades out on its own (FADE_OUT_MS, then drains): the caller (the UI) never waits
         route=r;startedRec=k;startedGen=g;
         if(k>=0&&r>=0&&!EngineSamplePack.installed(EngineSamplePack.folder(context.getFilesDir())))return;   // no pack: silent until one comes (gen)
-        if(r>=0&&r<=MIX){thread=new Thread(this,"engine-sound");thread.start();}
+        if(r>=0&&r<=MIX){final Thread before=fading;   // the new thread opens only after the old one closed, so its endAudio never closes the new path
+            thread=new Thread(new Runnable(){public void run(){
+                if(before!=null)try{before.join(1500);}catch(InterruptedException e){Thread.currentThread().interrupt();}
+                EngineSound.this.run();}},"engine-sound");
+            thread.start();}
     }
 
     /** One output: the track and the micom path it holds (route 0..3, MIX or SRC). 자동 swaps it while the sound plays. */
     private static final class Out{
         int r,micom=-1,stream,blk,bytes,session;long aheadMs;
         AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open;double lastGain;
+        long frames,endDue;int fadeOut=-1;   // frames written since it opened (START_SILENCE, FADE_IN); frames of the fade-out left (-1 = playing); when a yield's endAudio is due (0 = none)
         Ring ring;SourceTone tone;long moved,still;boolean ran;   // SRC: the static ring, its tone (SourceTone), when its position last moved (still: since when it stands, 0 = moving), whether it ever did
     }
     /** Opens route r (SRC: session) as run() always did; null when the track is refused (logged). */
@@ -268,7 +284,22 @@ final class EngineSound implements Runnable {
         if(o.micom>=0)pathType=-1;
         if(o.track!=null){try{if(now){o.track.pause();o.track.flush();}o.track.stop();}catch(IllegalStateException ignored){/* never started */}o.track.release();}
         if(o.ears!=null)o.ears.unregister();
-        if(o.router!=null&&(o.yield==null||o.open&&!o.yield.skipEnd(SystemClock.uptimeMillis()))){if(o.mix!=null)o.mix.close();else endMicom(o.router,o.micom);}
+        if(o.router!=null&&(o.endDue>0||o.yield==null||o.open&&!o.yield.skipEnd(SystemClock.uptimeMillis()))){if(o.mix!=null)o.mix.close();else endMicom(o.router,o.micom);}
+    }
+    /** After the fade-out: zeros until the faded sound has left the track, so the stop that follows lands on silence. */
+    private static void drain(Out o){
+        int blk=o.blk;
+        if(o.ring!=null){
+            int a=o.ring.ahead(o.track.getPlaybackHeadPosition(),blk);
+            o.ring.put(new short[RING],Math.max(0,RING-a-blk));   // all the head reaches after our fade, up to just behind it: 0
+            o.track.write(o.ring.pcm,0,RING);
+            SystemClock.sleep((a+blk)*1000L/EngineSynth.RATE+20);}
+        else{short[] z=new short[blk];
+            for(int n=o.bytes/2;n>0;n-=blk)if(o.track.write(z,0,Math.min(blk,n))<0)break;}   // a buffer of zeros: the write waits until the fade has played
+    }
+    /** A yield's endAudio, once the faded sound has left the track. */
+    private static void endNow(Out o,long up){
+        o.endDue=0;if(o.micom>=0)pathType=-1;o.yield.ownEndCalled(up);if(o.mix!=null)o.mix.close();else endMicom(o.router,o.micom);
     }
     /** 자동: the route for the source now (SRC with its session, else route 0) and one log line. */
     private static int[] auto(Object modes,int was){
@@ -312,11 +343,18 @@ final class EngineSound implements Runnable {
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
-            while(thread==Thread.currentThread()){
-                if(follow&&SystemClock.uptimeMillis()-polled>=SOURCE_POLL_MS){   // 자동: the source changed: the new output first, then the old one cut
+            int swapR=-1,swapS=0;   // 자동's next output, once this one faded out (-1 = none)
+            while(true){
+                boolean stop=thread!=Thread.currentThread();
+                if((stop||swapR>=0)&&o.fadeOut<0)o.fadeOut=FADE_OUT;   // stopping or swapping: down to 0 first
+                if(o.fadeOut==0){
+                    drain(o);
+                    if(stop||swapR<0)break;
+                    close(o,false);Out n=open(swapR,mode,pl,swapS,min);if(n==null&&swapR==SRC)n=open(0,mode,pl,0,min);
+                    swapR=-1;if(n==null)break;o=n;continue;}   // the new one starts with its silence and fade-in
+                if(follow&&swapR<0&&o.fadeOut<0&&SystemClock.uptimeMillis()-polled>=SOURCE_POLL_MS){   // 자동: the source changed: this output fades out, then the new one opens
                     polled=SystemClock.uptimeMillis();int[] a=auto(modes,srcMode);srcMode=a[0];int ses2=ringRefused?0:a[1],want=ses2>0?SRC:0;
-                    if(want!=o.r||ses2!=o.session){Out n=open(want,mode,pl,ses2,min);if(n==null&&want==SRC)n=open(0,mode,pl,0,min);
-                        if(n!=null){Out old=o;o=n;close(old,true);}}}
+                    if(want!=o.r||ses2!=o.session){swapR=want;swapS=ses2;}}
                 final int blk=o.blk;
                 if(o.ring!=null){   // the ring: render only when its lead is short, else wait for the track to play some
                     int pos=o.track.getPlaybackHeadPosition();long up=SystemClock.uptimeMillis();
@@ -360,24 +398,32 @@ final class EngineSound implements Runnable {
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
                     if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beep.get()!=null,o.lastGain);
-                        if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=mix!=null?mix.start():micomStart(router,micom);
+                        if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){if(o.endDue>0)endNow(o,up);yield.ownStartCalled(up);boolean ok=mix!=null?mix.start():micomStart(router,micom);
                             if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);o.open=ok;if(ok)pathType=micom;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}
                         else if(act==SoundYield.ACT_CLOSE){
-                            pathType=-1;if(o.open&&!yield.skipEnd(up)){yield.ownEndCalled(up);if(mix!=null)mix.close();else endMicom(router,micom);}
+                            if(o.open&&!yield.skipEnd(up))o.endDue=up+o.aheadMs+blk*1000L/EngineSynth.RATE;else pathType=-1;   // endAudio once the faded sound has left the track (the gain reached 0 only in what we write)
                             if(o.open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
-                            o.open=false;}}
+                            o.open=false;}
+                        if(o.endDue>0&&up>=o.endDue)endNow(o,up);}
                     double g=o.open?yield.gain(up):0,g0=o.lastGain;o.lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
                     if(g<1||g0<1)for(int i=0;i<blk;i++)f[i]*=(float)(g0+(g-g0)*(i+1)/blk);   // ramp across the block: no zipper
                 }
                 if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1)+", "+(loops!=null?"loops":recorded!=null?"recording":"synth")+(o.ring!=null?", ring late "+o.ring.late+" lead "+o.ring.lead+(leadAuto?" auto":""):"")+(o.tone!=null?", "+o.tone.stats():""));cost=0;made=0;}
                 if(synth.flames!=flames){flames=synth.flames;if(volume>0)EngineSynth.flameAt=now+o.aheadMs;}
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
+                if(o.frames<START_SILENCE+FADE_IN)bm=null;   // after the start's silence and fade-in, so it is heard whole
                 if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
                 if(bm!=null){int bp=bm.pos;float bg=bm.gain;short[] bq=bm.pcm;
                     for(int i=0;i<blk&&bp<bq.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bq[bp]/32000f)*bg);}
                     bm.pos=bp;if(bp>=bq.length)beep.compareAndSet(bm,null);}
                 if(o.tone!=null)o.tone.process(f,0,blk);
+                if(o.frames<START_SILENCE+FADE_IN||o.fadeOut>=0){   // START_SILENCE_MS: zeros, then up from 0; a stop: down to 0
+                    for(int i=0;i<blk;i++){long m=o.frames+i;float g=m<START_SILENCE?0:Math.min(1,(m-START_SILENCE)/(float)FADE_IN);
+                        if(o.fadeOut>=0)g*=Math.max(0,o.fadeOut-i)/(float)FADE_OUT;
+                        f[i]*=g;}
+                    if(o.fadeOut>=0)o.fadeOut=Math.max(0,o.fadeOut-blk);}
+                o.frames+=blk;
                 for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.

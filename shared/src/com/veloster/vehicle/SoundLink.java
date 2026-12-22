@@ -93,7 +93,7 @@ final class SoundLink {
                         out.flush();
                         while(in.available()>=STATE_LEN)state(in);
                         if(off){   // :sound off first (its state says route -1), then close: quit waits for that, at most 1 s
-                            if(route<0&&stateAt>=offAt){if(quietAt<0)quietAt=up;}else quietAt=-1;
+                            if(route==-1&&stateAt>=offAt){if(quietAt<0)quietAt=up;}else quietAt=-1;
                             if(quit&&(quietAt>=0||up-offAt>=1000)||up-offAt>=LINGER_MS)break;}
                         SystemClock.sleep(VALUES_MS);
                     }catch(IOException e){   // :sound died (or was killed): again, a few times
@@ -212,7 +212,7 @@ final class SoundLink {
                     boolean late=at>=0&&up-at>STALL_MS;
                     if(late!=stalled){stalled=late;android.util.Log.w("VehicleDash","Engine sound (:sound): "+(late?"no values from the app for "+STALL_MS+" ms, off":"values again"));}
                     synchronized(want){s.play(stalled||at<0?-1:want[0]);}   // no values yet: quiet until the first   // also retries a thread that ended by itself, as soundTick does in the app
-                    int r=s.route();
+                    int r=s.route();if(r<0&&s.sounding())r=-2;   // -2: off but still fading out (the app plays here only after -1)
                     out.writeByte('T');out.writeInt(r);out.writeInt(EngineSound.pathType);out.writeBoolean(EngineSynth.voiced);out.writeBoolean(EngineSound.revActive);out.writeLong(EngineSynth.flameAt);out.flush();
                     SystemClock.sleep(STATE_MS);
                 }

@@ -169,7 +169,14 @@ public class EngineMixRuntime {
  static short[] next(AudioTrack t,long ms)throws Exception{SystemClock.now+=ms;t.next.release();return block(t);}
  static boolean audible(short[] pcm){for(short p:pcm)if(p!=0)return true;return false;}
  static EngineSound sound(){EngineSound s=new EngineSound(new Context(),new Telemetry());s.volume(70);return s;}
- static void closed(EngineSound sound,AudioTrack t){sound.play(-1);check(t.stopped&&t.released,"track closed");cases++;}
+ /** Past the start's silence and fade-in (EngineSound.START_SILENCE_MS + FADE_IN_MS): the first block heard. */
+ static short[] heard(AudioTrack t)throws Exception{for(int k=0;k<40;k++){short[] p=next(t,50);if(audible(p))return p;}return new short[0];}
+ /** play(-1) returns at once; the old thread fades out and drains on its own (writes go on until the track stops). */
+ static void stop(EngineSound sound,AudioTrack t)throws Exception{sound.play(-1);pump(t);}
+ static void pump(AudioTrack t)throws Exception{long until=System.nanoTime()+3000000000L;while(!(t.stopped&&t.released)&&System.nanoTime()<until){t.next.release();Thread.sleep(1);}}
+ /** The last write before the stop: zeros (a stream: all of it; the ring: all the head reaches after the fade). */
+ static boolean endsSilent(AudioTrack t){short[] last=null;for(short[] p:t.blocks)last=p;if(last==null)return true;int z=0;for(short v:last)if(v==0)z++;return t.mode==AudioTrack.MODE_STATIC?z>=last.length/2:z==last.length;}
+ static void closed(EngineSound sound,AudioTrack t)throws Exception{stop(sound,t);check(t.stopped&&t.released,"track closed");check(endsSilent(t),"ends on silence");cases++;}
  static void mix()throws Exception{
   check(EngineSound.MIX==SettingsLayoutRoutes.N,"the mix has no route name: 기본 opens it by 소리 위치");
   for(int mode:new int[]{SoundYield.OFF,SoundYield.DUCK,SoundYield.STOP}){
@@ -181,7 +188,7 @@ public class EngineMixRuntime {
    check(MicomAudioManager.state.priority==3&&!MicomAudioManager.state.muteMain&&MicomAudioManager.state.volumeGroup==0x26,"same mix, voice guidance volume");
    check(MicomAudioManager.startPosition==6&&MicomAudioManager.state.position==6,"every speaker before and after the start");
    check(android.util.Log.engineStart.contains("position 6 0x207 mode 5"),"the log says the position and mode: "+android.util.Log.engineStart);
-   check(audible(pcm),"our own callbacks do not silence it, mode="+mode);
+   check(audible(heard(t)),"our own callbacks do not silence it, mode="+mode);
    next(t,50);check(MicomAudioManager.starts.size()==1,"opened once");
    closed(sound,t);check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x44,"closes our channel once");
   }
@@ -219,7 +226,7 @@ public class EngineMixRuntime {
  }
  static void bufferRefused()throws Exception{
   reset();EngineSound.yieldMode=SoundYield.OFF;AudioTrack.refuseSmall=true;
-  EngineSound sound=sound();sound.play(EngineSound.MIX);AudioTrack t=track(2);block(t);check(audible(next(t,50)),"plays");
+  EngineSound sound=sound();sound.play(EngineSound.MIX);AudioTrack t=track(2);block(t);check(audible(heard(t)),"plays");
   check(AudioTrack.tracks.size()==2&&AudioTrack.tracks.get(0).released&&t.requested==4096,"refused: the minimum once");
   closed(sound,t);check(MicomAudioManager.starts.size()==1&&MicomAudioManager.ends.size()==1,"own channel once");
  }
@@ -234,7 +241,7 @@ public class EngineMixRuntime {
   int[][] cases={{EngineSound.PLACE_ALL,6,5},{EngineSound.PLACE_REAR,4,4}};
   for(int[] c:cases)for(boolean reset:new boolean[]{false,true}){
    reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=c[0];MicomAudioManager.resetOnStart=reset;EngineSound sound=sound();
-   sound.play(0);AudioTrack t=track(1);block(t);check(audible(next(t,50)),"plays, place="+c[0]);
+   sound.play(0);AudioTrack t=track(1);block(t);check(audible(heard(t)),"plays, place="+c[0]);
    check(t.stream==5&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x44,"our channel, not the alarm path, place="+c[0]);
    check(MicomAudioManager.startPosition==c[1],"position "+c[1]+" when startAudio reads it");
    check(MicomAudioManager.state.position==c[1]&&MicomAudioManager.state.priority==3,"set again after a start that reset it="+reset);
@@ -259,30 +266,30 @@ public class EngineMixRuntime {
    check(a.stream==12&&a.session==0&&MicomAudioManager.created==0,"radio: route 0, mode="+mode);
    check(android.util.Log.engineSource.contains("mode 2 (radio) session 0 -> route 0"),"logged: "+android.util.Log.engineSource);
    if(mode==SoundYield.OFF)check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"the alarm path");
-   MicomAudioManager.audioMode=9;SystemClock.now+=EngineSound.SOURCE_POLL_MS;a.next.release();
-   AudioTrack b=track(2);check(b!=a,"a new track");block(b);check(audible(next(b,50))||mode!=SoundYield.OFF,"plays on the source's session");
+   MicomAudioManager.audioMode=9;SystemClock.now+=EngineSound.SOURCE_POLL_MS;a.next.release(100);
+   AudioTrack b=track(2);check(b!=a,"a new track");block(b);check(audible(heard(b))||mode!=SoundYield.OFF,"plays on the source's session");
    check(b.stream==3&&b.session==11,"USB: music stream on session 11, mode="+mode);
-   check(a.flushed&&a.stopped&&a.released,"the old track cut");
+   check(a.stopped&&a.released&&!a.flushed&&endsSilent(a),"the old track faded out to silence, then stopped");
    check(android.util.Log.engineSource.contains("mode 9 (USB) session 11 -> route 5"),"logged: "+android.util.Log.engineSource);
    check(android.util.Log.engineStart.contains("session 11"),"start logged: "+android.util.Log.engineStart);
    if(mode==SoundYield.OFF)check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x41&&MicomAudioManager.starts.size()==1,"route 0's path closed, nothing opened for USB");
    next(b,50);check(AudioTrack.tracks.size()==2,"same source: no swap");
-   MicomAudioManager.audioMode=2;SystemClock.now+=EngineSound.SOURCE_POLL_MS;b.next.release();
+   MicomAudioManager.audioMode=2;SystemClock.now+=EngineSound.SOURCE_POLL_MS;b.next.release(100);
    AudioTrack c=track(3);block(c);next(c,50);
    check(c.stream==12&&c.session==0&&b.released,"radio: back to route 0, mode="+mode);
    closed(sound,c);
   }
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=25;EngineSound sound=sound();
-  sound.play(0);AudioTrack t=track(1);block(t);check(audible(next(t,50)),"plays");
+  sound.play(0);AudioTrack t=track(1);block(t);check(audible(heard(t)),"plays");
   check(t.stream==3&&t.session==12&&MicomAudioManager.starts.isEmpty()&&MicomAudioManager.created==0,"USB video from the start: session 12, no micom call");
   closed(sound,t);check(MicomAudioManager.ends.isEmpty(),"nothing closed that was not opened");
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;sound=sound();
-  sound.play(0);t=track(1);block(t);check(audible(next(t,50)),"plays");
+  sound.play(0);t=track(1);block(t);check(audible(heard(t)),"plays");
   check(t.stream==3&&t.session==13&&MicomAudioManager.starts.isEmpty()&&MicomAudioManager.created==0,"bluetooth: session 13, no micom call");
   check(android.util.Log.engineSource.contains("mode 14 (bluetooth) session 13 -> route 5"),"logged: "+android.util.Log.engineSource);
   closed(sound,t);
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseSession=true;sound=sound();
-  sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
+  sound.play(0);t=track(2);block(t);check(audible(heard(t)),"plays");
   check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused (the ring, no stream tried): route 0 (front)");
   check(!EngineSound.ringRefused,"a refused session is not the ring's fault");
   closed(sound,t);
@@ -353,7 +360,7 @@ public class EngineMixRuntime {
   closed(sound,t);
   // refused by the firmware: route 0 from the start
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseStatic=true;sound=sound();
-  sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
+  sound.play(0);t=track(2);block(t);check(audible(heard(t)),"plays");
   check(t.mode==AudioTrack.MODE_STREAM&&t.session==0&&t.stream==12&&AudioTrack.tracks.get(0).released&&MicomAudioManager.starts.get(0)==0x41,"ring refused: route 0");
   closed(sound,t);
  }
@@ -412,27 +419,61 @@ public class EngineMixRuntime {
   final EngineSound app=sound();app.play(0);AudioTrack t=track(1);block(t);
   check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return app.route()==0;}},2000),"the app sees :sound's route (0, as in the app): "+app.route());
   check(t.mode==AudioTrack.MODE_STATIC&&t.session==13&&AudioTrack.tracks.size()==1,"one player, the ring on the source's session");
-  check(audible(next(t,50)),":sound plays the app's values");
+  check(audible(heard(t)),":sound plays the app's values");
   // a beep rides on :sound's stream
   short[] bp=new short[300];java.util.Arrays.fill(bp,(short)9000);app.mixBeep(bp,1f);
   check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&b.pcm.length==300;}},2000),"the beep went to :sound");
   check(app.beep.get()==null,"never queued in the app");
   // the app stops (a hang, not a GC): :sound closes after STALL_MS; values again: it plays again
-  fs.pause=true;Thread.sleep(100);SystemClock.now+=SoundLink.STALL_MS+200;t.next.release();
+  fs.pause=true;Thread.sleep(100);SystemClock.now+=SoundLink.STALL_MS+200;t.next.release(100);
   final AudioTrack t1=t;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return t1.released;}},3000),"no values for "+SoundLink.STALL_MS+" ms: :sound off");
   fs.pause=false;AudioTrack t2=track(2);block(t2);check(t2!=t&&AudioTrack.tracks.size()==2&&!t2.released,"values again: plays again");
   // engine_sound_process back to 0: the app plays only after :sound went quiet (never both)
   EngineSound.process=0;app.play(-1);
   for(int k=0;k<200&&AudioTrack.tracks.size()==2;k++){t2.next.release();app.play(0);Thread.sleep(10);}
   AudioTrack t3=track(3);check(t2.released&&t3!=t2,"in the app only after :sound closed its track");block(t3);
-  app.play(-1);check(t3.stopped&&t3.released,"in-app closes as before");
+  stop(app,t3);check(t3.stopped&&t3.released&&endsSilent(t3),"in-app closes as before, on silence");
   // the process dies: dialled again, then after FAIL_MAX the app plays it itself
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound.process=1;
   final FakeSound dead=new FakeSound();dead.kill=true;SoundLink.dialer=dead;final EngineSound app2=sound();app2.play(0);
   check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return SoundLink.failed;}},5000)&&dead.dials==SoundLink.FAIL_MAX,"gave up after "+SoundLink.FAIL_MAX+" dials: "+dead.dials);
   Thread.sleep(50);app2.play(0);AudioTrack t4=track(1);block(t4);check(t4.session==13&&AudioTrack.tracks.size()==1,"then in the app, the ring as before");
-  app2.play(-1);
+  stop(app2,t4);
   SoundLink.dialer=null;SoundLink.failed=false;EngineSound.process=0;cases++;
+ }
+ /** Every output's start and end (owner 12-22, kernel sources 1절: the outputs turn their volume back in one step and stop
+  *  with no mute): START_SILENCE_MS of zeros, then up from 0, a beep after that; a stop fades down to 0, then a buffer of
+  *  zeros before the track stops; a yield's endAudio only once the faded sound has left the track. */
+ static void fades()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_FRONT;EngineSound sound=sound();
+  short[] bp=new short[300];java.util.Arrays.fill(bp,(short)9000);
+  sound.play(0);AudioTrack t=track(1);sound.mixBeep(bp,1f);
+  java.util.List<Short> all=new java.util.ArrayList<Short>();short[] p=block(t);
+  check(sound.beep.get()!=null,"a beep waits for the fade-in");
+  for(int k=0;k<30;k++){for(short v:p)all.add(v);p=next(t,50);}
+  check(sound.beep.get()==null,"then it plays");
+  int first=0;while(first<all.size()&&all.get(first)==0)first++;
+  check(first>=EngineSound.START_SILENCE&&first<EngineSound.START_SILENCE+512,"silence first: "+first+" frames");
+  int a=0,b=0;for(int i=first;i<first+EngineSound.FADE_IN/10;i++)a=Math.max(a,Math.abs(all.get(i)));
+  for(int i=first+EngineSound.FADE_IN;i<all.size();i++)b=Math.max(b,Math.abs(all.get(i)));
+  check(b>0&&a*3<b,"then up from 0: "+a+" against "+b);
+  sound.play(-1);java.util.List<Short> tail=new java.util.ArrayList<Short>();long until=System.nanoTime()+3000000000L;
+  while(!(t.stopped&&t.released)&&System.nanoTime()<until){short[] q=t.blocks.poll(5,TimeUnit.MILLISECONDS);if(q!=null)for(short v:q)tail.add(v);t.next.release();}
+  for(short[] q:t.blocks)for(short v:q)tail.add(v);
+  int last=tail.size()-1;while(last>=0&&tail.get(last)==0)last--;
+  check(t.stopped&&t.released&&last>=0&&last<EngineSound.FADE_OUT+2*512,"faded within "+EngineSound.FADE_OUT+" frames: last sound at "+last);
+  int end=0;for(int i=Math.max(0,last-20);i<=last;i++)end=Math.max(end,Math.abs(tail.get(i)));
+  check(end*10<b,"down to 0 before the zeros: "+end);
+  check(tail.size()-1-last>=2048-512,"a buffer of zeros before the stop: "+(tail.size()-1-last));cases++;
+  // 양보 on route 0: the prompt's fade reaches 0 in what we write; endAudio waits until that has played
+  reset();EngineSound.yieldMode=SoundYield.STOP;EngineSound.place=EngineSound.PLACE_FRONT;sound=sound();
+  sound.play(0);t=track(1);heard(t);for(int k=0;k<6;k++)next(t,50);
+  check(MicomAudioManager.starts.size()==1&&MicomAudioManager.ends.isEmpty(),"the alarm path open");
+  ServiceManager.event(0xf,3);   // a navi prompt starts
+  long silentAt=-1;for(int k=0;k<60&&MicomAudioManager.ends.isEmpty();k++){short[] q=next(t,50);if(silentAt<0&&!audible(q))silentAt=SystemClock.now;}
+  check(silentAt>0&&MicomAudioManager.ends.size()==1,"yielded, then closed");
+  check(SystemClock.now-silentAt>=200,"endAudio only after the faded sound left the track: "+(SystemClock.now-silentAt)+" ms");
+  ServiceManager.event(0x10,3);closed(sound,t);
  }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
@@ -441,7 +482,7 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();process();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -472,7 +513,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 37 engine mix cases', result.stdout)
+            self.assertIn('PASS 39 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
