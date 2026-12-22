@@ -173,8 +173,8 @@ final class FloatSkin extends ClusterKit {
             float room=(cw-24*k-hiW)/(6*ls);if(st())pixel(c,clip(d.en.length()<=room?d.en:d.es,room),x+12*k,y+19*k-7*ls,ls,0xffffd84a);   // a long name: its short form, then cut
             if(!dy())break;
             if(pk)pixel(c,hi,x+cw-12*k-(hi.length()*6-1)*ls,y+19*k-7*ls,ls,0xffff6aa0);
-            String pv=d.val.equals("—")?"--":d.val;if(pv.length()*6-1>cw-20*k)pv=FloatPanel.kilo(pv,cw-20*k);int sc=vs,wl=d.wide==null?0:d.wide.length();while(sc>1&&(Math.max(wl,pv.length())*6-1)*sc>cw-20*k)sc--;FloatLayouts.own=sc;if((pv.length()*6-1)*sc>cw-20*k)FloatLayouts.cuts++;   // the value only shrinks, never cut
-            pixel(c,pv,x+12*k+Math.max(0,Math.min((wl-pv.length())*6*sc,cw-20*k-(pv.length()*6-1)*sc)),y+26*k+(vs-sc)*3.5f,sc,warn(d.lv,0xffffffff));
+            String pv=d.val.equals("—")?"--":d.val;if(pv.length()*6-1>cw-20*k)pv=FloatPanel.kilo(pv,cw-20*k);int sc=vs,wl=d.wide==null?0:d.wide.length();while(sc>1&&(Math.max(wl,pv.length())*6-1)*sc>cw-20*k)sc--;FloatLayouts.own=sc;FloatLayouts.ownX=x+12*k;if((pv.length()*6-1)*sc>cw-20*k)FloatLayouts.cuts++;   // the value only shrinks, never cut
+            pixel(c,pv,x+12*k,y+26*k+(vs-sc)*3.5f,sc,warn(d.lv,0xffffffff));
             if(d.bar){int n=9;for(int i=0;i<n;i++)fill(c,Math.round(x+(12+i*11)*k),Math.round(y+47*k),Math.round(x+(21+i*11)*k),Math.round(y+53*k),lit(i,n,f,d.zero,has)?(i>=7?0xffff3d3d:0xff3ddc5a):0xff2a2a2a);}
             break;}
         case VU:{   // the cassette screen's ivory VU meter: an arc, a red zone, a needle, the value at the bottom
@@ -209,7 +209,7 @@ final class FloatSkin extends ClusterKit {
                 if(x>.5f)fill(c,x,y+12*k,x+1,y+ch-12*k,wh?0x16000000:0x1cffffff);if(y>.5f)fill(c,x+12*k,y,x+cw-12*k,y+1,wh?0x16000000:0x1cffffff);}
             if(dy()&&pk)text(c,"▲ "+d.pk,x+cw-12*k,y+19*k,8.5f*k,mut,Paint.Align.RIGHT,Typeface.DEFAULT);
             if(dy()){Typeface vt=vf();float vs=27*k,vw=valW(d,vs,vt),uw=width(d.unit,10*k,Typeface.DEFAULT),mx=cw-24*k-uw-3*k;if(vw>mx&&vw>0){vs*=mx/vw;vw=mx;}
-                text(c,d.val,x+12*k+vw,y+47*k,vs,vcol,Paint.Align.RIGHT,vt);text(c,d.unit,x+12*k+vw+3*k,y+47*k,10*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
+                text(c,d.val,x+12*k,y+47*k,vs,vcol,Paint.Align.LEFT,vt);text(c,d.unit,x+12*k+vw+3*k,y+47*k,10*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
             if(d.bar){float bl=x+12*k,br=x+cw-12*k,bt=y+54*k;if(st())round(c,bl,bt,br,bt+3*k,1.5f*k,trk);
                 if(dy()&&has){float lo=bl+(br-bl)*Math.min(d.zero,f),hi=bl+(br-bl)*Math.max(d.zero,f);round(c,lo,bt,Math.max(hi,lo+3*k),bt+3*k,1.5f*k,d.lv>0?vcol:acc);
                     if(pk){float px=bl+(br-bl)*pf;fill(c,px-.5f*k,bt-2*k,px+.5f*k,bt+5*k,mut);}}}

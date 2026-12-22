@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222m] 2026-12-22
+플로팅: 숫자는 이름 아래 왼쪽부터, 단위는 예전 크기 | Floating: numbers from the left, units full size
+에코: RPM 숫자 크기 그대로 | Eco: rpm number size steady
+
 [car test-1222l] 2026-12-22
 엔진음: 음악을 다시 틀면 엔진음도 다시 | Engine sound: back when the music resumes
 엔진음: 공회전 부드럽게 · 44.1 kHz 시험(숨은 값) | Engine sound: idle smoothing, 44.1 kHz trial

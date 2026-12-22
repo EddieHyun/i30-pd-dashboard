@@ -125,15 +125,15 @@ final class FloatLayouts extends ClusterKit {
     private void t(Canvas c,String s,float x,float y,float size,int col,Paint.Align al,Typeface tf){if(pix)pix(c,s,x,y,size,Float.MAX_VALUE,col,al);else text(c,s,x,y,size,col,al,tf);}
     private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al){return pix(c,s,x,y,size,max,col,al,false,0);}
     /** name: a name may take its short form (FloatSkin.shortEn) and then be cut; anything else only shrinks, down to one pixel a dot. */
-    /** wl: the letters of a number's longest text (0 for none): its dots and, from the left, its place come from that. Returns the width taken. */
+    /** wl: the letters of a number's longest text (0 for none): its dots come from that. Returns the width it takes, where the unit follows. */
     private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,boolean name,int wl){
         s=s.replace("°","").replace("▲ ","HI").replace("▲","HI");int sc=Math.max(1,Math.round(size/7f));
         if(name&&(s.length()*6-1)*sc>max)s=FloatSkin.shortEn(s);
         if(!name&&s.length()*6-1>max)s=s.replace("•","");   // the driving clutch's dot gives way first (클러치 슬립, 12-11)
         if(!name&&s.length()*6-1>max)s=FloatPanel.kilo(s,max);   // not even at one dot a pixel: 2400·5050 rpm as 2.4·5.1, else 24·51
-        while(sc>1&&(Math.max(wl,s.length())*6-1)*sc>max)sc--;if(!name)own=sc;int fits=(int)((max+sc)/(6*sc));
+        while(sc>1&&(Math.max(wl,s.length())*6-1)*sc>max)sc--;int fits=(int)((max+sc)/(6*sc));
         if(max<Float.MAX_VALUE&&fits<s.length()){if(name)s=s.substring(0,Math.max(1,fits));else cuts++;}
-        float w=(s.length()*6-1)*sc,fw=Math.max(w,Math.min((wl*6-1)*sc,max)),x0=al==Paint.Align.CENTER?x-w/2:al==Paint.Align.RIGHT?x-w:x+fw-w;pixel(c,s,x0,y-7*sc,sc,col);return fw;}
+        float w=(s.length()*6-1)*sc,fw=Math.max(w,Math.min((wl*6-1)*sc,max)),x0=al==Paint.Align.CENTER?x-w/2:al==Paint.Align.RIGHT?x-w:x;if(wl>0){own=sc;ownX=x0;}pixel(c,s,x0,y-7*sc,sc,col);return fw;}
     private void pixel(Canvas c,String s,float x,float y,int sc,int col){
         float x0=Math.round(x),y0=Math.round(y);p.setStyle(Paint.Style.FILL);p.setColor(col);
         for(int i=0;i<s.length();i++){int g=PixelCluster.glyph(s.charAt(i));if(g==0)continue;
@@ -141,8 +141,8 @@ final class FloatLayouts extends ClusterKit {
     }
     /** Values drawn wider than their room (8-bit at its smallest dots); the fit test wants none. */
     static int cuts;
-    /** The size of the last number drawn in own digits (8-bit dots, seven segments), which no text call shows; for the tests. */
-    static float own;
+    /** The size and left edge of the last number drawn in own digits (8-bit dots, seven segments), which no text call shows; for the tests. */
+    static float own,ownX;
     private void fit(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,Typeface tf){
         if(pix){pix(c,s,x,y,size,max,col,al);return;}
         float w=width(s,size,tf);if(w>max&&w>0)size*=max/w;text(c,s,x,y,size,col,al,tf);}
@@ -150,20 +150,18 @@ final class FloatLayouts extends ClusterKit {
     private void fitVal(Canvas c,String s,String wide,float x,float y,float size,float max,int col,Paint.Align al,Typeface tf){
         if(pix){pix(c,s,x,y,size,max,col,al,false,wide==null?0:wide.replace("°","").length());return;}
         float w=width(s,size,tf);if(wide!=null)w=Math.max(w,width(wide,size,tf));if(w>max&&w>0)size*=max/w;text(c,s,x,y,size,col,al,tf);}
-    /** A value with its unit, sized for the value's longest text (d.wide), whose room it ends in: the digits and the unit stay put. LEFT starts at x, RIGHT ends (the unit) at x; the value shrinks to max px. */
+    /** A value with its unit, sized for the value's longest text (d.wide), whose room the unit follows: size and unit stay put. LEFT starts at x (the name's left line), RIGHT ends (the unit) at x; the value shrinks to max px. */
     private void vu(Canvas c,FloatSkin.Cell d,float x,float y,float size,float max,float k,Paint.Align al){
         float us=Math.max(7*k,size*.36f),uw=d.unit.isEmpty()?0:width(d.unit,us,face)+3*k;narrow(d,size,max-uw,k);
         String unit=d.unit;if(uw>0&&d.val==d.qmin&&!pix&&width(d.val,Math.min(size,Math.max(QMIN,QMIN*k)),bold)+uw>max){unit="";uw=0;}   // "RL 33" keeps its size, the unit gives way
-        float vs=size,vw=width(d.val,vs,bold);if(d.wide!=null)vw=Math.max(vw,width(d.wide,vs,bold));if(vw>max-uw&&vw>0){
-            if(uw>0&&!pix){us=Math.max(7*k,us*max/(vw+uw));uw=width(unit,us,face)+3*k;}   // the unit shrinks with the number (to 7): a narrow column kept a large km/h beside 10 px digits
-            if(vw>max-uw){vs*=(max-uw)/vw;vw=max-uw;}}
+        float vs=size,vw=width(d.val,vs,bold);if(d.wide!=null)vw=Math.max(vw,width(d.wide,vs,bold));if(vw>max-uw&&vw>0){vs*=(max-uw)/vw;vw=max-uw;}   // the number gives way, the unit keeps its size (owner 12-22, 안 C)
         int col=warn(d.lv,txt);
         if(pix){int wl=d.wide==null?0:d.wide.length();String un=d.unit.replace("°","");float uw2=un.isEmpty()?0:(un.length()*6-1)+3;
             if(uw2>0&&Math.max(wl,d.val.length())*6-1>max-uw2){un="";uw2=0;}   // the value whole at one dot a pixel: the unit gives way
             if(al==Paint.Align.RIGHT){if(uw2>0)pix(c,un,x,y,7,Float.MAX_VALUE,mut,Paint.Align.RIGHT);pix(c,d.val,x-uw2,y,size,max-uw2,col,Paint.Align.RIGHT,false,wl);}
             else{float w=pix(c,d.val,x,y,size,max-uw2,col,Paint.Align.LEFT,false,wl);if(uw2>0)pix(c,un,x+w+3,y,7,Float.MAX_VALUE,mut,Paint.Align.LEFT);}return;}
         if(al==Paint.Align.RIGHT){text(c,unit,x,y,us,mut,Paint.Align.RIGHT,face);text(c,d.val,x-uw,y,vs,col,Paint.Align.RIGHT,bold);}
-        else{text(c,d.val,x+vw,y,vs,col,Paint.Align.RIGHT,bold);text(c,unit,x+vw+3*k,y,us,mut,Paint.Align.LEFT,face);}
+        else{text(c,d.val,x,y,vs,col,Paint.Align.LEFT,bold);text(c,unit,x+vw+3*k,y,us,mut,Paint.Align.LEFT,face);}
     }
     /** The peak (최고값) on a reading's name line, at the other end from the name, l..r the line (nameLeft: the name starts
      *  at l). Drawn only where name and peak both fit: the name is kept in the bitmap layer, nothing may cover it. */

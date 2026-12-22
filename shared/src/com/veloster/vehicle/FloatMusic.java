@@ -167,7 +167,7 @@ final class FloatMusic {
                 // 26 down to 14 until value and unit end 8 short of the right column: -0.65 bar beside 1561 rpm ran into it
                 float uw=unit.isEmpty()?0:3*k+width(unit,10*k,sFace),room=right-side-8*k-x,size=26*k;
                 Typeface vf=val();while(size>14*k&&width(val,wide,size,vf)+uw>room)size-=k;   // for the longest text (FloatPanel.wide): neither the size nor the unit moves with the digits
-                float vw=width(val,wide,size,vf);say(c,val,x+vw,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,vf);
+                float vw=width(val,wide,size,vf);say(c,val,x,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.LEFT,vf);
                 say(c,unit,x+vw+3*k,h-12*k,10*k,sMut,Paint.Align.LEFT,sFace);}
             else{String s=val+(unit.isEmpty()?"":" "+unit);float full=width(s,wide==null?null:unit.isEmpty()?wide:wide+" "+unit,13*k,val()),f1=Math.min(1,62*k/full);side=Math.max(side,full*f1);   // smaller rather than cut: "6500 r…"
                 say(c,s,right,h-12*k,13*k*f1,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());}}
