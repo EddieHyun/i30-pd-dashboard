@@ -204,7 +204,7 @@ final class MaintenanceCluster extends ClusterKit {
         MaintJudge.Mode md=MaintJudge.mode(s);MaintJudge.Verdict vd=MaintJudge.judge(md,u,odo);
         odoText=Float.isNaN(odo)?"ODO —":Fmt.f("ODO %,d km",Math.round(odo));
         String used=t(vd.severe?"가혹":"일반");
-        mode=t("교환 주기")+": "+used+(md==MaintJudge.Mode.AUTO?" ("+t("자동")+(vd.insufficient?" · "+t("근거 부족"):"")+")":"")+"  ▸";
+        mode=t("교환 주기")+": "+used+(md==MaintJudge.Mode.AUTO?" ("+t("자동")+(vd.insufficient?" · "+t("근거 부족"):"")+")":"")+"  ›";
         List<MaintItems.Id> shown=MaintItems.shown(prof);
 
         Page p=reset(0);   // 교환
@@ -240,7 +240,7 @@ final class MaintenanceCluster extends ClusterKit {
             if(none&&life.n>0){o=life.odd[life.n-1];e=life.even[life.n-1];none=false;}   // no answer yet: the last one kept (a stored figure)
             if(!none){   // a car that never answered has no row
             Row lf=new Row();lf.name=t("클러치 잔량");lf.icon=I_DISC;lf.action=ACT_CLUTCH;
-            lf.value=fmt("%.1f",o)+" · "+fmt("%.1f",e)+" %  ▸";lf.aside=t("추이");   // ▸ with the value: the small cards leave the aside out
+            lf.value=fmt("%.1f",o)+" · "+fmt("%.1f",e)+" %  ›";lf.aside=t("추이");   // › with the value: the small cards leave the aside out
             float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}}
         if(prof.fuel==VehicleProfile.Fuel.DIESEL){Row dp=new Row();dp.name="DPF";dp.icon=I_FILTER;dp.value=t("재생")+" "+u.dpfRegens+t("회");
             if(u.dpfRegens>0)dp.aside=t("평균")+Fmt.f(" %,d km",Math.round((float)u.movingKm/u.dpfRegens));items.add(dp);}
