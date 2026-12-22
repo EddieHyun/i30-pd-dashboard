@@ -534,7 +534,9 @@ public final class PitRenderer {
     void forgetHead(){headKey^=0x5a5a5a5a;}
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
-    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    public void trim(){restyle();EcoCluster.drop();}
+    /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
+    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
     /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
     private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
@@ -1275,7 +1277,7 @@ public final class PitRenderer {
     private Bitmap thumb(int s){
         if(s<0||s>=thumbs.length||thModel==null)return null;
         if(thumbPaint!=CarPaint.index()||thumbTheme!=Theme.current()){for(int i=0;i<thumbs.length;i++)thumbs[i]=null;thumbPaint=CarPaint.index();thumbTheme=Theme.current();}
-        if(thumbs[s]==null&&thumbBudget>0){thumbBudget--;
+        if(thumbs[s]==null&&thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())){thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.ARGB_8888);
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));
