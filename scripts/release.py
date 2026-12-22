@@ -25,6 +25,7 @@ Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), R
 
   python scripts/release.py installers stable|test --out DIR   # the PC installer ZIPs, nothing published
   python scripts/release.py notes [--out DIR]                 # test notes draft from docs/changes.txt + diff vs GitHub; sends nothing
+  python scripts/release.py phone DIR                          # phone-test upload; stops if versionCode is not above the latest stable's
   python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check; nothing published (CI: --no-tests)
 
 installers: builds i30pd-installer-windows/mac/linux.zip (Windows and mac: "i30 PD 설치" at the top, the rest in files/)
@@ -375,6 +376,17 @@ def notes_cmd(a, out=None):
     return f
 
 
+def phone(a):
+    """phone-test: the signed seconddisplay.apk and its phone.json in DIR (docs/PHONE_RELEASE.md)."""
+    apk, js = Path(a.dir) / "seconddisplay.apk", Path(a.dir) / "phone.json"
+    new, now = json.loads(js.read_text(encoding="utf-8")), json.loads(urllib.request.urlopen(f"https://github.com/{REPO}/releases/latest/download/phone.json").read())
+    if new["versionCode"] <= now["versionCode"]:   # 정식 users who switch to 테스트 would not see it as an update
+        sys.exit(f"phone versionCode {new['versionCode']} is not above the latest stable's {now['versionCode']}: raise it in apps/seconddisplay/AndroidManifest.xml")
+    if new["sha256"] != sha(apk):
+        sys.exit("phone.json is not of this seconddisplay.apk (sha256)")
+    sh("gh", "release", "upload", "phone-test", apk, js, "-R", REPO, "--clobber")
+
+
 INST = ROOT / "i30pd_port/installer"
 WIN = [("i30 PD 설치.cmd", "win/i30 PD 설치.cmd", 0o777),
        # install.ps1 and 설치.cmd at the top only for installers up to 2026-11-29 updating themselves: they want both there, copy
@@ -453,8 +465,10 @@ def main():
     bu.add_argument("--out", required=True)
     bu.add_argument("--name", default="ci", help="versionName for the APK")
     bu.add_argument("--no-tests", action="store_true", help="CI: the host tests run in their own jobs")
+    ph = s.add_parser("phone", help="upload a signed phone build to phone-test; stops unless its versionCode is above the latest stable's")
+    ph.add_argument("dir", help="folder with seconddisplay.apk and phone.json")
     a = p.parse_args()
-    {"stable": stable, "test": test, "installers": installers, "build": build_only, "notes": notes_cmd}[a.cmd](a)
+    {"phone": phone, "stable": stable, "test": test, "installers": installers, "build": build_only, "notes": notes_cmd}[a.cmd](a)
 
 
 if __name__ == "__main__":

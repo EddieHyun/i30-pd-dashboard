@@ -894,7 +894,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
-[phone 2.03] 2026-12-22
+[phone 2.04] 2026-12-22
 소리: 새 엔진 차분한 순정+ (차 test-1222s부터) | Sound: new engine, Calm stock+ (car test-1222s up)
 
 [phone 2.02] 2026-12-22
