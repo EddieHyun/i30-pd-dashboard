@@ -31,6 +31,8 @@ public final class MediaState {
         return i==0?new float[]{x,x+w0}:new float[]{x+w0+gap,x+w0+gap+w2};
     }
     private static final long SETTLE_MS=600,NOTICE_MS=5000;
+    /** A little over the phone's ASK_AGAIN_MS (ArtFill): it asks again only that long after a none. */
+    static final long RETRY_MS=35000;
     private final Track[] tracks=new Track[ACTIONS.length];
     private int active=-1;
     private boolean modeKnown;
@@ -44,6 +46,12 @@ public final class MediaState {
         boolean stalled;   // two reports at the same place: paused, for a source with no play flag (BT, 12-21: it keeps reporting while paused)
         long position=-1,duration=-1,timeAt=-1;
         String artworkUri="";byte[] artworkBytes;long artworkRevision;
+        long artFailed,artFailedAt;boolean artLogged;   // the stock art's revision that could not be shown (0: none), when, and whether its first reading is logged (artRead)
+        void noFail(){artFailed=0;artLogged=false;}
+        /** Art to show, or not read yet. Failed: none, also while the stock app sends the address again (it may do so every
+         *  second), until a read works; an address nobody has read RETRY_MS on (screen off: no loader) counts again, so the
+         *  phone asks and that reads it. */
+        boolean hasArt(long now){return (artworkBytes!=null||artworkUri.length()>0)&&(artFailed==0||artFailed!=artworkRevision&&now-artFailedAt>=RETRY_MS);}
         Lrc lyrics;   // from the phone (lyrics()), by the track's key
         Info info;   // from the phone (info()), by the track's key
     }
@@ -73,6 +81,11 @@ public final class MediaState {
         public final long noticeAgeMs,artworkRevision;
         public final String artworkUri;
         public final byte[] artworkBytes;
+        /** The track has art of its own (not known to be unreadable): what the outlet tells the phone, with the kept one. */
+        public final boolean hasArt;
+        private final MediaState owner;
+        /** What reading this snapshot's art came to (ArtworkLoader, any thread): MediaState.artRead. */
+        public boolean artRead(boolean shown,long now){return owner.artRead(artworkRevision,shown,now);}
         public final int playState;
         /** The track's synced lyrics, or null. */
         public final Lrc lyrics;
@@ -82,7 +95,8 @@ public final class MediaState {
         public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}
         /** Where the synced lyrics are now: nowMs moved by the track's 가사 싱크 (LyricSync, owner 12-12), -1 unknown. */
         public long lyricMs(){long p=nowMs();return p<0?p:Math.max(0,p+LyricSync.get(this));}
-        private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
+        private Snapshot(MediaState owner,long now,String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
+            this.owner=owner;hasArt=track!=null&&track.hasArt(now);
             source=s;title=t;artist=a;Info in=track==null?null:track.info;
             album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
@@ -143,7 +157,9 @@ public final class MediaState {
             boolean hasPosition,long position,boolean hasDuration,long duration,boolean invisible,long now){
         if(source<0 || source>=tracks.length)return;
         Track t=tracks[source];if(t==null)tracks[source]=t=new Track();
-        if(invisible){
+        // USB, iPod, 내 음악: invisible hides the time only (순정 홈 WidgetAvView.mTimeInVisible), and a new USB track's title comes
+        // with it (MusicService.onPlayReady, isResponseCurrentData false; a restart of the same one has none): a track, not the end of one.
+        if(invisible&&!(source!=1&&source!=3&&source!=4&&hasTitle&&clean(title).length()>0)){
             tracks[source]=new Track();
             if(active==source){if(!modeKnown)active=-1;pendingAt=-1;noticeUntil=0;announced="";}
             return;
@@ -154,7 +170,7 @@ public final class MediaState {
             if(!t.title.equals(next)){
                 // A new track must not inherit the previous track's elapsed time or artist.
                 t.position=-1;t.duration=-1;t.timeAt=-1;t.advancing=false;t.stalled=false;
-                t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;t.album="";
+                t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;t.noFail();t.album="";
                 if(!hasArtist)t.artist="";
             }
             t.title=next;
@@ -184,6 +200,9 @@ public final class MediaState {
             }
         }else if(hasUri){
             String next=uri==null||uri.length()>2048?"":uri.trim();
+            // USB, 내 음악: the music file's path; the stock app has put its cover (embedded or the folder's) in its own files/image,
+            // a world-readable PNG, before it says so, and the stock home reads that one (WidgetUtils.getArtwork, stepofspec >= 36: i30 PD 90).
+            if((source==0||source==MY_MUSIC) && next.startsWith("/"))next="/data/data/com.daudio.av.app."+(source==0?"usbmusic":"mymusic")+"/files/image";
             if(source==2 && "image".equals(next))next="/data/data/com.daudio.av.app.ipodmusic/files/image";
             if(source==3 && "artwork_update".equals(next))next="/data/data/com.daudio.app.dipo/files/image";
             if(source==4 && "/data/data/com.google.android.projection.sink/files/gpm_artwork".equals(next))next="/data/data/com.google.android.projection.sink/files/image";
@@ -197,11 +216,29 @@ public final class MediaState {
     }
     /** The art key (ArtCache.key) of a source's track now, "" when none. */
     public synchronized String key(int source){Track t=source>=0&&source<tracks.length?tracks[source]:null;return t==null?"":ArtCache.key(t.artist,t.title);}
-    /** Art from elsewhere (the cache, the phone) for the playing track named by key: taken only while that track has none of its own. */
+    /** What reading the art of that revision came to: shown, there is a picture (the stock one, or
+     *  the one kept for the track). Not shown: the track counts as one without art (hasArt, fill), until a new address or
+     *  image from the stock app is read. A revision that is gone (the next track, a newer address) changes nothing. True:
+     *  the track's first result, to be logged. */
+    synchronized boolean artRead(long revision,boolean shown,long now){
+        for(Track t:tracks)if(t!=null&&t.artworkRevision==revision&&(t.artworkBytes!=null||t.artworkUri.length()>0)){
+            t.artFailed=shown?0:revision;t.artFailedAt=now;
+            boolean first=!t.artLogged;t.artLogged=true;return first;
+        }
+        return false;
+    }
+    /** Why art could not be read, for the log: never the path (the exception's message has it). */
+    static String artWhy(Exception e){
+        String m=String.valueOf(e.getMessage());
+        return e instanceof SecurityException||m.contains("EACCES")||m.contains("EPERM")||m.contains("ermission denied")?"denied"
+            :e instanceof java.io.FileNotFoundException?"missing":e.getClass().getSimpleName();
+    }
+    /** Art from elsewhere (the cache, the phone) for the playing track named by key: taken only while that track has none of its
+     *  own, or its own could not be read (artRead). */
     public synchronized boolean fill(String key,byte[] bytes){
         if(active<0||key==null||key.isEmpty()||bytes==null||bytes.length==0||bytes.length>2*1024*1024)return false;
-        Track t=tracks[active];if(t==null||!key.equals(ArtCache.key(t.artist,t.title))||t.artworkBytes!=null||t.artworkUri.length()>0)return false;
-        t.artworkBytes=bytes.clone();t.artworkRevision=++artSerial;return true;
+        Track t=tracks[active];if(t==null||!key.equals(ArtCache.key(t.artist,t.title))||(t.artworkBytes!=null||t.artworkUri.length()>0)&&t.artFailed!=t.artworkRevision)return false;
+        t.artworkBytes=bytes.clone();t.artworkUri="";t.artworkRevision=++artSerial;t.artFailed=0;return true;
     }
     /** Lyrics from the phone for the track named by key: kept, and shown when that track is the one playing (any source). */
     public synchronized boolean lyrics(String key,Lrc l){
@@ -218,14 +255,14 @@ public final class MediaState {
         return on;
     }
     public synchronized Snapshot snapshot(long now){
-        if(active<0)return new Snapshot("","","",-1,-1,-1,false,0,null);
+        if(active<0)return new Snapshot(this,now,"","","",-1,-1,-1,false,0,null);
         Track t=tracks[active];
         if(pendingAt>=0 && now-pendingAt>=SETTLE_MS){
             String key=active+"\n"+t.title+"\n"+t.artist;
             if(!announced.equals(key)){announced=key;noticeUntil=pendingAt+SETTLE_MS+NOTICE_MS;}
             pendingAt=-1;
         }
-        return new Snapshot(SOURCES[active],t.title,t.artist,t.position,t.duration,
+        return new Snapshot(this,now,SOURCES[active],t.title,t.artist,t.position,t.duration,
             t.timeAt<0?-1:Math.max(0,now-t.timeAt),t.title.length()>0 && now<noticeUntil,
             Math.max(0,now-(noticeUntil-NOTICE_MS)),t);
     }

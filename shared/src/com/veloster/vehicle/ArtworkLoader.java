@@ -48,16 +48,17 @@ public final class ArtworkLoader {
                 if(closed||pending==null){running=false;return;}
                 track=pending;pending=null;job=generation;
             }
-            Bitmap decoded=null;
+            Bitmap decoded=null;Stock stock=null;
             try{
-                byte[] bytes=track.artworkBytes;String key=ArtCache.key(track.artist,track.title);ArtCache cache=ArtCache.shared;
-                if(bytes==null && track.artworkUri.length()>0)try{bytes=read(context,track.artworkUri);}catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable: "+e);}
+                String key=ArtCache.key(track.artist,track.title);ArtCache cache=ArtCache.shared;
+                stock=new Stock(context,track);byte[] bytes=stock.bytes;
                 if(!current(job))continue;
-                decoded=decode(bytes);
+                decoded=decode(bytes);stock.ok=decoded!=null;
                 if(decoded!=null&&track.artworkBytes==null&&cache!=null)cache.put(key,bytes);   // a file the stock app may overwrite (iPod, CarPlay, USB): kept by track
                 if(decoded==null&&cache!=null)decoded=decode(cache.get(key));   // none from the stock app (or unreadable): the one kept for this track
             }catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable");}
-            catch(OutOfMemoryError e){android.util.Log.i("VehicleDash","Album artwork exceeds decoder memory");}
+            catch(OutOfMemoryError e){if(stock!=null)stock.why="no memory";android.util.Log.i("VehicleDash","Album artwork exceeds decoder memory");}
+            if(stock!=null)stock.tell(track,decoded!=null);
             synchronized(this){if(generation!=job)continue;bitmap=decoded;}
             postRedraw(job);   // the floating window's has no view: its tick sees the new art
         }
@@ -67,6 +68,26 @@ public final class ArtworkLoader {
         if(owner==null)return;
         owner.post(new Runnable(){public void run(){View target=view.get();if(target!=null&&current(job))target.invalidate();}});
     }
+    /** The track's own art as the stock app gave it (its bytes, or its file or content address read here: never on the main
+     *  thread) and what became of it. tell: the one place a failure is told to the track (MediaState.artRead: the phone is
+     *  asked and its picture taken) and logged, with the good ones, once a track and
+     *  without the title or the path. */
+    private static final class Stock{
+        final byte[] bytes;final String from;private String why="broken";boolean ok;
+        Stock(Context c,MediaState.Snapshot t){
+            byte[] b=t.artworkBytes;String u=t.artworkUri;from=b!=null?"bytes":u.length()==0?null:u.startsWith("content:")?"content":"file";
+            if(b==null&&from!=null)try{b=read(c,u);if(b==null)why="missing";else if(b.length==0)why="empty";else if(b.length>MAX)why="too big";}
+                catch(Exception e){why=MediaState.artWhy(e);}
+                catch(OutOfMemoryError e){why="no memory";b=null;}
+            bytes=b;
+        }
+        void tell(MediaState.Snapshot t,boolean shown){
+            if(from==null)return;
+            if(t.artRead(shown,android.os.SystemClock.elapsedRealtime()))
+                android.util.Log.i("VehicleDash","Stock album art: "+t.source+", "+from+", "+(ok?"ok":why)+", "+(bytes==null?0:Math.min(bytes.length,MAX))+" B"+(ok?"":shown?", kept one shown":", phone asked"));
+        }
+    }
+    private static final int MAX=2*1024*1024;
     private Bitmap decode(byte[] bytes){
         if(bytes==null || bytes.length==0 || bytes.length>2*1024*1024)return null;
         BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
@@ -83,11 +104,11 @@ public final class ArtworkLoader {
      *  comes back the same, so its "len" matches: nothing sent). Null: none. */
     public static final int PHONE_PX=300;
     public static byte[] forPhone(Context c,String key,MediaState.Snapshot t){
-        long t0=android.os.SystemClock.uptimeMillis();ArtCache cache=ArtCache.shared;byte[] b=cache==null?null:cache.get(key);String from="kept";
-        if(b==null&&t!=null&&key.equals(ArtCache.key(t.artist,t.title))){from="track";b=t.artworkBytes;
-            if(b==null&&t.artworkUri.length()>0)try{b=read(c,t.artworkUri);}catch(Exception e){b=null;}}
+        long t0=android.os.SystemClock.uptimeMillis();ArtCache cache=ArtCache.shared;byte[] b=cache==null?null:cache.get(key);String from="kept";Stock stock=null;
+        if(b==null&&t!=null&&key.equals(ArtCache.key(t.artist,t.title))){from="track";stock=new Stock(c,t);b=stock.bytes;}
         byte[] out=null;
-        try{out=small(b);}catch(OutOfMemoryError e){out=null;}
+        try{out=small(b);}catch(OutOfMemoryError e){out=null;if(stock!=null)stock.why="no memory";}
+        if(stock!=null){stock.ok=out!=null;stock.tell(t,stock.ok);}   // no screen, no loader: this is where an unreadable one is found
         android.util.Log.i("VehicleDash","Media art for the phone: "+(out==null?"none":out.length+" B from "+from)+" in "+(android.os.SystemClock.uptimeMillis()-t0)+" ms");
         return out;
     }
@@ -112,7 +133,7 @@ public final class ArtworkLoader {
         if(in==null)return null;
         try{
             ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] block=new byte[8192];int count;
-            while((count=in.read(block))!=-1){if(out.size()+count>2*1024*1024)return null;out.write(block,0,count);}
+            while((count=in.read(block))!=-1){out.write(block,0,count);if(out.size()>MAX)break;}   // over: decode refuses it
             return out.toByteArray();
         }finally{in.close();}
     }
