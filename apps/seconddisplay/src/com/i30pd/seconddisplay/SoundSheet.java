@@ -68,7 +68,8 @@ final class SoundSheet implements ApplyBar.Src {
         if(a.cfg.car.isEmpty()){items.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));acts.add(null);}
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
         items.add("## 엔진 사운드");acts.add(null);
-        for(SoundSettings.Row r:SoundSettings.ENGINE)row(items,acts,r,d);
+        int en=SoundSettings.get(d,SoundSettings.row("engine_sound_engine"));List<SoundSettings.Row> ch=changed();
+        for(SoundSettings.Row r:SoundSettings.ENGINE)if(ch.contains(r)||!SoundSettings.unused(r.key,en))row(items,acts,r,d);   // the rows this engine uses, and what waits to be sent
         if(!floating){   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car (EnginePackOut)
             if(EnginePackOut.carHas<0)EnginePackOut.ask(a);
             items.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);acts.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});}
@@ -154,7 +155,7 @@ final class SoundSheet implements ApplyBar.Src {
             g[i].setOnClickListener(new View.OnClickListener(){public void onClick(View v){pv.gear=k;for(int j=0;j<7;j++)g[j].setChecked(j==k);}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.rightMargin=i<6?(int)(4*dp):0;gears.addView(g[i],lp);}
         LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=(int)(10*dp);box.addView(gears,gl);
-        final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr("바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
+        final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr(SoundSettings.get(draft(),SoundSettings.row("engine_sound_engine"))>=com.veloster.vehicle.SettingsLayout.SOUND_SYNTH?"이 엔진은 차에서만 · 폰은 기본 소리":"바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
         playing=new TreeMap<String,Object>(draft());
         Object rl=a.cfg.car.get("redline");pv.redline=rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;
         final android.app.Dialog dl=a.dlg("미리듣기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();

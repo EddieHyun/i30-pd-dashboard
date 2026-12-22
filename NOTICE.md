@@ -49,6 +49,10 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 `LoopEngine`(크랭크 위상 정렬 루프 재생, 로그 rpm 크로스페이드, 부하 층)은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`3385503`, MIT, Copyright (c) 2026 Jihoon Seo)의 `ves.core.PackVoice` 방식을 11.025 kHz에 맞게 다시 쓴 것입니다. 위 MIT 허가 문구가 이 파일에도 적용됩니다.
 내장 루프(`apps/dashboard/assets/engineloops`)는 같은 레포의 `tools/render`(DasEtwas/enginesound의 자바 이식, MIT, Copyright (c) 2020 DasEtwas)로 `engines/i4t.txt`를 44.1 kHz로 렌더하고 `scripts/engine_loop_pack.py`로 11.025 kHz로 바꾼 것이며, 렌더한 소리는 CC0 1.0(퍼블릭 도메인)입니다. 녹음이 아닙니다.
 
+## 엔진 사운드: 차분한 순정+
+
+조각(`apps/dashboard/assets/engineexhaust`)은 `scripts/exhaust_loop_pack.py`가 점화 펄스와 배기관 계산으로 만든 것입니다. 녹음이나 다른 곳의 음원은 쓰지 않았습니다. 재생은 위 `LoopEngine`을 씁니다.
+
 ## 설정 → 글꼴
 
 글꼴 관리(`FontFile`·`SystemFonts`·`BundledFonts`·`FontManager`, `tests/SystemFontsTest.java`, [`docs/FONTS.md`](docs/FONTS.md))는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`3e86fea`·`abccbd4`, MIT)의 것을 옮겼습니다. 화면은 이 레포의 설정 모양으로 다시 그렸고, i30 PD에서만·확인한 amossu와 system_fonts.xml에서만 바꾸도록 막는 검사를 더했습니다.

@@ -2573,7 +2573,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(i>=SettingsLayout.spickCount(t))SettingsLayout.spick=-1;
                 else if(t==SettingsLayout.SPK_BEEP){beepSound=i;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);}
                 else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
-                else if(t==SettingsLayout.SPK_ENGINE){soundEngine=i;applySound();e.putInt("engine_sound_engine",soundEngine);sound.play(soundWanted()?soundRoute:-1);}
+                else if(t==SettingsLayout.SPK_ENGINE){soundEngine=SettingsLayout.engineAt(i);applySound();e.putInt("engine_sound_engine",soundEngine);sound.play(soundWanted()?soundRoute:-1);}
                 else if(t==SettingsLayout.SPK_EXHAUST){soundExhaust=Math.min(i,EngineSynth.exhausts()-1);applySound();e.putInt("engine_sound_exhaust",soundExhaust);sound.play(soundWanted()?soundRoute:-1);}
                 else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔
                     if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);}
@@ -2657,6 +2657,7 @@ public final class VehicleDash extends View implements Runnable {
                         e.putInt("engine_sound_place",EngineSound.place);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}
+                    else if(SettingsLayout.soundUnused(i,soundEngine))break;   // dim: its saved value is the other engines'
                     else if(i==SettingsLayout.SOUND_BASS){int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                         int hz=SettingsLayout.bassStep((int)EngineSound.toneCut,z);EngineSound.toneCut=hz;e.putInt("engine_sound_hpf",hz);
                         if(EngineSound.bass>0){EngineSound.bass=0;e.putInt("engine_sound_bass",0);}}   // the hidden 저음 더 moved the cut itself: off, so the step is what plays

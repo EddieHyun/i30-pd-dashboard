@@ -48,8 +48,10 @@ public final class LoopEngine {
 
     /** The built-in pack (EngineSamplePack's format: every file by its SHA-256). */
     public static LoopEngine open(EngineSamplePack.Files files)throws IOException{
-        Properties p=EngineSamplePack.manifest(files);
-        return new LoopEngine(EngineSamplePack.layers(files,p,p.getProperty(ID+".off")),EngineSamplePack.layers(files,p,p.getProperty(ID+".on")),EngineSynth.RATE);
+        return open(files,EngineSamplePack.manifest(files),ID);
+    }
+    static LoopEngine open(EngineSamplePack.Files files,Properties p,String id)throws IOException{
+        return new LoopEngine(EngineSamplePack.layers(files,p,p.getProperty(id+".off")),EngineSamplePack.layers(files,p,p.getProperty(id+".on")),EngineSynth.RATE);
     }
 
     /** One sample, about RMS 0.2 per loop before the caller's level: the loops at rpm, load 0 (off) .. 1 (on). */

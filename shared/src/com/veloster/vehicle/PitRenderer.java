@@ -742,9 +742,9 @@ public final class PitRenderer {
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
-                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_ENGINE?soundEngine:t2==SettingsLayout.SPK_EXHAUST?soundExhaust:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
-                    name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_ENGINE?SettingsLayout.engineName(i):t2==SettingsLayout.SPK_EXHAUST?SettingsLayout.SOUND_EXHAUSTS[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
-                    sel=i==cur;break;}
+                    int en=t2==SettingsLayout.SPK_ENGINE?SettingsLayout.engineAt(i):0,cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_ENGINE?soundEngine:t2==SettingsLayout.SPK_EXHAUST?soundExhaust:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
+                    name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_ENGINE?SettingsLayout.engineName(en):t2==SettingsLayout.SPK_EXHAUST?SettingsLayout.SOUND_EXHAUSTS[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
+                    sel=(t2==SettingsLayout.SPK_ENGINE?en:i)==cur;break;}
                 case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용 · 고르면 사용";}break;}
                 case SettingsLayout.RPM:   // the numbers; the shift beep rows are in 알림음 since 12-10
@@ -777,6 +777,7 @@ public final class PitRenderer {
                     else{name=SOUND_ROW_NAMES[i-SettingsLayout.SOUND_VOLUME];sub=SOUND_ROW_SUBS[i-SettingsLayout.SOUND_VOLUME];
                         boolean noTurbo=(i==SettingsLayout.SOUND_TURBO||i==SettingsLayout.SOUND_BOV)&&!SettingsLayout.hasTurbo(soundEngine);
                         dim=!soundOn||noTurbo;}
+                    if(SettingsLayout.ENGINE_SOUND&&SettingsLayout.soundUnused(i,soundEngine)){dim=true;sub="이 엔진에는 안 쓰임";}
                     break;}
                 case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10), then the chime and the effects
                     if(i==SettingsLayout.FX_BEEP){name="변속 알림음";sub="변속 목표에서 · 항상 = 플로팅에서도";seg=SettingsLayout.TRI;segSel=!beepOn?0:SettingsLayout.floatBeep?2:1;}

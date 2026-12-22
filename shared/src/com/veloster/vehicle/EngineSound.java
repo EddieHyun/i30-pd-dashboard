@@ -177,7 +177,7 @@ final class EngineSound implements Runnable {
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
     volatile int voiceEngine,voiceExhaust;   // what voice() was given, for SoundLink
-    void voice(int engine,int exhaust){voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
+    void voice(int engine,int exhaust){voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_CALM?CALM:engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
@@ -188,6 +188,15 @@ final class EngineSound implements Runnable {
      *  a private tool outside the repo copies there (bank.properties + PCM, EngineSamplePack's format, LoopEngine.ID layers). Not in the
      *  repo or the APK. Unreadable: the synth alone, logged. */
     static final int MYCAR=-3;
+    /** rec for 차분한 순정+ (SettingsLayout.SOUND_CALM): ExhaustEngine alone, its pack from the APK's assets, no EngineSynth. */
+    static final int CALM=-4;
+    private static volatile ExhaustEngine calmPack;
+    /** 차분한 순정+ plays (set by run() before it opens an output): 자동's tone stage only holds the ceiling, which the sound
+     *  itself never reaches. No drive, no make-up (they squeezed the synth's 20 dB from idle to full throttle into 3) and no
+     *  cut: 저음's saved Hz was picked for the synth and would thin this one, and its own bass is already set (owner 12-22,
+     *  "시안 그대로"). 음악 중 크게 off is a plain CALM_QUIET x here, so its range stays whatever the switch says. */
+    private volatile boolean flat;
+    static final float CALM_QUIET=.5f;
     static final String MYCAR_DIR="i30dashboard/engine_mycar";
     static java.io.File myCarDir(){return new java.io.File(android.os.Environment.getExternalStorageDirectory(),MYCAR_DIR);}
     /** The sheet shows 내 차 녹음 only while this is true (one stat, when the settings load or the sheet opens). */
@@ -245,7 +254,7 @@ final class EngineSound implements Runnable {
         o.micom=o.mix!=null?o.mix.type():r==SRC?-1:ROUTE_MICOM[r];o.stream=o.mix!=null?EngineAudioRoute.PCM_STREAM:r==SRC?AudioManager.STREAM_MUSIC:ROUTE_STREAM[r];
         if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
         o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;
-        if(r==SRC){o.tone=tone(bass);if(!ringRefused)ring(o);
+        if(r==SRC){o.tone=flat?new SourceTone(EngineSynth.RATE,0,false,0,false):tone(bass);if(!ringRefused)ring(o);
             if(o.track==null)return null;}   // never a stream on the source's session (owner 12-21: it starved the BT music until only ours played): route 0 instead
         if(o.track==null){
             o.bytes=o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4));
@@ -351,7 +360,7 @@ final class EngineSound implements Runnable {
             head=pos;int a=(w-pos+n)%n;
             if(a>lead*up+2*blk){late++;
                 int d=Math.abs(pcm[w]-pcm[(w-1+n)%n]),r=roll();if(d>Math.max(CLICK_MIN,r*CLICK_RATIO))clicks.add(Clicks.OUT,d,r,rpm,1);   // the head ran from our end into what lay past it
-                int x=(pos+blk-w+2*n)%n,go=resume(x,blk);
+                int x=(pos+blk-w+2*n)%n,go=resume(x,blk);clicks.played((int)(go*1000L/(EngineSynth.RATE*up)),go>tailN);
                 w=(w+go)%n;a=blk+go-x;fresh=true;
                 if(leadAuto)lead=Math.max(ringLead,Math.min(LEAD_MAX,lead*5/4));}
             if(a<blk)near++;if(a<minAhead)minAhead=a;
@@ -379,6 +388,16 @@ final class EngineSound implements Runnable {
         void add(int k,int d,int r,double rp,float g){
             int i=put;if(i-got>=N){lost++;return;}int j=i%N;
             at[j]=System.currentTimeMillis();step[j]=d;roll[j]=r;rpm[j]=(int)rp;gain[j]=Math.round(g*100);kind[j]=(byte)k;count++;put=i+1;
+        }
+        /** 이어 붙인 기록 (12-22): how often and how long a late ring played on past our end (the tail, or lateOld's 2 s ago)
+         *  before our sound went on; past: longer than the tail, so it ended in silence. The audio thread counts, the log
+         *  thread writes one line a minute at most, and one when the sound stops. */
+        volatile int plays,playMs,playMax,playPast;private int seenPlays,seenMs;private long said=SystemClock.uptimeMillis();
+        void played(int ms,boolean past){if(ms>playMax)playMax=ms;playMs+=ms;if(past)playPast++;plays++;}
+        String playedLine(long up,boolean end,String where){
+            int n=plays,ms=playMs;if(n==seenPlays||!end&&up-said<60000)return null;
+            String s="Engine sound: played on "+(n-seenPlays)+" times in "+(up-said)/1000+" s"+(lateOld?" (old sound)":"")+", "+(ms-seenMs)+" ms in all, longest "+playMax+" ms, past the tail "+playPast+", since on "+n+", lead "+ringLead+(leadAuto?" auto":"")+", "+where;
+            seenPlays=n;seenMs=ms;playMax=0;playPast=0;said=up;return s;
         }
         /** The log thread: one line per click, wall clock (owner's "탁" times and the Pi's pcmwatch lines). */
         void log(){
@@ -480,6 +499,12 @@ final class EngineSound implements Runnable {
                         android.util.Log.i("VehicleDash","Engine loops: mycar read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
                     loops=new LoopEngine(myCarPack);}
                 catch(java.io.IOException|RuntimeException e){android.util.Log.w("VehicleDash","Engine loops: mycar not read, the synth plays: "+e);}}
+            ExhaustEngine calm=null;flat=chosen==CALM;
+            if(chosen==CALM){
+                if(calmPack==null){long t0=SystemClock.uptimeMillis();final android.content.res.AssetManager am=context.getAssets();
+                    calmPack=ExhaustEngine.open(new EngineSamplePack.Files(){public java.io.InputStream open(String name)throws java.io.IOException{return am.open(ExhaustEngine.ASSETS+"/"+name);}});
+                    android.util.Log.i("VehicleDash","Engine loops: "+ExhaustEngine.ID+" read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
+                calm=new ExhaustEngine(calmPack);}
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             int ses=0;
             if(follow){modes=newRouter(context);srcMode=auto(modes,srcMode);ses=sourceSession(srcMode);if(ses>0)r=SRC;polled=SystemClock.uptimeMillis();}
@@ -488,7 +513,8 @@ final class EngineSound implements Runnable {
             if(o==null)return;
             final Clicks clicks=new Clicks();if(o.ring!=null)o.ring.clicks=clicks;
             final Thread me=Thread.currentThread();   // the click record's lines, off the audio thread (owner 12-22: written down, logged by another)
-            Thread clog=new Thread(new Runnable(){public void run(){try{while(me.isAlive()){me.join(2000);clicks.log();}}catch(InterruptedException e){/* ends */}}},"engine-sound-log");
+            final String where=data==null?":sound":"in the app";
+            Thread clog=new Thread(new Runnable(){public void run(){try{while(me.isAlive()){me.join(2000);clicks.log();String s=clicks.playedLine(SystemClock.uptimeMillis(),!me.isAlive(),where);if(s!=null)android.util.Log.i("VehicleDash",s);}}catch(InterruptedException e){/* ends */}}},"engine-sound-log");
             clog.setDaemon(true);clog.start();
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK],pcm4=new short[BLOCK*UP44];int flames=0;
             Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val();Smooth smoothing=new Smooth();
@@ -523,7 +549,7 @@ final class EngineSound implements Runnable {
                     long l0=o.ring.late;int ahead=o.ring.ahead(pos,blk*up4),lead=o.ring.lead(up);o.aheadMs=(lead+blk)*1000L/EngineSynth.RATE;
                     if(o.ring.late!=l0&&up-lateLogged>=1000){lateLogged=up;android.util.Log.i("VehicleDash","Engine sound: ring late "+o.ring.late+" fade "+ringFade+" lead "+lead+(leadAuto?" auto":""));}
                     if(ahead>=lead*up4){try{Thread.sleep((ahead-lead*up4)*1000L/(EngineSynth.RATE*up4)+5);}catch(InterruptedException e){Thread.currentThread().interrupt();}continue;}}
-                long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0;
+                long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0&&calm==null;
                 src.sample(0,now,rpm);src.sample(9,now,pedal);src.sample(Telemetry.BOOST,now,boost);src.sample(Telemetry.GEAR_SELECTOR,now,selector);src.sample(8,now,gear);
                 boolean reverse=selector.valid&&(int)selector.value==1||gear.valid&&(int)gear.value==14;   // DCT lever R, or 6MT reverse
                 boolean live=rpm.valid&&rpm.ageMs<=1000&&!reverse;
@@ -539,17 +565,21 @@ final class EngineSound implements Runnable {
                 revActive=revOn;
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
-                double bs=bass;synth.bass=bs;if(o.tone!=null)o.tone=tone(o.tone,bs);
+                double bs=bass;synth.bass=bs;if(o.tone!=null&&!flat)o.tone=tone(o.tone,bs);
                 synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
                 if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
                     synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}
-                if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
+                if(calm!=null){
+                    calm.lead=lead;calm.volume=vol*(o.tone!=null&&!loud?CALM_QUIET:1);   // 음악 중 크게: the music's output only, as for the others
+                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,revOn?rev.gear:gear.valid?(int)gear.value:-1);
+                    calm.render(f,0,blk);}
+                else if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
                 else{
                     if(voice!=playing){playing=voice;synth.use(playing);}
                     synth.popRate=popRate;synth.turboVol=turboVol;synth.bovVol=bovVol;synth.lead=lead;synth.engineVol=engineMix;
                     synth.render(f,0,blk,vol);}
-                double sm=smooth;if(sm>0||smoothing.w!=0||o.tone!=null&&o.tone.releaseMul!=1)smoothing.run(f,blk,synth.rpmForTest(),sm,o.tone);   // 공회전 부드럽게: below 1000 rpm only
+                double sm=calm!=null?0:smooth;if(sm>0||smoothing.w!=0||o.tone!=null&&o.tone.releaseMul!=1)smoothing.run(f,blk,synth.rpmForTest(),sm,o.tone);   // 공회전 부드럽게: below 1000 rpm only
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
                 int micom=o.micom;SoundYield yield=o.yield;Object router=o.router;EngineAudioRoute mix=o.mix;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
@@ -566,7 +596,7 @@ final class EngineSound implements Runnable {
                     double g=o.open?yield.gain(up):0,g0=o.lastGain;o.lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
                     if(g<1||g0<1)for(int i=0;i<blk;i++)f[i]*=(float)(g0+(g-g0)*(i+1)/blk);   // ramp across the block: no zipper
                 }
-                if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1)+", "+(loops!=null?"loops":recorded!=null?"recording":"synth")+(o.ring!=null?", ring write "+ringCost/1000000*EngineSynth.RATE/made+" ms"+(lateOld?" old":"")+", ring late "+o.ring.late+" lead "+o.ring.lead+(leadAuto?" auto":"")+(o.ring.up>1?" 44.1k":"")+" near "+o.ring.near+" min ahead "+(o.ring.minAhead==Integer.MAX_VALUE?-1:o.ring.minAhead)+", steps max "+o.ring.stepMax+" clicks "+clicks.count+(clicks.lost>0?" lost "+clicks.lost:""):"")+(o.tone!=null?", "+o.tone.stats():"")+(sm>0?", smooth "+Math.round(sm*100):""));cost=ringCost=0;made=0;
+                if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1)+", "+(calm!=null?"calm":loops!=null?"loops":recorded!=null?"recording":"synth")+(o.ring!=null?", ring write "+ringCost/1000000*EngineSynth.RATE/made+" ms"+(lateOld?" old":"")+", ring late "+o.ring.late+" lead "+o.ring.lead+(leadAuto?" auto":"")+(o.ring.up>1?" 44.1k":"")+" near "+o.ring.near+" min ahead "+(o.ring.minAhead==Integer.MAX_VALUE?-1:o.ring.minAhead)+", steps max "+o.ring.stepMax+" clicks "+clicks.count+(clicks.lost>0?" lost "+clicks.lost:""):"")+(o.tone!=null?", "+o.tone.stats():"")+(sm>0?", smooth "+Math.round(sm*100):""));cost=ringCost=0;made=0;
                     if(o.ring!=null){o.ring.near=0;o.ring.minAhead=Integer.MAX_VALUE;o.ring.stepMax=0;}clicks.count=0;clicks.lost=0;}
                 if(synth.flames!=flames){flames=synth.flames;if(volume>0)EngineSynth.flameAt=now+o.aheadMs;}
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
@@ -586,7 +616,7 @@ final class EngineSound implements Runnable {
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
                 int w;
-                if(o.ring!=null){int len=o.ring.pcm.length;o.ring.rpm=recorded==null?synth.rpmForTest():revOn?rev.rpm:live?rpm.value:0;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.gain=o.tone!=null?o.tone.gain:null;
+                if(o.ring!=null){int len=o.ring.pcm.length;o.ring.rpm=calm!=null?calm.rpmNow():recorded==null?synth.rpmForTest():revOn?rev.rpm:live?rpm.value:0;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.gain=o.tone!=null?o.tone.gain:null;
                     if(o.up4!=null){o.up4.run(f,blk,pcm4);o.ring.put(pcm4,blk*o.ring.up);}else o.ring.put(pcm,blk);
                     ringCost+=android.os.Debug.threadCpuTimeNanos()-r0;
                     w=o.track.write(o.ring.pcm,0,len);

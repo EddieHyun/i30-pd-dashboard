@@ -38,7 +38,7 @@ public final class EngineSamplePack {
     }
     static RecordedEngine.Layer[] layers(Files files,Properties p,String list)throws IOException{
         if(list==null)throw new IOException("Missing recording layers");String[] entries=list.split(",");
-        if(entries.length<1||entries.length>12)throw new IOException("Invalid recording layers");
+        if(entries.length<1||entries.length>20)throw new IOException("Invalid recording layers");
         RecordedEngine.Layer[] result=new RecordedEngine.Layer[entries.length];double previous=0;
         for(int i=0;i<entries.length;i++){
             String[] fields=entries[i].split(":");if(fields.length!=3||!fields[0].matches("[a-z0-9_]+\\.pcm"))throw new IOException("Invalid recording path");
@@ -52,7 +52,7 @@ public final class EngineSamplePack {
                 for(byte v:hash){hex.append(Character.forDigit((v>>4)&15,16));hex.append(Character.forDigit(v&15,16));}
                 if(!hex.toString().equals(p.getProperty(fields[0]+".sha256")))throw new IOException("Recording checksum mismatch");
             }catch(java.security.NoSuchAlgorithmException impossible){throw new IOException(impossible);}
-            short[] pcm=new short[bytes.length/2];for(int n=0;n<pcm.length;n++)pcm[n]=(short)((bytes[2*n]&255)|(bytes[2*n+1]<<8));
+            short[] pcm=new short[bytes.length/2];java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm);   // in one call: a loop over 1.2 MB is slow on Dalvik
             result[i]=new RecordedEngine.Layer(pcm,rpm,band);
         }
         return result;

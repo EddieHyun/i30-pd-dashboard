@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222s] 2026-12-22
+엔진 사운드: 새 엔진 차분한 순정+ (추가 선택지) | Engine sound: new engine, Calm stock+ (optional)
+차분한 순정+: 공회전 · 정속은 조용히, 밟을 때만 크게 | Calm stock+: quiet at idle and cruise, loud on throttle
+차분한 순정+: 배기 · 저음 · 팝 · 휘슬 줄은 안 쓰임 | Calm stock+: exhaust, bass, pop, whistle rows unused
+
 [car test-1222r] 2026-12-22
 엔진 사운드: 저음 단계 −3~+7 (기본 0 = 지금 소리) | Engine sound: Bass −3 to +7 (0 = as now)
 엔진 사운드: 음악 중 크게 켬/끔 (기본 켬) | Engine sound: Louder over music, on or off
@@ -888,6 +893,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.03] 2026-12-22
+소리: 새 엔진 차분한 순정+ (차 test-1222s부터) | Sound: new engine, Calm stock+ (car test-1222s up)
 
 [phone 2.02] 2026-12-22
 차 엔진 사운드: 저음 · 음악 중 크게 | Car engine sound: Bass, Louder over music

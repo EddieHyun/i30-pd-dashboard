@@ -121,12 +121,20 @@ public final class SettingsLayout {
     public static final int SOUND_MYCAR=18;
     public static final String MYCAR_NAME="4기통 터보 · 내 차 녹음";
     public static volatile boolean soundMyCar;
-    /** The car's engine sheet: SOUND_ENGINES, then 내 차 녹음 when its pack is there. */
-    public static int engines(){return SOUND_ENGINES.length+(soundMyCar?1:0);}
-    public static String engineName(int i){return i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
-    public static boolean hasTurbo(int i){return i==SOUND_MYCAR||SOUND_HAS_TURBO[i];}
-    /** A saved engine_sound_engine as played and shown: 0..17 as before (out of range wraps as it always did), 18 only with its pack. */
-    public static int engine(int saved){return saved>=0&&saved<engines()?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}
+    /** 차분한 순정+ (ExhaustEngine, owner 12-22): after 내 차 녹음's 18, which is kept for it, as indexes are saved. */
+    public static final int SOUND_CALM=19;
+    public static final String CALM_NAME="차분한 순정+";
+    /** The car's engine sheet: SOUND_ENGINES, 내 차 녹음 when its pack is there, 차분한 순정+. A tile's engine and an engine's tile. */
+    public static int engines(){return SOUND_ENGINES.length+(soundMyCar?1:0)+1;}
+    public static int engineAt(int tile){return tile>=engines()-1?SOUND_CALM:tile;}
+    public static String engineName(int i){return i==SOUND_CALM?CALM_NAME:i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
+    public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
+    /** Rows 차분한 순정+ does not use: its exhaust and bass are in the sound, and it has no whistle, blow-off, pops, limiter or
+     *  added shift effects (the old rows would only double what it already does). Their saved values stay for the other engines. */
+    public static boolean soundUnused(int row,int engine){
+        return engine==SOUND_CALM&&(row==SOUND_EXHAUST||row==SOUND_BASS||row>=SOUND_MIX&&row<=SOUND_BOV||row>=SOUND_POP_LEN&&row<=SOUND_BUBBLE);}
+    /** A saved engine_sound_engine as played and shown: 0..17 as before (out of range wraps as it always did), 18 only with its pack, 19. */
+    public static int engine(int saved){return saved>=0&&saved<SOUND_ENGINES.length||saved==SOUND_MYCAR&&soundMyCar||saved==SOUND_CALM?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}
     public static final String[] SOUND_EXHAUSTS={"순정","스포츠 머플러","중통 제거","풀 배기 · 팝앤뱅"};
     /** A − / + row's value after a tap in zone z (1 −, 2 +, 0 default). */
     public static int soundStep(int row,int value,int z){

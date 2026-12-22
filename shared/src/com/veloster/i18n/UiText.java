@@ -2180,6 +2180,8 @@ public final class UiText {
         EN.put("이 빌드에 내비 패치 파일 없음","No navi patch files in this build");
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
         EN.put("이 앱 켜 두기","Keep this app open");
+        EN.put("이 엔진에는 안 쓰임","Not used by this engine");
+        EN.put("이 엔진은 차에서만 · 폰은 기본 소리","Car only · default sound here");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
         EN.put("이 주행 삭제","Delete this drive");
         EN.put("이 차가 낸 값","What this car made");
@@ -2687,6 +2689,7 @@ public final class UiText {
         EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the edge shortcut button off\n\nTo use again, install with the installer");
         EN.put("차보다 옛 판","Older than the car's build");
         EN.put("차보다 이전 버전","Older than the car's version");
+        EN.put("차분한 순정+","Calm stock+");
         EN.put("차속 · 공회전 제어 · 보조 입력","Vehicle speed · idle control · auxiliary inputs");
         EN.put("차속 몰라 미룸","speed unknown, postponed");
         EN.put("차속 센서 범위·성능 이상","Vehicle speed sensor range/performance");
