@@ -11,6 +11,7 @@ npm run build
 - 모양은 모두 코드로 만든 것입니다. 받아 온 모델·사진·상표 그림은 없습니다.
 - 3D가 안 되는 곳에서는 `docs/install/img/guide/*.webp`(이 3D를 찍은 그림)가 그대로 보입니다. 모양을 바꾸면 이 그림도 다시 찍습니다.
 - 기기 고르기 · 진행 표시 · 누르기 연습은 `docs/install/guide.js`에 있습니다.
+- "처음 쓰는 법" 체험은 `docs/install/first.js`(3D 없음), 그림 `docs/install/img/first/*.webp`는 앱의 그리기 코드로 만듭니다: `i30pd_port/app/preview/guide_preview.sh`의 PNG를 webp(품질 86)로 저장. 앱 화면 모양이 바뀌면 다시 만들고 `.hot` 자리도 맞춥니다.
 
 ## 치수의 근거
 

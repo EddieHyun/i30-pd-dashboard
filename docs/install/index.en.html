@@ -8,6 +8,19 @@
 <meta name="description" content="Turn the i30 PD factory head unit into a live dashboard: what it does, and an install guide a first-timer can follow">
 <link rel="alternate" hreflang="ko" href="index.html">
 <link rel="alternate" hreflang="en" href="index.en.html">
+<link rel="icon" href="img/icon.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="img/icon180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="i30 PD dashboard">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://sung9155.github.io/i30-pd-dashboard/install/index.en.html">
+<meta property="og:title" content="i30 PD dashboard: install">
+<meta property="og:description" content="A live dashboard on the stock head unit. Features, install and first steps">
+<meta property="og:image" content="https://sung9155.github.io/i30-pd-dashboard/install/img/og.en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three dashboard screens on the stock i30 PD head unit">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
@@ -161,7 +174,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <div>
     <h1>i30 PD Dashboard</h1>
     <p class="lead">A free app that turns the i30 PD factory head unit (D-Audio Plus) into a live dashboard. It shows what the stock cluster doesn't (boost, oil temperature, clutch temperature, tyre pressures) on more than 30 screens. Remove it and the car is back to how it was.</p>
-    <div class="cta"><a href="#install">Install</a><a class="alt" href="#features">See the features</a><a class="alt" href="details.en.html">Details (menu tree)</a><a class="alt" href="faq.en.html">FAQ</a></div>
+    <div class="cta"><a href="#install">Install</a><a class="alt" href="#features">See the features</a><a class="alt" href="#first">First steps</a><a class="alt" href="details.en.html">Details (menu tree)</a><a class="alt" href="faq.en.html">FAQ</a></div>
     <p class="warn">Not an official Hyundai app. It may affect your warranty or service, and you use it at your own risk. Don't operate the screen while driving.</p>
     <div class="facts"><span><b>30+</b> screens</span><span><b>21</b> themes</span><span><b>20</b> floating shapes</span><span><b>English</b>· 한국어</span></div>
    </div>
@@ -344,7 +357,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="alert">Don't press the update button (<span lang="ko">업데이트</span>). More than 10 taps at the bottom left turns on something else, so stop at 5. Don't touch the other engineer-mode menus (reset and so on) either.</p>
    <p class="note">No password box? Go to another tab, come back to Storage and try again. It usually works within three tries.</p>
    <label class="tick"><input type="checkbox" data-done="s1"> Engineer mode open</label>
-   <p class="stuck">Stuck? <a href="#h-engineer">No engineer mode password box</a></p>
+   <p class="stuck">Stuck? <a href="#h-engineer">No engineer mode password box</a> · <a href="#h-password">Password rejected</a></p>
   </div>
   <figure class="screen" aria-label="Where to tap on the Storage screen">
    <svg viewBox="0 0 640 380" role="img">
@@ -517,6 +530,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <li>Next time you start the car, USB debugging is off by itself and CarPlay works as usual.</li>
    </ol>
    <label class="tick"><input type="checkbox" data-done="s5"> Dashboard works</label>
+   <p class="stuck"><a href="#first">Next, first steps: favourites, floating window, cells, gearbox →</a></p>
    <p class="stuck">Stuck? <a href="#h-novalue">Installed, but every value is "—"</a> · <a href="#h-nextday">The next day the laptop can't find the car</a></p>
   </div>
   <div>
@@ -531,6 +545,56 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p><b>Font pack</b>: asked at the end of the install (about 13 MB, not added by default).</p>
   </div>
   </div>
+ </div>
+</section>
+
+<section class="band sec" id="first">
+ <div class="wrap">
+  <h2>First steps</h2>
+  <p class="sub">Try these four things once the install is done. Press the marked place on the picture to go on. In the car, stop first.</p>
+  <noscript><p class="note">Follow the pictures in order. The dashed yellow box is where to press.</p></noscript>
+  <div class="topic" id="try-fav">
+   <div><h3>Favourites</h3><p>Keep the screens you use most on the top bar. In the screen list, everything <b>above the yellow line</b> is a favourite.</p>
+    <ul class="note"><li>Seven screens are there to begin with.</li><li>You can also drag a row by the ☰ on its left.</li><li>Screens below the line open from the ▦ list. Pressing [On] turns a screen off and takes it out of the list too.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/classic.en.webp" loading="lazy" width="800" height="480" alt="Classic screen with the gear button at the right of the top bar"><span class="hot" data-do="tap" title="Settings (gear)" style="left:86%;top:1.25%;width:6%;height:8.75%"></span></div><figcaption>Press the gear (settings) on the top bar.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/fav_list.en.webp" loading="lazy" width="800" height="480" alt="Screen list in settings. Eco is above the yellow line, Race just below"><span class="hot" data-do="tap" title="▲ on the Race row" style="left:85%;top:78.33%;width:6.25%;height:10.42%"></span></div><figcaption>The [Screens] list opens. Press ▲ on the Race row.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/fav_done.en.webp" loading="lazy" width="800" height="480" alt="Race moved above the yellow line with a star"><span class="hot" data-do="tap" title="Done" style="left:1.5%;top:91.25%;width:19%;height:7.083%"></span></div><figcaption>Race moves above the line, gets a ★ and joins the top bar. Press [Done].</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.en.webp" loading="lazy" width="800" height="480" alt="Classic screen with a Race tab on the top bar"><span class="hot" data-do="tap" title="Race tab" style="left:48.5%;top:1.25%;width:8.75%;height:8.75%"></span></div><figcaption>Press [Race] on the top bar.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/race.en.webp" loading="lazy" width="800" height="480" alt="Race screen"></div><figcaption>Now it opens in one press.</figcaption></figure>
+   </div>
+  </div>
+  <div class="topic" id="try-float">
+   <div><h3>Floating window</h3><p>Shows values in a small window over the map or CarPlay. It appears only while the dashboard is not on screen.</p>
+    <ul class="note"><li>A short press on the window opens the dashboard, a long press opens My Apps.</li><li>It remembers where you drop it. A − + for its size shows beside it for 5 seconds.</li><li>While it is up, the speedometer button at the edge hides. To keep both, turn off [Hide My apps button].</li><li>It moves out of the way for the rear camera.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/float_off.en.webp" loading="lazy" width="800" height="480" alt="Floating pane in settings with the switch off"><span class="hot" data-do="tap" title="Floating switch" style="left:71.75%;top:22.5%;width:27%;height:8.75%"></span></div><figcaption>Gear → [Floating]: turn on the [Floating] switch.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/float_on.en.webp" loading="lazy" width="800" height="480" alt="The switch is on and the preview is bright"><span class="hot" data-do="tap" title="House (stock home screen)" style="left:92%;top:1.25%;width:6%;height:8.75%"></span></div><figcaption>It's on. Press the house to leave the dashboard.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/home.svg" loading="lazy" width="800" height="480" alt="Floating window over the stock map"><img class="win" data-do="drag" title="Floating window" src="img/first/window.en.webp" width="248" height="128" alt="" style="--x:68;--y:13"></div><figcaption>The window is up. Hold it and drag it.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/home.svg" loading="lazy" width="800" height="480" alt="Floating window moved to the bottom left"><img class="win" data-do="tap" title="Floating window" src="img/first/window.en.webp" width="248" height="128" alt="" style="left:3%;top:68%"></div><figcaption>It stays where you put it. A short press goes back to the dashboard.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.en.webp" loading="lazy" width="800" height="480" alt="Classic screen"></div><figcaption>Back on the dashboard.</figcaption></figure>
+   </div>
+  </div>
+  <div class="topic" id="try-tile">
+   <div><h3>Change a cell</h3><p>Hold a cell to choose what it shows. Here, boost becomes oil temperature.</p>
+    <ul class="note"><li>Works on the 8 cells of Classic, the 4 at the bottom left of Race, the two lines of F1 and the bottom 4 of Retro. Gauges and graphs change the same way.</li><li>To undo, hold the cell again and choose [Back to the default].</li><li>For the floating window, press a cell in the preview under settings → [Floating].</li><li>Values your car doesn't have are not listed.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/classic_fav.en.webp" loading="lazy" width="800" height="480" alt="Classic screen with the BOOST cell at the lower left"><span class="hot" data-do="hold" title="BOOST cell (hold)" style="left:1.25%;top:55%;width:15.62%;height:25.83%"></span></div><figcaption>Hold the BOOST cell for more than 0.6 seconds.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.en.webp" loading="lazy" width="800" height="480" alt="List of value groups"><div class="dlg"><div><b>Signal · Boost</b><div class="rows"><span>Back to the default</span><span>Engine</span><span class="pick" data-do="tap">Temperatures</span><span>Turbo · fuel  ●</span><span>Transmission</span><span>Motion</span><span>Brakes · safety</span><span>Tyres</span><span>Electrics · body</span></div></div></div></div><figcaption>Choose a group. Press [Temperatures].</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.en.webp" loading="lazy" width="800" height="480" alt="List of temperatures"><div class="dlg"><div><b>Temperatures</b><div class="rows"><span class="pick" data-do="tap">Oil</span><span>Coolant temperature</span><span>Intake temperature</span><span>Ambient temperature</span><span>Catalyst temp</span><span>DCT clutch temperatures</span></div></div></div></div><figcaption>Choose a value. Press [Oil].</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/tile_done.en.webp" loading="lazy" width="800" height="480" alt="The BOOST cell now reads OIL 88 °C"></div><figcaption>The cell now shows OIL.</figcaption></figure>
+   </div>
+  </div>
+  <div class="topic" id="try-gear">
+   <div><h3>Check the gearbox</h3><p>There is nothing to choose. The app tells a 7-speed DCT from a 6-speed manual by the car's signals. Just check that it got it right.</p>
+    <ul class="note"><li>7-speed DCT: follows P · N · D and shows the current gear in D. In R the rear camera covers the screen.</li><li>6-speed manual: the Race screen gets a CLUTCH cell. The gear is worked out from rpm and speed, so it shows once you are moving.</li><li>It can look different for a few seconds after starting.</li><li>If it is still wrong after driving, send your gearbox and the navigation build number through the <a href="https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform">problem report form</a>.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/gear_p.en.webp" loading="lazy" width="800" height="480" alt="Race screen with P in the GEAR cell"></div><figcaption>Open the Race screen. In P the middle reads P.</figcaption><span class="act">Foot on the brake, into D</span></figure>
+     <figure><div class="pic"><img src="img/first/gear_d.en.webp" loading="lazy" width="800" height="480" alt="GEAR cell reads 1 with a small D below"></div><figcaption>A 7-speed DCT shows 1 in D, with a small D below it.</figcaption><span class="act">And a 6-speed manual?</span></figure>
+     <figure><div class="pic"><img src="img/first/gear_mt.en.webp" loading="lazy" width="800" height="480" alt="Race screen with a CLUTCH cell at the left and 4 in the GEAR cell"></div><figcaption>A 6-speed manual has a CLUTCH cell on the left, and only the gear number once moving.</figcaption></figure>
+   </div>
+  </div>
+  <p class="note">The pictures are drawn by the real app code of stable v1.35.6. Only the map and the pick lists are simplified.</p>
  </div>
 </section>
 
@@ -593,10 +657,12 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <thead><tr><th>Problem</th><th>Try</th></tr></thead>
     <tbody>
      <tr id="h-engineer"><td>No engineer mode password box</td><td>Check you're on the Storage tab and tapping the bottom left of the content area (not the list). Go to another tab, come back and tap clearly again.</td></tr>
+     <tr id="h-password"><td>Engineer mode password rejected</td><td>It depends on the year of the car's date: 2026 <code>0567</code>, 2027 <code>1278</code> (not checked in a car yet). If the car's date is wrong, try the other year's too.</td></tr>
      <tr id="h-notfound"><td>The installer can't find the car, just waits</td><td>① <b>If it's a C–C cable, use an A–A data cable.</b> ② Unplug and replug. ③ Send the three lines in step 2 again. ④ Try another USB port on the laptop.</td></tr>
      <tr id="h-descriptor"><td>"Unknown USB device (device descriptor request failed)"</td><td>Not a driver problem. Unplug, send the three step 2 lines again exactly (including the space), one at a time, then plug in. A typo has really been the cause before.</td></tr>
      <tr id="h-driver"><td>"Unknown device" in Device Manager</td><td>The installer helps you get Google's USB driver and opens Device Manager. The full steps are in the <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">install guide</a> (Korean).</td></tr>
      <tr id="h-novalue"><td>Installed, but every value is "—"</td><td>Check the engine is running. If it's still the same, report it with the diagnostic log below.</td></tr>
+     <tr id="h-restart"><td>After a quick restart only oil and clutch temperature are "—"</td><td>Not an app fault: the car's micom has stopped passing on diagnostic replies. <a href="faq.en.html#q-restart">More</a></td></tr>
      <tr id="h-button"><td>No speedometer button at the edge</td><td>Save the shortcut button setting in My Apps again. If that doesn't help, open it from the My Apps notification.</td></tr>
      <tr id="h-nextday"><td>The next day the laptop can't find the car</td><td>Normal. USB debugging turns off at every start. Do steps 1 and 2 again, or My Apps → USB debugging → ON.</td></tr>
     </tbody>
@@ -642,5 +708,6 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 </footer>
 
 <script src="guide.js" defer></script>
+<script src="first.js" defer></script>
 </body>
 </html>

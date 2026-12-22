@@ -8,6 +8,19 @@
 <meta name="description" content="i30 PD 순정 내비를 실시간 계기판으로: 기능 소개와 처음 하는 사람도 따라 할 수 있는 설치 안내">
 <link rel="alternate" hreflang="ko" href="index.html">
 <link rel="alternate" hreflang="en" href="index.en.html">
+<link rel="icon" href="img/icon.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="img/icon180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="i30 PD 계기판">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://sung9155.github.io/i30-pd-dashboard/install/">
+<meta property="og:title" content="i30 PD 계기판 설치">
+<meta property="og:description" content="순정 내비를 실시간 계기판으로. 기능 소개, 설치, 처음 쓰는 법">
+<meta property="og:image" content="https://sung9155.github.io/i30-pd-dashboard/install/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="i30 PD 순정 내비에 나온 계기판 화면 세 가지">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
@@ -161,7 +174,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <div>
     <h1>i30 PD 계기판</h1>
     <p class="lead">i30 PD 순정 내비(D-Audio Plus)를 실시간 계기판으로 바꾸는 무료 앱입니다. 부스트 · 유온 · 클러치 온도 · 타이어 공기압처럼 순정 계기판에 없는 값을 30가지가 넘는 화면으로 보여 주고, 지우면 원래대로 돌아갑니다.</p>
-    <div class="cta"><a href="#install">설치하러 가기</a><a class="alt" href="#features">기능 둘러보기</a><a class="alt" href="details.html">상세 보기 (메뉴 트리)</a><a class="alt" href="faq.html">자주 묻는 문의</a></div>
+    <div class="cta"><a href="#install">설치하러 가기</a><a class="alt" href="#features">기능 둘러보기</a><a class="alt" href="#first">처음 쓰는 법</a><a class="alt" href="details.html">상세 보기 (메뉴 트리)</a><a class="alt" href="faq.html">자주 묻는 문의</a></div>
     <p class="warn">현대자동차 공식 앱이 아닙니다. 보증 · AS에서 불이익이 있을 수 있고 책임은 본인에게 있습니다. 주행 중에는 화면을 조작하지 마세요.</p>
     <div class="facts"><span><b>30+</b> 화면</span><span><b>21</b>가지 테마</span><span><b>20</b>가지 플로팅 모양</span><span><b>한국어</b>· English</span></div>
    </div>
@@ -344,7 +357,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="alert">[업데이트] 단추는 누르지 마세요. 왼쪽 아래를 10번 넘게 누르면 다른 기능이 켜지니 5번에서 멈추세요. 엔지니어 모드의 다른 메뉴(초기화 등)도 누르지 마세요.</p>
    <p class="note">암호 창이 안 뜨면: 다른 탭으로 갔다가 저장 공간으로 돌아와 다시 합니다. 세 번쯤 하면 대개 됩니다.</p>
    <label class="tick"><input type="checkbox" data-done="s1"> 엔지니어 모드 열었음</label>
-   <p class="stuck">막혔나요? <a href="#h-engineer">엔지니어 모드 암호 창이 안 뜸</a></p>
+   <p class="stuck">막혔나요? <a href="#h-engineer">엔지니어 모드 암호 창이 안 뜸</a> · <a href="#h-password">암호가 안 맞음</a></p>
   </div>
   <figure class="screen" aria-label="저장 공간 화면에서 누를 곳">
    <svg viewBox="0 0 640 380" role="img">
@@ -517,6 +530,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <li>다음에 시동을 걸면 USB 디버깅은 저절로 꺼져 있고, 카플레이도 평소대로 됩니다.</li>
    </ol>
    <label class="tick"><input type="checkbox" data-done="s5"> 계기판이 잘 나옴</label>
+   <p class="stuck"><a href="#first">다음은 처음 쓰는 법: 즐겨찾기, 플로팅 창, 칸 값, 변속기 확인 →</a></p>
    <p class="stuck">막혔나요? <a href="#h-novalue">설치는 됐는데 값이 전부 "—"</a> · <a href="#h-nextday">다음 날 노트북이 차를 못 찾음</a></p>
   </div>
   <div>
@@ -531,6 +545,56 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p><b>글꼴 팩</b>: 설치 끝에 넣을지 묻습니다(약 13 MB, 기본은 안 넣음).</p>
   </div>
   </div>
+ </div>
+</section>
+
+<section class="band sec" id="first">
+ <div class="wrap">
+  <h2>처음 쓰는 법</h2>
+  <p class="sub">설치가 끝나면 이 네 가지부터 해 보세요. 그림에서 표시된 곳을 누르면 다음으로 넘어갑니다. 차에서는 꼭 세운 뒤에 하세요.</p>
+  <noscript><p class="note">그림을 순서대로 보면 됩니다. 노란 점선이 누를 곳입니다.</p></noscript>
+  <div class="topic" id="try-fav">
+   <div><h3>즐겨찾기</h3><p>자주 보는 화면을 위쪽 바에 둡니다. 설정의 화면 목록에서 <b>노란 선 위</b>에 있는 화면이 즐겨찾기입니다.</p>
+    <ul class="note"><li>처음에는 7개가 들어 있습니다.</li><li>왼쪽 ☰를 잡고 끌어도 순서가 바뀝니다.</li><li>노란 선 아래 화면은 ▦ 목록에서 엽니다. [사용]을 누르면 미사용이 되어 목록에서도 빠집니다.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/classic.webp" loading="lazy" width="800" height="480" alt="클래식 화면. 위쪽 바 오른쪽에 톱니바퀴 단추"><span class="hot" data-do="tap" title="설정 (톱니바퀴)" style="left:86%;top:1.25%;width:6%;height:8.75%"></span></div><figcaption>위쪽 바의 톱니바퀴(설정)를 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/fav_list.webp" loading="lazy" width="800" height="480" alt="설정의 화면 목록. 에코까지 노란 선 위, 레이스는 선 바로 아래"><span class="hot" data-do="tap" title="레이스 줄의 ▲" style="left:85%;top:78.33%;width:6.25%;height:10.42%"></span></div><figcaption>[화면] 목록이 나옵니다. 레이스 줄의 ▲를 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/fav_done.webp" loading="lazy" width="800" height="480" alt="레이스가 노란 선 위로 올라가고 별이 붙은 모습"><span class="hot" data-do="tap" title="완료" style="left:1.5%;top:91.25%;width:19%;height:7.083%"></span></div><figcaption>노란 선 위로 올라가 ★이 붙고 위쪽 바에도 나옵니다. [완료]를 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.webp" loading="lazy" width="800" height="480" alt="위쪽 바에 레이스 탭이 생긴 클래식 화면"><span class="hot" data-do="tap" title="레이스 탭" style="left:48.5%;top:1.25%;width:8.75%;height:8.75%"></span></div><figcaption>위쪽 바의 [레이스]를 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/race.webp" loading="lazy" width="800" height="480" alt="레이스 화면"></div><figcaption>이제 한 번에 열립니다.</figcaption></figure>
+   </div>
+  </div>
+  <div class="topic" id="try-float">
+   <div><h3>플로팅 창</h3><p>지도나 카플레이를 보는 동안 값을 작은 창에 띄웁니다. 계기판이 화면에 없을 때만 나옵니다.</p>
+    <ul class="note"><li>창을 짧게 누르면 계기판, 길게 누르면 '내 앱'이 열립니다.</li><li>끌어 놓으면 그 자리를 기억하고, 옆에 크기를 바꾸는 − + 가 5초 동안 나옵니다.</li><li>창이 떠 있는 동안 가장자리 속도계 버튼은 숨습니다. 같이 보려면 [내 앱 버튼 숨김]을 끕니다.</li><li>후방카메라가 나오면 창은 저절로 비켜납니다.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/float_off.webp" loading="lazy" width="800" height="480" alt="설정의 플로팅 칸. 플로팅 스위치가 꺼져 있음"><span class="hot" data-do="tap" title="플로팅 스위치" style="left:71.75%;top:22.5%;width:27%;height:8.75%"></span></div><figcaption>톱니바퀴 → [플로팅]에서 [플로팅] 스위치를 켭니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/float_on.webp" loading="lazy" width="800" height="480" alt="플로팅 스위치가 켜지고 미리보기가 밝아진 모습"><span class="hot" data-do="tap" title="집 (순정 홈으로)" style="left:92%;top:1.25%;width:6%;height:8.75%"></span></div><figcaption>켜졌습니다. 집 모양을 눌러 계기판에서 나갑니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/home.svg" loading="lazy" width="800" height="480" alt="순정 지도 화면 위에 뜬 플로팅 창"><img class="win" data-do="drag" title="플로팅 창" src="img/first/window.webp" width="248" height="128" alt="" style="--x:68;--y:13"></div><figcaption>창이 떴습니다. 잡고 끌어서 옮깁니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/home.svg" loading="lazy" width="800" height="480" alt="플로팅 창을 왼쪽 아래로 옮긴 모습"><img class="win" data-do="tap" title="플로팅 창" src="img/first/window.webp" width="248" height="128" alt="" style="left:3%;top:68%"></div><figcaption>옮긴 자리를 기억합니다. 창을 짧게 누르면 계기판으로 돌아갑니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.webp" loading="lazy" width="800" height="480" alt="클래식 화면"></div><figcaption>계기판으로 돌아왔습니다.</figcaption></figure>
+   </div>
+  </div>
+  <div class="topic" id="try-tile">
+   <div><h3>칸 값 바꾸기</h3><p>칸을 길게 누르면 그 칸에 보일 값을 고릅니다. 여기서는 부스트를 유온으로 바꿉니다.</p>
+    <ul class="note"><li>클래식 양쪽 8칸, 레이스 왼쪽 아래 4칸, F1의 두 줄, 레트로 아래 4칸에서 됩니다. 게이지와 그래프도 길게 눌러 바꿉니다.</li><li>되돌리려면 같은 칸을 길게 눌러 [기본값으로 되돌리기].</li><li>플로팅 창의 칸은 설정 → [플로팅]의 미리보기에서 칸을 눌러 바꿉니다.</li><li>내 차에 없는 값은 목록에 나오지 않습니다.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/classic_fav.webp" loading="lazy" width="800" height="480" alt="클래식 화면. 왼쪽 아래 BOOST 칸"><span class="hot" data-do="hold" title="BOOST 칸 (길게 누르기)" style="left:1.25%;top:55%;width:15.62%;height:25.83%"></span></div><figcaption>BOOST 칸을 0.6초 넘게 길게 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.webp" loading="lazy" width="800" height="480" alt="값 묶음 목록"><div class="dlg"><div><b>표시 항목 · 부스트</b><div class="rows"><span>기본값으로 되돌리기</span><span>엔진</span><span class="pick" data-do="tap">온도</span><span>터보·연료  ●</span><span>변속·구동</span><span>주행·자세</span><span>브레이크·안전</span><span>타이어</span><span>전기·차체</span></div></div></div></div><figcaption>묶음을 고릅니다. [온도]를 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/classic_fav.webp" loading="lazy" width="800" height="480" alt="온도 묶음 안의 값 목록"><div class="dlg"><div><b>온도</b><div class="rows"><span class="pick" data-do="tap">유온</span><span>냉각수 온도</span><span>흡기 온도</span><span>외기 온도</span><span>촉매 온도</span><span>DCT 클러치 온도</span></div></div></div></div><figcaption>값을 고릅니다. [유온]을 누릅니다.</figcaption></figure>
+     <figure><div class="pic"><img src="img/first/tile_done.webp" loading="lazy" width="800" height="480" alt="BOOST 칸이 OIL 88 °C로 바뀐 클래식 화면"></div><figcaption>칸이 OIL(유온)로 바뀌었습니다.</figcaption></figure>
+   </div>
+  </div>
+  <div class="topic" id="try-gear">
+   <div><h3>변속기 확인</h3><p>변속기 종류는 고르지 않습니다. 앱이 차 신호를 보고 7단 DCT인지 6단 수동인지 알아냅니다. 맞게 알아냈는지만 보세요.</p>
+    <ul class="note"><li>7단 DCT: P · N · D를 따라가고, D에서는 지금 단수가 나옵니다. R은 후방카메라가 화면을 덮어 잘 안 보입니다.</li><li>6단 수동: 레이스 화면에 CLUTCH 칸이 생깁니다. 단수는 RPM과 속도로 계산하므로 달리기 시작해야 나옵니다.</li><li>시동 직후 몇 초는 다르게 보일 수 있습니다.</li><li>달린 뒤에도 계속 틀리면 변속기 종류와 내비 빌드 번호를 <a href="https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform">오류 신고 폼</a>에 남겨 주세요.</li></ul></div>
+   <div class="try">
+     <figure><div class="pic"><img src="img/first/gear_p.webp" loading="lazy" width="800" height="480" alt="레이스 화면 가운데 GEAR 칸에 P"></div><figcaption>레이스 화면을 엽니다. P에서는 가운데가 P입니다.</figcaption><span class="act">브레이크를 밟고 D로</span></figure>
+     <figure><div class="pic"><img src="img/first/gear_d.webp" loading="lazy" width="800" height="480" alt="GEAR 칸에 1, 아래에 작게 D"></div><figcaption>7단 DCT는 D에서 1이 나오고 아래에 작게 D가 붙습니다.</figcaption><span class="act">6단 수동이면?</span></figure>
+     <figure><div class="pic"><img src="img/first/gear_mt.webp" loading="lazy" width="800" height="480" alt="왼쪽에 CLUTCH 칸이 있고 GEAR 칸에 4가 나온 레이스 화면"></div><figcaption>6단 수동은 왼쪽에 CLUTCH 칸이 있고, 달리면 단수만 나옵니다.</figcaption></figure>
+   </div>
+  </div>
+  <p class="note">그림은 정식 v1.35.6의 실제 그리기 코드로 만든 화면입니다. 지도 화면과 고르는 목록만 간단히 옮겨 그렸습니다.</p>
  </div>
 </section>
 
@@ -593,10 +657,12 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <thead><tr><th>증상</th><th>해 볼 것</th></tr></thead>
     <tbody>
      <tr id="h-engineer"><td>엔지니어 모드 암호 창이 안 뜸</td><td>"저장 공간" 탭이 맞는지, 내용 칸의 왼쪽 아래(목록 말고)를 눌렀는지 확인합니다. 다른 탭에 갔다 와서 또박또박 다시.</td></tr>
+     <tr id="h-password"><td>엔지니어 모드 암호가 안 맞음</td><td>차 날짜의 연도로 정해집니다. 2026년 <code>0567</code>, 2027년 <code>1278</code>(실차 확인 전). 차 날짜가 틀리면 다른 해 암호도 넣어 봅니다.</td></tr>
      <tr id="h-notfound"><td>설치기가 차를 못 찾음, 기다리기만 함</td><td>① <b>C–C 케이블이면 A–A 데이터 케이블로</b> 바꿉니다. ② 케이블을 뺐다 다시 꽂습니다. ③ 2단계 세 줄을 다시 보냅니다. ④ 노트북의 다른 USB 구멍에 꽂아 봅니다.</td></tr>
      <tr id="h-descriptor"><td>"알 수 없는 USB 장치(장치 설명자 요청 실패)"</td><td>드라이버 문제가 아닙니다. 케이블을 빼고 2단계 세 줄을 띄어쓰기까지 정확히, 한 줄씩 다시 보낸 뒤 꽂습니다. 입력 실수가 원인이었던 일이 실제로 있었습니다.</td></tr>
      <tr id="h-driver"><td>장치 관리자에 "알 수 없는 장치"</td><td>설치기가 Google USB 드라이버 받기와 장치 관리자 열기를 도와줍니다. 자세한 순서는 <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">설치 안내 문서</a>에 있습니다.</td></tr>
      <tr id="h-novalue"><td>설치는 됐는데 값이 전부 "—"</td><td>시동이 켜져 있는지 봅니다. 그래도 같으면 아래 진단 기록과 함께 알려 주세요.</td></tr>
+     <tr id="h-restart"><td>잠깐 껐다 켠 뒤 유온 · 클러치 온도만 "—"</td><td>앱 고장이 아니라 차의 마이컴이 진단 응답을 멈춘 상태입니다. <a href="faq.html#q-restart">자세히</a></td></tr>
      <tr id="h-button"><td>가장자리 속도계 버튼이 안 보임</td><td>'내 앱'에서 바로가기 버튼 설정을 다시 저장합니다. 그래도 안 되면 알림 창의 '내 앱' 알림으로 엽니다.</td></tr>
      <tr id="h-nextday"><td>다음 날 노트북이 차를 못 찾음</td><td>정상입니다. USB 디버깅은 시동마다 꺼집니다. 1·2단계를 다시 하거나 '내 앱' → [USB 디버깅] → [ON].</td></tr>
     </tbody>
@@ -641,5 +707,6 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 </footer>
 
 <script src="guide.js" defer></script>
+<script src="first.js" defer></script>
 </body>
 </html>

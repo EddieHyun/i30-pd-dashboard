@@ -6,6 +6,19 @@
 <title>FAQ</title>
 <link rel="alternate" hreflang="ko" href="faq.html">
 <link rel="alternate" hreflang="en" href="faq.en.html">
+<link rel="icon" href="img/icon.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="img/icon180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="i30 PD dashboard">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://sung9155.github.io/i30-pd-dashboard/install/faq.en.html">
+<meta property="og:title" content="i30 PD dashboard: FAQ">
+<meta property="og:description" content="Install, password, &quot;—&quot; values, clutch life candidate, updates">
+<meta property="og:image" content="https://sung9155.github.io/i30-pd-dashboard/install/img/og.en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three dashboard screens on the stock i30 PD head unit">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e131b);--ink:light-dark(#121721,#e8edf4);--mute:light-dark(#566173,#9aa6b8);--line:light-dark(#dfe4ec,#243042);--panel:light-dark(#f3f6fa,#151d29);--blue2:light-dark(#1d5fd0,#7fb0ff)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -25,9 +38,12 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding
 <details><summary>Can I install from an iPhone?</summary><p>No. Install from a Windows, Mac or Linux laptop or an Android phone. After that, use CarPlay on your iPhone as usual.</p></details>
 <details><summary>Is there a second-display app for iPhone?</summary><p>No. The second-display app <b>i30 Second Display</b> is Android-only. On the car we checked, the head unit's Wi-Fi chip doesn't respond, so there is no direct way to connect an iPhone yet.</p></details>
 <details><summary>The phone installer says "USB host: none", or the car (OTG) never shows up</summary><p>That phone can't host USB devices (no OTG). Use the PC installer or another phone with OTG. On a supported phone, check the OTG adapter (USB-C male → USB-A female), an A–A cable and the phone's OTG setting. → <a href='https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md'>Install guide (Korean)</a></p></details>
+<details id="q-password"><summary>The engineer mode password is rejected</summary><p>The password depends on the <b>year of the date set in the car</b>: <b>2026 <code>0567</code>, 2027 <code>1278</code></b>. 0567 was checked in a real car. 1278 was found in the navigation software's code and has not been checked in a car yet. If it doesn't work, look at the car's date first. If the date is wrong, try the other year's password too. → <a href="index.en.html#s1">Open engineer mode</a></p></details>
 <details><summary>The installer can't find the car (<code>adb devices</code> is empty)</summary><p>① <b>C–C cables don't work.</b> Use an A–A data cable (charge-only cables fail too). ② Unplug, replug, and resend the three Factory Test lines. ③ USB debugging turns off every time the car restarts (when the dashboard's 'USB debugging at start-up' is off); redo steps 1–2 the next day. → <a href='index.en.html#help'>Troubleshooting</a></p></details>
 <details><summary>Downloading the font pack failed</summary><p>The font pack is optional. The dashboard works without it. Check your internet, run the installer again and answer Yes to the font pack only. Files already downloaded are skipped. → <a href='https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/FONTS.md'>Fonts (Korean)</a></p></details>
 <details><summary>The app opens but every value is "—" or looks wrong</summary><p>First check that the engine is running. If it persists, send the navigation build number (step 3) and the symptom through the <a href='https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform'>problem report form</a>. Data layout can differ by build.</p></details>
+<details id="q-restart"><summary>After a quick stop and restart, oil and clutch temperature show "—"</summary><p>It isn't an app fault. If speed and rpm show but only the values read by diagnosis (oil, clutch and catalyst temperature) are "—", the car's micom (the chip that passes car signals to the head unit) has stopped passing on diagnostic replies after the restart. It happens now and then, not every time. Reinstalling the app or rebooting the head unit didn't clear it in our logs, so you can just drive on. The values were back on a later drive. We don't know yet how long the car has to stand. If a HUD or scanner is plugged into the OBD port, try unplugging that too.</p></details>
+<details id="q-clutch"><summary>What do "DCT clutch life?" and "trial" mean?</summary><p><b>It is not a confirmed clutch wear figure.</b> It takes two numbers read from the 7-speed DCT and turns them into a percentage on the assumption that they are the remaining life. It is set so that a car with a new clutch reads 100, and it matched one car's scanner, but that car's raw numbers were inferred from another reply and few cars have been compared. Don't decide on a clutch replacement from this number; have it checked with a workshop scanner. → <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/DCT_CLUTCH_LIFE_ko.md">What we know so far (Korean)</a></p></details>
 <details><summary>What's the difference between Stable and Test?</summary><p>Stable is verified in a real car. Test has newer features that aren't verified yet. Pick Stable first; if you dislike Test, reinstall Stable.</p></details>
 <details><summary>Can I update the navigation software?</summary><p>Yes. If you turned on the 1-second start screen, run the PC installer's [5: restore original] first. If the dashboard disappears after the update, install again.</p></details>
 <details><summary>How do I uninstall?</summary><p>In the car: bottom of My Apps settings → <b>Delete dashboard app</b> → hold the red button 3 s. Or the installer's [Uninstall]. Apart from patches you turn on yourself (navi, start-up notice, fonts) and clearing damaged battery stats, no stock files are changed: undo the patches and remove both apps to restore the original state.</p></details>
@@ -36,5 +52,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding
 <details><summary>With an iPhone connected, my second phone's Bluetooth drops</summary><p>The stock Bluetooth (BTCM) prefers the iPhone's call link (HFP), so other devices can drop while it is connected. It is stock behavior the app can't change. A phone not reconnecting while the dashboard is open is tracked in <a href='https://github.com/sung9155/i30-pd-dashboard/issues/1'>issue #1</a>.</p></details>
 <details><summary>Where does oil temperature come from?</summary><p>The engine ECU (confirmed on the 1.6 T-GDI; a 1.4 owner reports similar values). If there is no value it shows — and nothing is substituted. Diesel is not confirmed yet.</p></details>
 <details><summary>Where do I report a problem?</summary><p>Describe the symptom (when, which screen, what) in the <a href='https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform'>problem report form</a>. With the PC installer, paste the [Diagnostic log] file's text too. The phone app (Settings → Report · App info → Report a problem) and the phone installer ([Send log], shown after an error) send their logs directly; phone numbers and MACs are masked.</p></details>
-</main></body>
+</main>
+<script>const o=()=>{const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==="DETAILS"){d.open=true;d.scrollIntoView()}};addEventListener("hashchange",o);o()</script>
+</body>
 </html>
