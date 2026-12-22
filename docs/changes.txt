@@ -88,13 +88,13 @@ N앰프 화면: 스펙트럼·아이팟 다음 곡·차량 값 (원작) | N Amp:
 상단 바 시계·버튼 세로 가운데로 | Top bar clock and buttons centred
 
 [car test-1221u] 2026-12-21
-DCT 잔량 후보 F: 새 클러치가 100으로 | Candidate F: a new clutch reads 100
+DCT 클러치 잔량: 새 클러치가 100으로 | DCT clutch life: a new clutch reads 100
 
 [car test-1221t] 2026-12-21
 조망 편집: 칩 겹침 고침 | Overview edit: chips no overlap
 
 [car test-1221s] 2026-12-21
-DCT 잔량 후보 F (01A9) 추가 | DCT clutch life candidate F (01A9)
+DCT 클러치 잔량 (01A9) 추가 | DCT clutch life (01A9)
 
 [car test-1221r] 2026-12-21
 계기판이 '—' 그림에서 멈추던 것 고침 | Dashboard no longer stuck on its '—' picture
