@@ -132,7 +132,7 @@ public final class Tiles {
         if(s==Telemetry.STEERING||s==Telemetry.STEER_TORQUE||s==Telemetry.YAW)return "%+.1f";
         if(s==Telemetry.TORQUE)return Telemetry.torqueFormat();
         String u=s>=TIRES?unit(s):Telemetry.UNITS[s];
-        if(s==10||s==Telemetry.DPF_SOOT||"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u))return "%.1f";
+        if(s==10||s==Telemetry.DPF_SOOT||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW||"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u))return "%.1f";
         return "%.0f";
     }
     /** The tyre temperature of wheel k (0 FL .. 3 RR) as a whole number, or "-" until the BCM has answered. */

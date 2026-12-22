@@ -1973,23 +1973,26 @@ public final class PitRenderer {
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
     /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
-     *  so an owner's "C" means one thing. F (22 01A9, owner 12-21) is the newest; the next new one is G. */
+     *  so an owner's "C" means one thing. F (22 01A9) became the clutch life on 12-22. */
     private static final String[] DCT_NAMES={"F","C","D","E"};
-    /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): F (22 01A9: 100 - 0.94 x byte, odd · even, its raw hex
-     *  beside the name) on top, then C / D / E, then the 16 raw words of 22 01A7 that move (data bytes 5..20 and 39..54) four to
+    /** The candidates' card (DCT_CDE): F (22 01A9, its raw hex beside the name) on top, then C / D / E, then the 16 raw words of 22 01A7 that move (data bytes 5..20 and 39..54) four to
      *  a line, so an owner's photo beside a scanner tests any formula. */
-    /** C · D · E and 01A7's raw words on the card (ENGINE_UI_RULES 5-2): on in beta; stable shows F alone (owner 12-21). */
+    /** C · D · E and 01A7's raw words on the card (ENGINE_UI_RULES 5-2): off everywhere since F was settled (12-22). */
     static final boolean DCT_CDE=false;
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
+        if(!DCT_CDE){   // DCT 클러치 잔량, laid out as the clutch temperatures' card; no warning colour: a scanner calls it a reference too
+            fitted(c,UiText.t("DCT 클러치 잔량"),x+10,y+20,13,w-20,MUTED);
+            String[] n={UiText.t("홀수단"),UiText.t("짝수단")};float[] p={clutchT(Telemetry.DCT_LIFE_ODD),clutchT(Telemetry.DCT_LIFE_EVEN)};
+            for(int k=0;k<2;k++){float ty=y+50+k*30;text(c,n[k],x+10,ty,12,MUTED,false);num(c,Tiles.text(Telemetry.DCT_LIFE_ODD+k,p[k]),x+70,ty,22,BLUE);
+                if(bOn&&!Float.isNaN(p[k])){float bl=x+70,br=x+w-34,f=Math.max(0,Math.min(1,p[k]/100));
+                    round(c,bl,ty+5,br,ty+8,1.5f,info?T(LINE):Look.S3);if(f>0)round(c,bl,ty+5,bl+Math.max(3,(br-bl)*f),ty+8,1.5f,T(BLUE));}}
+            text(c,"%",x+w-22,y+88,11,MUTED,false);
+            if(Float.isNaN(p[0])&&Float.isNaN(p[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+91,9,w-50,MUTED);
+            return;}
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
         String[] f=Math.abs(frameTime-Telemetry.dctFAt)<900000?Telemetry.dctF:null;   // 300 s polls (a stored value): three missed, blank
-        if(!DCT_CDE){String[] n={UiText.t("홀수단"),UiText.t("짝수단")},p=f==null?null:f[0].split(" / ");   // F alone, as the clutch card
-            for(int k=0;k<2;k++){float ty=y+45+k*26;text(c,n[k],x+10,ty,12,MUTED,false);num(c,p==null?"—":p[k],x+70,ty,22,BLUE);}
-            text(c,"%",x+w-22,y+71,11,MUTED,false);
-            fitted(c,f!=null?"F · 01A9 "+f[1]:UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+90,9,w-20,MUTED);
-            return;}
         for(int k=0;k<4;k++){float ty=y+31+k*11;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!thin());
             if(k==0&&f!=null)text(c,f[1],x+20,ty,8,MUTED,false);   // the raw two bytes, hex
             String s=k==0?f==null?"—":f[0]:v==null?"—":v[k-1];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
@@ -2081,7 +2084,7 @@ public final class PitRenderer {
             float x=OverviewLayout.X0+q*OverviewLayout.CW,y=OverviewLayout.Y0+r*OverviewLayout.CH;round(c,x,y,x+OverviewLayout.CW-OverviewLayout.GX,y+OverviewLayout.CH-OverviewLayout.GY,Look.R_CARD,Look.S1);}
         for(int slot=0;slot<o.count();slot++){
             int i=o.signalAt(slot);
-            if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans==VehicleProfile.Trans.MT&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
+            if((i==Telemetry.CLUTCH_ODD&&profile.trans==VehicleProfile.Trans.MT||i==Telemetry.DCT_LIFE_ODD&&profile.trans!=VehicleProfile.Trans.DCT)&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
             float x=o.left(i),y=o.top(i),w=o.width(i),h=o.height(i);int sz=o.size(i);
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
                 if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
@@ -2126,7 +2129,7 @@ public final class PitRenderer {
     }
     private static final String[] HEAD_KO={"차량 속도","엔진 회전수","EMS 기어","가속 페달","브레이크 압력"};
     /** The list's names of the grouped cards (their own titles). */
-    private static final String[] GROUP_KO={"타이어 공기압","TCS · ESC · ABS","DCT 클러치","DCT 잔량 후보","출력 · 토크"};
+    private static final String[] GROUP_KO={"타이어 공기압","TCS · ESC · ABS","DCT 클러치","DCT 클러치 잔량","출력 · 토크"};
     private static int groupIndex(int s){return s==Telemetry.TPMS_FL?0:s==Telemetry.TCS?1:s==Telemetry.CLUTCH_ODD?2:s==Telemetry.DCT_LIFE_ODD?3:4;}
     /** The list's name of a card (the phone's list too). */
     public static String overviewName(OverviewLayout o,int s){return o.headline(s)?HEAD_KO[o.headIndex(s)]:o.grouped(s)?GROUP_KO[groupIndex(s)]:Telemetry.LABELS[s];}

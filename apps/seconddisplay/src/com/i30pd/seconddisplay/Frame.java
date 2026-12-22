@@ -59,7 +59,7 @@ public final class Frame {
         if(line.startsWith("{\"labels\":[")){
             java.util.ArrayList<String> l=new java.util.ArrayList<String>();Matcher m=STR.matcher(line.substring(10));
             while(m.find()){String k=m.group(1).replace("\\\"","\"").replace("\\\\","\\");
-                l.add(k.equals(com.veloster.vehicle.Telemetry.OIL_ECU_KEY_V1)?com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.OIL_ECU]:k);}   // slot 82's key from before (Telemetry.key)
+                l.add(k.startsWith(com.veloster.vehicle.Telemetry.LIFE_KEY_V1)?null:k.equals(com.veloster.vehicle.Telemetry.OIL_ECU_KEY_V1)?com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.OIL_ECU]:k);}   // slot 82's key from before (Telemetry.key); an older car's clutch life (candidate E): dropped
             labels=l.toArray(new String[0]);kind=LABELS;return false;
         }
         if(line.startsWith("{\"hello\":")){fields(line);proto=num("hello",1);torque=num("torque",0);kind=HELLO;return false;}
@@ -95,7 +95,7 @@ public final class Frame {
         Map<String,Double> out=new HashMap<String,Double>();
         for(int i=0;i<p.length&&i<labels.length;i++){
             String s=p[i].trim();if(s.isEmpty()||s.equals("null"))continue;
-            try{double d=Double.parseDouble(s);if(!Double.isNaN(d)&&!Double.isInfinite(d))out.put(labels[i],d);}catch(NumberFormatException x){/* skip one bad value */}   // NaN / 1e309: no value (a 1e309 rpm made 주행's MAX 2147483647, 12-09)
+            if(labels[i]!=null)try{double d=Double.parseDouble(s);if(!Double.isNaN(d)&&!Double.isInfinite(d))out.put(labels[i],d);}catch(NumberFormatException x){/* skip one bad value */}   // NaN / 1e309: no value (a 1e309 rpm made 주행's MAX 2147483647, 12-09)
         }
         fields(line.substring(0,v));why=num("why",0);
         values=out;kind=STATE;return true;

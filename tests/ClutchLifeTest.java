@@ -6,19 +6,19 @@ public final class ClutchLifeTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a){
         ClutchLife.Recorder r=new ClutchLife.Recorder();
-        String s=r.feed(null,20261210,123456.4f,43,48);
-        check("20261210 123456 43 48;".equals(s),"first point: "+s);
+        String s=r.feed(null,20261210,123456.4f,43,48.148f);
+        check("20261210 123456 43.0 48.1;".equals(s),"first point: "+s);
         check(r.feed(s,20261210,123500,42,47)==null,"the same day: none");
-        check(r.feed(s,20261211,123600,43.4f,48.4f)==null,"under 1 %: none");
+        check(r.feed(s,20261211,123600,43.2f,48.3f)==null,"under a TCU step: none");
         check(r.feed(s,20261209,123600,30,30)==null,"a day back: none");
         check(r.feed(s,20261212,123700,Float.NaN,47)==null&&r.feed(s,20261212,123700,101,47)==null,"a side missing or over 100: none");
-        String t=r.feed(s,20261212,Float.NaN,43,47);
-        check((s+"20261212 -1 43 47;").equals(t),"a 1 % move the next day, no odometer: "+t);
-        ClutchLife.Log l=ClutchLife.parse(t+"junk;2026 1;");
-        check(l.n==2&&l.km[0]==123456&&l.km[1]==-1&&l.odd[1]==43&&l.even[1]==47&&l.day[1]==20261212,"reads back, broken points skipped");
+        String t=r.feed(s,20261212,Float.NaN,43,47.222f);
+        check((s+"20261212 -1 43.0 47.2;").equals(t),"one TCU step the next day, no odometer: "+t);
+        ClutchLife.Log l=ClutchLife.parse(t+"junk;2026 1;20261213 -1 120 50;");
+        check(l.n==2&&l.km[0]==123456&&l.km[1]==-1&&l.odd[1]==43&&l.even[1]==47.2f&&l.day[1]==20261212,"reads back, broken points skipped");
         check(ClutchLife.parse(null).n==0&&ClutchLife.parse("").n==0,"empty");
         ClutchLife.Recorder fresh=new ClutchLife.Recorder();
-        check(fresh.feed(t,20261212,1,47,47)==null,"a new recorder takes the last point from the stored text");
+        check(fresh.feed(t,20261212,1,30,47)==null,"a new recorder takes the last point from the stored text");
         String j=fresh.feed(t,20261213,110000,97,98);ClutchLife.Log jl=ClutchLife.parse(j);
         check(jl.n==3&&jl.replaced(2)&&!jl.replaced(1)&&!jl.replaced(0),"a rise of 10 or more: replaced");
         StringBuilder b=new StringBuilder();for(int i=0;i<500;i++)b.append(20200101+i).append(" ").append(i).append(" 90 90;");

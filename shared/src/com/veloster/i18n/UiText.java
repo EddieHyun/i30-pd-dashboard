@@ -186,11 +186,7 @@ public final class UiText {
         EN.put("DCT 클러치","DCT clutch");
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
         EN.put("DCT 클러치 잔량","DCT clutch life");
-        EN.put("DCT 클러치 잔량 짝","DCT clutch life even");
-        EN.put("DCT 클러치 잔량 최저","DCT clutch life low");
         EN.put("DCT 클러치 잔량 추이","DCT clutch life trend");
-        EN.put("DCT 클러치 잔량 홀","DCT clutch life odd");
-        EN.put("DCT 클러치 잔량 홀 · 짝","DCT clutch life odd · even");
         EN.put("DCT 클러치 홀 · 짝","DCT clutch odd · even");
         EN.put("DCT 클러치1 슬립","DCT clutch 1 slip");
         EN.put("DCT 클러치2 슬립","DCT clutch 2 slip");
@@ -2873,6 +2869,9 @@ public final class UiText {
         EN.put("클러치 작동기 회로 높음","Clutch actuator circuit high");
         EN.put("클러치 작동기 회로 단선","Clutch actuator circuit open");
         EN.put("클러치 잔량","Clutch life");
+        EN.put("클러치 잔량 짝수단","Clutch life even");
+        EN.put("클러치 잔량 최저","Clutch life low");
+        EN.put("클러치 잔량 홀수단","Clutch life odd");
         EN.put("클러치 짝수","Clutch even");
         EN.put("클러치 페달","Clutch pedal");
         EN.put("클러치 홀","Clutch odd");

@@ -336,6 +336,7 @@ public final class FloatPanel {
         if(train(sig))return trainText(sig,v);
         if(sig==TUN)return com.veloster.i18n.UiText.t(tun==TunnelAlert.EXIT?"외기로":"내기");
         if(sig==ICE||sig==WX)return Wx.tempNum;
+        if(sig>=Telemetry.DCT_LIFE_ODD&&sig<=Telemetry.DCT_LIFE_LOW&&!Float.isNaN(v))return Telemetry.format("%.0f",v);   // a narrow cell: whole percent
         if(sig!=DCT2||q==null)return Tiles.text(fmt(sig),v);
         return Tiles.text(Telemetry.CLUTCH_ODD,value(q,Telemetry.CLUTCH_ODD))+"·"+Tiles.text(Telemetry.CLUTCH_EVEN,value(q,Telemetry.CLUTCH_EVEN));}
     static final String[] QV=new String[4];static final int[] QL=new int[4];
@@ -396,8 +397,8 @@ public final class FloatPanel {
         int[] lead=g==Tiles.groupOf(Telemetry.TPMS_FL)?new int[]{QUAD_P,QUAD_T}:g==Tiles.groupOf(Telemetry.CLUTCH_ODD)?new int[]{DCT2}:g==Tiles.groupOf(Telemetry.AMBIENT)?new int[]{WX}:null;   // the tyre group starts with the 4-wheel cells, the clutch group with both clutches in one
         int[] tail=g==Tiles.groupOf(Telemetry.AVG_FUEL)?ECO_CALC:g==Tiles.groupOf(7)?DRIVE_CALC:g==Tiles.groupOf(8)?TRAIN:null;   // 계산 값 after their group's readings
         if(lead==null&&tail==null)return base;if(lead==null)lead=new int[0];if(tail==null)tail=new int[0];int n=0;int[] o=new int[base.length+lead.length+tail.length];
-        for(int s:lead)if(p==null||available(s,p))o[n++]=s;for(int s:base)o[n++]=s;for(int s:tail)if(p==null||available(s,p))o[n++]=s;
-        int[] r=new int[n];System.arraycopy(o,0,r,0,n);return r;}
+        for(int s:lead)if(p==null||available(s,p))o[n++]=s;for(int s:base)if(tail!=TRAIN||s!=Telemetry.DCT_LIFE_LOW)o[n++]=s;for(int s:tail)if(p==null||available(s,p))o[n++]=s;
+        int[] r=new int[n];System.arraycopy(o,0,r,0,n);return r;}   // 클러치 잔량 최저 left out: a 7DCT's 변속·구동 would be 16, the sheet holds S_MAX_VALUES
     /** The next choice for a cell: automatic, then CHOICES in order, then automatic again. */
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
     /** The name as the window shows it (translated). */

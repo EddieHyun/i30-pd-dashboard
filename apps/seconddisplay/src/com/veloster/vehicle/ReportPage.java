@@ -84,7 +84,7 @@ public final class ReportPage extends ClusterKit {
                 case 2:stat(c,cl,ct,cr,cb,"주행 가능",f("%.0f",v[LastCar.RANGE]),"km",warn(v[LastCar.RANGE]<50,old));break;
                 case 3:stat(c,cl,ct,cr,cb,"배터리",f("%.1f",v[LastCar.BAT]),"V",warn(v[LastCar.BAT]<12.2,old));break;
                 case 4:tyres(c,cl,ct,cr,cb,v,old);break;
-                case 6:stat(c,cl,ct,cr,cb,"클러치 잔량",f("%.0f",v[LastCar.LIFE_ODD])+" · "+f("%.0f",v[LastCar.LIFE_EVEN]),"%",in.clutchOpen?ACC:ink);
+                case 6:stat(c,cl,ct,cr,cb,"클러치 잔량",f("%.1f",v[LastCar.LIFE_ODD])+" · "+f("%.1f",v[LastCar.LIFE_EVEN]),"%",in.clutchOpen?ACC:ink);
                     in.clutchBox[0]=cl*k;in.clutchBox[1]=ct*k;in.clutchBox[2]=cr*k;in.clutchBox[3]=cb*k;break;
                 default:stat(c,cl,ct,cr,cb,lc.maint.isEmpty()?"정비":lc.maint,f("%,.0f",ml),"km",warn(ml<1000,old));break;}}
     }

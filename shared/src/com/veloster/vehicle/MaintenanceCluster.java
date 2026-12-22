@@ -236,9 +236,12 @@ final class MaintenanceCluster extends ClusterKit {
         if(prof.trans==VehicleProfile.Trans.DCT){Row cl=new Row();cl.name=t("DCT 클러치");cl.icon=I_DISC;cl.value=t("과열")+" "+u.clutchHot+t("회");
             cl.aside=t("최고 온도")+" "+fmt("%.0f °C",u.clutchMax);if(u.clutchHot>0)cl.state=SOON;items.add(cl);}
         if(Telemetry.DCT_LIFE_KNOWN&&prof.trans==VehicleProfile.Trans.DCT){String lg=s==null?"":s.get(ClutchLife.KEY);if(lg!=lifeLog){lifeLog=lg;life=ClutchLife.parse(lg);}
-            Row lf=new Row();lf.name=t("DCT 클러치 잔량 홀 · 짝");lf.icon=I_DISC;lf.action=ACT_CLUTCH;float o=v(Telemetry.DCT_LIFE_ODD),e=v(Telemetry.DCT_LIFE_EVEN);
-            lf.value=fmt("%.0f",o)+" · "+fmt("%.0f",e)+" %";lf.aside=t("추이")+" ▸";
-            float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}
+            float o=v(Telemetry.DCT_LIFE_ODD),e=v(Telemetry.DCT_LIFE_EVEN);boolean none=Float.isNaN(o)&&Float.isNaN(e);
+            if(none&&life.n>0){o=life.odd[life.n-1];e=life.even[life.n-1];none=false;}   // no answer yet: the last one kept (a stored figure)
+            if(!none){   // a car that never answered has no row
+            Row lf=new Row();lf.name=t("클러치 잔량");lf.icon=I_DISC;lf.action=ACT_CLUTCH;
+            lf.value=fmt("%.1f",o)+" · "+fmt("%.1f",e)+" %  ▸";lf.aside=t("추이");   // ▸ with the value: the small cards leave the aside out
+            float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}}
         if(prof.fuel==VehicleProfile.Fuel.DIESEL){Row dp=new Row();dp.name="DPF";dp.icon=I_FILTER;dp.value=t("재생")+" "+u.dpfRegens+t("회");
             if(u.dpfRegens>0)dp.aside=t("평균")+Fmt.f(" %,d km",Math.round((float)u.movingKm/u.dpfRegens));items.add(dp);}
         {FuelCheck fc=FuelCheck.shared();FuelCheck.Refuel fu;synchronized(fc){fu=fc.latest();}   // 주유 기록 · 연료 품질 (FuelCheck, 12-11)
