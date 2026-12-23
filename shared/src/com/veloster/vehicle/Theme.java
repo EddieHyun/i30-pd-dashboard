@@ -142,7 +142,10 @@ public final class Theme {
      *  palettes): N returns own; greys, whites and blacks stay; a coloured ink becomes the accent at own's brightness
      *  relative to key (the screen's own accent), turning whiter when own is brighter than key. Alpha comes from own. */
     public int tint(int own,int key){
-        if(keys==null)return own;
+        return keys==null?own:wear(own,key);
+    }
+    /** tint in N too: the accent at own's brightness against key (ClusterKit.follow, owner 12-24). */
+    public int wear(int own,int key){
         int r=(own>>16)&255,g=(own>>8)&255,b=own&255,mx=Math.max(r,Math.max(g,b)),mn=Math.min(r,Math.min(g,b));
         if(mx<12||mx-mn<mx*0.35f)return own;   // grey, white, black
         float k=luma(own)/Math.max(1f,luma(key));int out=0;

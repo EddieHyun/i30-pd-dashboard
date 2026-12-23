@@ -21,7 +21,7 @@ import android.graphics.Typeface;
 final class ApexCluster extends ClusterKit {
     private static final int ICE=0xff96e6ff,WHITE=0xfff4faff,BLUE=0xff55caff,RED=0xffff3956,AMBER=0xffffb94a,
         INK=0xff060b12,PLATE=0xff101d2a,EDGE=0xff2b4358,MUTED=0xff9eb7ca,TRAIL=0xff4acfff;
-    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266}; }
+    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266};follow=true; }
     private static final float X=207,Y=260,START=135,SWEEP=270,MAX_RPM=8000;
     static final String[] TABS={"코너","엔진","타이어"},VIEWS={"그림","숫자"};
     private static final String[] CORNERS={"FL","FR","RL","RR"};
@@ -133,8 +133,7 @@ final class ApexCluster extends ClusterKit {
             float stop=SWEEP*target/MAX_RPM,sweep=SWEEP*f;
             // Short lines that follow the reading (DialArt.sweep, from upstream 760eed8f): a new drawArc each frame was a new texture on 4.2.
             float end=Math.min(stop,sweep);
-            if(themedBand())DialArt.sweep(c,X,Y,181,START,end,11,col(ICE));
-            else for(float a=0;a<end;a+=6){float from=Math.max(0,a-.3f);DialArt.sweep(c,X,Y,181,START+from,Math.min(end,a+6)-from,11,bandColor(START+a+3));}
+            DialArt.sweep(c,X,Y,181,START,end,11,col(ICE));
             if(sweep>stop)DialArt.sweep(c,X,Y,181,START+stop,sweep-stop,11,col(RED));
         }
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setColor(col(INK));c.drawLines(DIVIDERS,0,DIVIDERS.length,p);p.setStyle(Paint.Style.FILL);
@@ -154,14 +153,6 @@ final class ApexCluster extends ClusterKit {
             box(c,x-5,379,x+5,389,2,i>=leds?EDGE:i<9?BLUE:i<12?0xffffcb58:RED);
         }
         thin(c,fmt("%.0f",rpm),X,436,46,shift?RED:WHITE,166);
-    }
-    /** The N theme keeps upstream's blue gradient on the rpm band; another theme or a drive-mode colour fills it plain. */
-    private boolean themedBand(){return Theme.modeAccent()!=0||!"n".equals(Theme.current().id);}
-    /** The N theme's rpm band runs from blue at the lower left to ice at the upper right (upstream's gradient, one colour a piece). */
-    private static int bandColor(float degrees){
-        double a=Math.toRadians(degrees);
-        float dx=312,dy=-176,x=X+181*(float)Math.cos(a)-34,y=Y+181*(float)Math.sin(a)-284;
-        return mix(0xffbbf4ff,0xff008dd9,Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy))));
     }
     private void corner(Canvas c){
         box(c,415,121,787,355,14,PLATE);

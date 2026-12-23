@@ -193,9 +193,11 @@ final class DragCluster extends ClusterKit {
         c.drawRect(x,y,right,bottom,p);p.setShader(null);
     }
 
+    /** The ready key and the chosen tab: the accent in N (owner 12-24), own elsewhere. */
+    private static int accentN(int own){return plainN()?ACC:own;}
     private void action(Canvas c){
         boolean running=launchAt>=0;
-        int bg=running?0xf1102231:armed?0xfa251f18:0xff98daff;
+        int bg=running?0xf1102231:armed?0xfa251f18:accentN(0xff98daff);
         int ink=running?(foul?RD:GR):armed?AM:0xff061827;
         round(c,KL,KT,KR,KB,12,bg);
         if(running||armed)outline(c,KL,KT,KR,KB,12,1.5f,ink);   // B: a frame only for a state (running, armed), not at rest (owner 12-20 remnants 4)
@@ -419,7 +421,7 @@ final class DragCluster extends ClusterKit {
         fill(c,0,52,800,480,0xff091522);
         bold(c,t("이번 기록"),24,86,21,foul?RD:TX,L);
         for(int k=0;k<2;k++){float l=D_TAB_L+k*D_TAB_STEP;boolean on=k==detailTab;
-            round(c,l,D_CLOSE[1],l+D_TAB_W,D_CLOSE[3],(D_CLOSE[3]-D_CLOSE[1])/2,on?0xff97dbff:0xff20354a);
+            round(c,l,D_CLOSE[1],l+D_TAB_W,D_CLOSE[3],(D_CLOSE[3]-D_CLOSE[1])/2,on?accentN(0xff97dbff):0xff20354a);
             bold(c,t(k==0?"그래프":"비교"),l+D_TAB_W/2,86,16,on?0xff061827:TX,C);}
         round(c,D_CLOSE[0],D_CLOSE[1],D_CLOSE[2],D_CLOSE[3],(D_CLOSE[3]-D_CLOSE[1])/2,0xff214663);
         bold(c,t("닫기"),(D_CLOSE[0]+D_CLOSE[2])/2,86,17,TX,C);
