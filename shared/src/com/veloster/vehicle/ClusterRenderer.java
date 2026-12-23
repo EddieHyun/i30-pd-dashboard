@@ -27,9 +27,9 @@ public final class ClusterRenderer {
     private final Paint p=new Paint(3);
     private final Path path=new Path();
     private final RectF r=new RectF();
-    // N palette (remapped per theme) and the Classic layout's own yellow.
+    // N palette (remapped per theme).
     private static final int BG=0xff040506,PANEL=0xff101315,LINE=0xff303638,TRACK=0xff1d2326,WHITE=0xffe1edf2,MUTED=0xff91a5ae,
-        BLUE=0xffa4d9ef,AMBER=0xffffb84d,GREEN=0xff3ddc84,YELLOW=0xffffd21a,NIGHT=0xff2a2f6a;
+        BLUE=0xffa4d9ef,AMBER=0xffffb84d,GREEN=0xff3ddc84;
     // Retro LCD palette (not themed).
     private static final int ORANGE=0xffff7a1a,R_AMBER=0xffffb02e,R_YELLOW=0xffffd23a,LCD_RED=0xffff3a2a,FRAME=0xff8a2a10,CELL=0xff140500,
         R_BG=0xff080200,R_DIM=0xff2a0a04,CYAN=0xff2cd4e8,PINK=0xffff9ad0,R_LOW=0xffffb030;   // R_LOW: a low tyre, kept amber in every theme
@@ -88,9 +88,9 @@ public final class ClusterRenderer {
     /** What the 클래식 still layer depends on besides the theme: the profile's gears and range, the tiles, the torque shading. */
     public int stillKey(VehicleProfile profile){
         int k=profile.trans.ordinal()*7+profile.fuel.ordinal();k=k*31+profile.topGear;k=k*31+Float.floatToIntBits(profile.maxRpm);k=k*31+Float.floatToIntBits(profile.redline);
-        k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT_BOLD);k=k*31+hero();
+        k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT_BOLD);k=k*31+accent();
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++){int sig=Tiles.signal(Tiles.CLASSIC,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
-        int[] cs={BG,PANEL,LINE,TRACK,MUTED,WHITE,NIGHT};for(int x:cs)k=k*31+col(x);
+        int[] cs={BG,PANEL,LINE,TRACK,MUTED,WHITE};for(int x:cs)k=k*31+col(x);
         return (k*31+validClassic(classic))*31+(split?1:0);
     }
     public void draw(Canvas c,int layout,Telemetry.Sample[] samples,long frameTime,DriveStats stats,VehicleProfile profile,Telemetry model,MediaState.Snapshot music){
@@ -108,13 +108,13 @@ public final class ClusterRenderer {
 
     // ---- Classic ---------------------------------------------------------------------------------------------
     private void classic(Canvas c){
-        lk=validClassic(classic);themeLook();if(lk>=4&&sp())solidStill(c);
+        lk=validClassic(classic);thAcc=accent();if(lk>=4&&sp())solidStill(c);
         if(sp()&&(lk==1||lk==3))lookBack(c);
         int[] sig={Telemetry.WIPER,Telemetry.PARK_BRAKE,Telemetry.DOOR_DRIVER,Telemetry.DOOR_PASSENGER,Telemetry.TRUNK,Telemetry.HOOD};
         String[] name={"WIPER","PARK","DOOR L","DOOR R","TRUNK","HOOD"};
         if(lp())lamps(c,sig,name,56,72,true);   // lit or dim, each cell moves
         if(lk>=4)solidTop(c);else if(lk==1)stockTop(c);else if(lk==3)digitalTop(c);else revCurve(c,12,78,788,128);
-        int hero=lk==0?hero():look(LOOK_KEY[lk]);
+        int hero=thAcc;
         // Four tiles each side, hold one to pick what it shows (Tiles): by default coolant / intake / boost / accel on the
         // left, the four tyres in one tile, ambient, fuel and the DCT clutches (a 6MT: engine load) on the right.
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++)classicTile(c,Tiles.RECTS[Tiles.CLASSIC][i],Tiles.signal(Tiles.CLASSIC,i,prof),hero);
@@ -162,18 +162,16 @@ public final class ClusterRenderer {
     // dropped (owner 12-13: the stitching's dashes looked bad). Every look keeps 클래식's places: the lamps on top, the eight tiles where Tiles.RECTS has them
     // (a hold still picks what one shows), the centre between them, the bottom line and the warning lamps; so the phone's
     // pieces of this screen cut the same. Their still parts (background, dial face, sockets, captions) go in the still
-    // layer, the moving parts live. Colours: the look's own in the N theme without a drive-mode colour, else its decorative
-    // colours take the accent (as ClusterKit.th); the redline red, warnings and the shift lights' green-amber-red stay.
+    // layer, the moving parts live. Colours: every decorative colour takes the accent on show, N's too (owner 12-24: NORMAL in the
+    // theme's colour; N kept the looks' own yellow, blue and cyan until then); the redline red, warnings and N's orange needle stay.
     private int lk;
-    /** Each look's key colour by its number: stock's backlight blue, digital's cyan (2 = the dropped 스포츠, unused). */
+    /** Each look's key colour by its number, what its decorative colours are measured against (th): stock's blue, digital's cyan (2 = the dropped 스포츠, unused). */
     private static final int[] LOOK_KEY={0,0xff5fb7ff,0,0xff27d3ff,0xff5fb7ff};
     private static final int REDLINE=0xffe0262c,CHROME=0xff8f989f;
     private static final float DCX=400,DCY=262,DR=118,A0=135,SWEEP=270;
-    private boolean ownPal=true;private int thAcc;
-    private void themeLook(){ownPal=ownColours();thAcc=accent();}
-    /** As ClusterKit.th: own in the look's own palette, else the accent at own's brightness against key. */
+    private int thAcc;
+    /** The accent at own's brightness against key. */
     private int th(int own,int key){
-        if(ownPal)return own;
         float k=lum(own)/Math.max(1f,lum(key));int out=0;
         for(int sh=16;sh>=0;sh-=8){int a=(thAcc>>sh)&255;out|=Math.min(255,Math.round(k<=1?a*k:a+(255-a)*Math.min(1,k-1)))<<sh;}
         return (own&0xff000000)|out;
@@ -230,7 +228,7 @@ public final class ClusterRenderer {
         text(c,modeLine(),400,110.5f,20,look(0xff5fb7ff),Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
     }
     /** The needle: orange in N, else the accent, lighter where it would sink into the face (와인, M): it is read first. */
-    private int needleCol(){return ownPal?0xffff6a2a:Theme.readable(thAcc,0xff1a1c20,6.5);}
+    private int needleCol(){return plainN()?0xffff6a2a:Theme.readable(thAcc,0xff1a1c20,6.5);}
     private void solidCentre(Canvas c,int hero){
         float rpm=v(0);boolean night=Look.night;
         if(sp()){text(c,"km/h",DCX,DCY+86,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);text(c,"r/min",DCX+8,DCY+102,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);}
@@ -288,7 +286,7 @@ public final class ClusterRenderer {
         }
         if(!lp())return;
         r.set(DCX-DR+9,DCY-DR+9,DCX+DR-9,DCY+DR-9);ColdRpm.arc(c,r,A0,SWEEP,prof.maxRpm,prof.redline,7,4);
-        if(!Float.isNaN(rpm)){float a=ang(rpm);int nc=rpm>=prof.redline?REDLINE:ColdRpm.over(rpm)?ColdRpm.AMBER:look(0xffff5a1f);
+        if(!Float.isNaN(rpm)){float a=ang(rpm);int nc=rpm>=prof.redline?REDLINE:ColdRpm.over(rpm)?ColdRpm.AMBER:plainN()?0xffff5a1f:look(0xffff5a1f);
             p.setStrokeCap(Paint.Cap.ROUND);line(c,ax(a,30),ay(a,30),ax(a,DR-10),ay(a,DR-10),4,nc);p.setStrokeCap(Paint.Cap.BUTT);}
         p.setStyle(Paint.Style.FILL);p.setColor(col(0xff15191d));c.drawCircle(DCX,DCY,34,p);stroke(2,CHROME);c.drawCircle(DCX,DCY,34,p);p.setStyle(Paint.Style.FILL);
         String g=Telemetry.gearText(v(8),v(Telemetry.GEAR_SELECTOR),prof);
@@ -301,10 +299,8 @@ public final class ClusterRenderer {
     }
     /** The accent on show: the theme's, 모드 색's while on (Theme.map: 모드 테마 > 모드 색 > 고른 테마). */
     private static int accent(){return Theme.current().map(0xffa4d9ef);}
-    /** The looks' own colours (기본's yellow over navy, 순정's blue, 디지털's cyan): only in N with no drive-mode colour on show. */
-    private static boolean ownColours(){return "n".equals(Theme.current().id)&&accent()==0xffa4d9ef;}
-    /** Classic's own colour: the community gauge's yellow in N, else the accent on show (owner 12-21: 모드 색 too). */
-    private static int hero(){return ownColours()?YELLOW:accent();}
+    /** N with no drive-mode colour on show: the dials keep their orange needle, apart from the pale accent. */
+    private static boolean plainN(){return "n".equals(Theme.current().id)&&accent()==0xffa4d9ef;}
     /** Label + unit on top, big value, thin bar (0..1) at the bottom; ring marks a warning. */
     private void meter(Canvas c,float l,float t,float rr,float b,String name,String unit,String value,int valueCol,float frac,int barCol,boolean ring){
         if(lk>=4){   // the panel, its groove and their depth are in the baked body
@@ -398,7 +394,7 @@ public final class ClusterRenderer {
     }
     /** Stepped rev curve: columns rise like a torque curve; lit up to the current rpm, red past the redline. */
     private void revCurve(Canvas c,float l,float t,float rr,float b){
-        int n=48,hero=hero(),off=ownColours()?NIGHT:TRACK;
+        int n=48,hero=thAcc,off=TRACK;
         float w=(rr-l)/n,rpm=v(0),lit=Float.isNaN(rpm)?0:rpm/prof.maxRpm,red=prof.redline/prof.maxRpm;
         PowerCurve.Shade sh=PowerBand.active(prof.redline);   // RPM 바에 토크 농담: lit columns fade, unlit ones lean in, by the learned torque
         for(int i=0;i<n;i++){
