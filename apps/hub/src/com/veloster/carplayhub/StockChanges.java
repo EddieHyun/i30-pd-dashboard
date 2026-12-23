@@ -16,7 +16,7 @@ final class StockChanges {
     private StockChanges(){}
 
     abstract static class Change {
-        /** star, usb, hotspot: QuickEntryPolicy.restoredOnRemove decides what 대시보드 앱 삭제 puts back. */
+        /** star, usb, brightness, hotspot: QuickEntryPolicy.restoredOnRemove decides what 대시보드 앱 삭제 puts back. */
         abstract String key();
         abstract String name();
         /** TRUE changed, FALSE stock, null could not read. */
@@ -54,7 +54,14 @@ final class StockChanges {
         boolean restore(Context c){return false;}
         boolean automatic(){return false;}
     };
-    static final Change[] ALL={STAR,USB,HOTSPOT};
+    static final Change BRIGHTNESS=new Change(){
+        String key(){return "brightness";}
+        String name(){return UiText.t("화면 밝기");}
+        Boolean changed(Context c){return BrightnessService.changed(c);}
+        String state(Context c){return UiText.t(BrightnessService.pending(c)?"되돌리기 필요":BrightnessService.enabled(c)?"상황별 밝기":"순정 설정");}
+        boolean restore(Context c){return BrightnessService.off(c);}
+    };
+    static final Change[] ALL={STAR,USB,BRIGHTNESS,HOTSPOT};
 
     static int count(Context c){int n=0;for(Change x:ALL)if(Boolean.TRUE.equals(x.changed(c)))n++;return n;}
 

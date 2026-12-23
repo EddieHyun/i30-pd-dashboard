@@ -283,6 +283,7 @@ public final class UiText {
         EN.put("SOC","SOC");
         EN.put("SPORT 테마","SPORT theme");
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
+        EN.put("USB · 제목순","USB · By title");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
         EN.put("USB 디버깅 / 내 앱 칸","USB debug");
@@ -326,6 +327,8 @@ public final class UiText {
         EN.put("i30 보조화면 업데이트","i30 Second Display update");
         EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("i30 켜짐","i30 on");
+        EN.put("iPod · 위치 미확인","iPod · No position");
+        EN.put("iPod · 재생 목록","iPod · Play queue");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("persist = debug · 다음 부팅 디버깅 · B 끄기로 복구","persist = debug · debugging at next boot · B off restores");
         EN.put("rpm별 토크로 진하기 · 학습 30 %부터","Shade by torque per rpm · from 30 % learned");
@@ -695,6 +698,7 @@ public final class UiText {
         EN.put("남은 시간","time left");
         EN.put("남음","left");
         EN.put("낮","Day");
+        EN.put("낮 · 미등 켬","Day · lights on");
         EN.put("낮 색","Day look");
         EN.put("낮 색감","Day look");
         EN.put("낮 색감 고르기","Choose the day look");
@@ -747,6 +751,7 @@ public final class UiText {
         EN.put("내비 패치 설치됨\n\n계기판 → 설정 → 내비 → 원래대로 뒤 다시 삭제\n아무것도 안 지움","Navi patch installed\n\nDashboard → Settings → Navi → Restore, then remove again\nNothing removed");
         EN.put("내비 패치 작업 중","Navi patch in progress");
         EN.put("내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]","Navi patch on · [Restore factory] before a navi or system update");
+        EN.put("내비 화면 전체의 밝기 · 순정 수동 밝기로 전환\n\n대낮 · 낮에 미등 켬 · 야간마다 다른 밝기\n끄면 원래 밝기 모드로 되돌림","Brightness of the whole screen · switches to the stock manual brightness\n\nOne level each for daylight, day with lights on, night\nOff puts the stock mode back");
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비가 설치 거절 · 다시 확인","Navi refused the install · check again");
         EN.put("내비게이션 재시작","Restart head unit");
@@ -898,6 +903,7 @@ public final class UiText {
         EN.put("대기압 센서 범위·성능 이상","Barometric sensor range / performance");
         EN.put("대기압 센서 회로 낮음","Barometric sensor low");
         EN.put("대기압 센서 회로 높음","Barometric sensor high");
+        EN.put("대낮","Daylight");
         EN.put("대시보드 앱 삭제","Remove the dashboard apps");
         EN.put("대시보드 열기","Open the dashboard");
         EN.put("대전","Daejeon");
@@ -971,8 +977,10 @@ public final class UiText {
         EN.put("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로","Undo\n· Settings → Navi → [Restore factory] · navi data kept");
         EN.put("되돌리기 거부됨","Restore refused");
         EN.put("되돌리기 실패","Restore failed");
+        EN.put("되돌리기 실패 · 다시 누르거나 순정 설정 → 디스플레이","Restore failed · tap again, or stock Settings → Display");
         EN.put("되돌리기 실패: ","Restore failed: ");
         EN.put("되돌리기 전송","Undo sent");
+        EN.put("되돌리기 필요","Restore needed");
         EN.put("되돌리기는 PC 설치기","roll back with the PC installer");
         EN.put("되돌리지 않음","Not restored");
         EN.put("되돌림","Restored");
@@ -1098,6 +1106,7 @@ public final class UiText {
         EN.put("모든 값","All values");
         EN.put("모든 값 한눈에","All values");
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
+        EN.put("모든 앱 · 재시작 뒤에도 적용 · 순정 설정에서 밝기 변경 시 자동 꺼짐","All apps, also after a restart · off by itself when brightness is changed in the stock settings");
         EN.put("모든 화면","Every screen");
         EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
         EN.put("모름","unknown");
@@ -1474,6 +1483,7 @@ public final class UiText {
         EN.put("상태 새로 확인","Refresh status");
         EN.put("상태 확인 실패: ","Status check failed: ");
         EN.put("상향등","High beam");
+        EN.put("상황별 밝기","By time and lights");
         EN.put("새 결과","New results");
         EN.put("새 결과 없음","No new results");
         EN.put("새 기기","New device");
@@ -1506,6 +1516,7 @@ public final class UiText {
         EN.put("서명 확인 실패","Signature check failed");
         EN.put("서비스 없음","No service");
         EN.put("서울","Seoul");
+        EN.put("서울 기준 추정","Seoul estimate");
         EN.put("서킷","Circuit");
         EN.put("서킷 선택","Choose circuit");
         EN.put("서킷까지 %s","%s to the circuit");
@@ -1629,6 +1640,11 @@ public final class UiText {
         EN.put("순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로","First, before a navi or system update · patch only · data kept");
         EN.put("순정 내비로 되돌리기","Back to the stock navi");
         EN.put("순정 내비로 되돌림 · 내비 데이터 그대로","Back to the stock navi · navi data kept");
+        EN.put("순정 되돌리기 다시","Retry restore");
+        EN.put("순정 밝기 사용 중","Stock brightness in use");
+        EN.put("순정 밝기 신호 없음 · 다시 누르기","No stock display signal · tap again");
+        EN.put("순정 설정","Stock setting");
+        EN.put("순정 설정에서 밝기 변경됨 · 상황별 밝기 꺼짐","Changed in the stock settings · switched off here");
         EN.put("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈","Font settings neither stock nor ours · left alone");
         EN.put("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]","Not a factory change · may cause problems, at your own risk · [Restore factory] before a navi or system update");
         EN.put("순정이 아닌 내비 업데이트가 깔려 있음","A non-factory navigation update is installed");
@@ -2206,6 +2222,7 @@ public final class UiText {
         EN.put("이 항목 교환 기록 지우기","Clear this item's records");
         EN.put("이 헤드유닛용 아님 · i30 PD용 파일 필요","Not for this head unit · get the i30 PD file");
         EN.put("이 화면으로 이동","Go to this screen");
+        EN.put("이달의 낮","Daytime this month");
         EN.put("이동","Move");
         EN.put("이동식 단속","Mobile speed camera");
         EN.put("이름","Name");
@@ -2355,6 +2372,8 @@ public final class UiText {
         EN.put("저항 범위 벗어남","Resistance out of range");
         EN.put("적용","Apply");
         EN.put("적용 → 재부팅 뒤 반영","Apply → shows after a reboot");
+        EN.put("적용 실패 · 순정 밝기로 되돌림","Not applied · stock brightness restored");
+        EN.put("적용 중","Active");
         EN.put("적용됨","Applied");
         EN.put("적용됨 · 폰 값","Applied · the phone's value");
         EN.put("적용할 수 없는 글꼴","This font cannot be applied");
@@ -2709,7 +2728,7 @@ public final class UiText {
         EN.put("차로 보내기","Send to car");
         EN.put("차로 보내는 설정","Sent to the car");
         EN.put("차를 찾지 못함","Car not found");
-        EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the edge shortcut button off\n\nTo use again, install with the installer");
+        EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 화면 밝기 순정 설정\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the stock screen brightness\n· the edge shortcut button off\n\nTo use again, install with the installer");
         EN.put("차보다 옛 판","Older than the car's build");
         EN.put("차보다 이전 버전","Older than the car's version");
         EN.put("차분한 순정+","Calm stock+");
@@ -2792,6 +2811,7 @@ public final class UiText {
         EN.put("최근 5개 버전","The last five versions");
         EN.put("최근 5개 버전 · 누르면 열림","Last 5 versions · tap to open");
         EN.put("최근 60초","Last 60 s");
+        EN.put("최근 재생","Recently played");
         EN.put("최근 전체 지우기","Clear all recent");
         EN.put("최근에서 지우기","Remove from recent");
         EN.put("최대","Max");
@@ -3206,6 +3226,7 @@ public final class UiText {
         EN.put("화면 모습","Screen look");
         EN.put("화면 목록","Screen list");
         EN.put("화면 바꾸기","Change screen");
+        EN.put("화면 밝기","Brightness");
         EN.put("화면 방향","Orientation");
         EN.put("화면 배치 · 순서","Screens · order");
         EN.put("화면 배치 · 테마 · 플로팅 창 · %s 저장","Screens · theme · floating window · saved %s");

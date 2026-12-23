@@ -53,6 +53,7 @@ public final class HubActivity extends Activity {
     private SharedPreferences prefs;
     private WifiManager wifi;
     private BluetoothPanel bluetoothPanel;
+    private BrightnessPanel brightness;
     private UsbAbPanel usbAb;   // hidden USB 디버깅 A/B 시험: the USB 디버깅 card held (docs/USB_DEBUG_AB_ko.md)
     private RebootRequest rebootRequest;
     private AlertDialog rebootDialog;
@@ -100,6 +101,7 @@ public final class HubActivity extends Activity {
         try{unregisterReceiver(packages);}catch(IllegalArgumentException e){}
         front(false);
         QuickEntryService.unobserve(quickEntryStatus);
+        if(brightness!=null){brightness.stop();brightness=null;}
         if(bluetoothPanel!=null)bluetoothPanel.stop();
         if(rebootRequest!=null)rebootRequest.cancel();
         if(rebootDialog!=null){rebootDialog.dismiss();rebootDialog=null;}
@@ -111,19 +113,21 @@ public final class HubActivity extends Activity {
     private void front(boolean on){try{sendBroadcast(new Intent("com.veloster.dashboard.HUB_FRONT").setPackage("com.veloster.dashboard").putExtra("on",on));}catch(RuntimeException e){/* no dashboard */}}
     private void showIntent(Intent intent) {
         String asked=intent.getStringExtra("page");
-        page = "radio".equals(asked)||"usbab".equals(asked) ? asked : "apps";   // usbab: am start --es page usbab (the Pi), opening only
+        page = "radio".equals(asked)||"usbab".equals(asked)||"brightness".equals(asked) ? asked : "apps";   // usbab: am start --es page usbab (the Pi), opening only
         render();
         // Exported intents can only open/read. State-changing actions require a visible button and confirmation.
     }
     private void render() {
+        if(brightness!=null){brightness.stop();brightness=null;}
         if(bluetoothPanel!=null&&!"bluetooth".equals(page))bluetoothPanel.stop();
         LinearLayout root = new LinearLayout(this); root.setOrientation(1); root.setPadding(16, 8, 16, 10); root.setBackgroundColor(BG);
         LinearLayout bar = new LinearLayout(this); bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         boolean home="apps".equals(page);
-        String sub="android".equals(page)?"기본앱":"stock".equals(page)?"바꾼 순정 설정":"bluetooth".equals(page)?"블루투스":"radio".equals(page)?"무선 시험":"usbab".equals(page)?"USB 시험":null;   // where it is: '‹ 내 앱 · 기본앱' (12-12)
+        String sub="android".equals(page)?"기본앱":"stock".equals(page)?"바꾼 순정 설정":"bluetooth".equals(page)?"블루투스":"radio".equals(page)?"무선 시험":"usbab".equals(page)?"USB 시험":"brightness".equals(page)?"화면 밝기":null;   // where it is: '‹ 내 앱 · 기본앱' (12-12)
         TextView title=label(home?UiText.t("내 앱"):"‹ "+UiText.t("내 앱")+(sub==null?"":" · "+UiText.t(sub)),24,TXT,true);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(!home)tap(title,new Runnable(){public void run(){page="apps";render();}});
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        if(home)pill(bar,UiText.t("화면 밝기"),110,new Runnable(){public void run(){page="brightness";render();}});
         pill(bar,"Language / 언어",150,new Runnable(){public void run(){LanguageSettings.show(HubActivity.this,new Runnable(){public void run(){render();QuickEntryService.restore(HubActivity.this);}});}});
         pill(bar,UiText.t("닫기"),90,new Runnable(){public void run(){finish();}});
         root.addView(bar,new LinearLayout.LayoutParams(-1,48));
@@ -142,6 +146,7 @@ public final class HubActivity extends Activity {
         ScrollView scroll = new ScrollView(this); scroll.addView(content); content.setPadding(0,0,10,0);   // the scroll bar beside the buttons, not over them
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("stock".equals(page)) stockPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
+        else if("brightness".equals(page))brightness=new BrightnessPanel(this,content);
         else if("usbab".equals(page)){if(usbAb==null)usbAb=new UsbAbPanel(this);usbAb.show(content);}
     }
     /** 문의용 상태 (T10, owner 12-19): the old one line as 4 tiles, one photo still tells the builds and what is changed; a tap

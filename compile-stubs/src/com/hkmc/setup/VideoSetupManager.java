@@ -5,4 +5,8 @@ public class VideoSetupManager {
     public void removeListener(VideoSetupListener l){}
     public boolean getIlluminateStatus(){return false;}
     public int getDim(){return 0;}
+    public void setDim(int dim){}
+    public int getMinManualBrightLevel(){return -1;}
+    public int getLastManualBrightLevel(){return -1;}
+    public void setManualBrightness(int level){}
 }
