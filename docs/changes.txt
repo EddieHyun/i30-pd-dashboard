@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223f] 2026-12-23
+레이싱 합성기: V10 회전수가 갑자기 떨어질 때 잡음·꺼짐 위험을 고침 | Racing synth: fixed noise/crash risk on sudden V10 rpm drops
+
 [car test-1223e] 2026-12-23
 전체 조망: 칸마다 최고값, 플로팅과 같은 숫자 | Overview: peak on each card, same as the float
 조망 편집: MAX 지움, 플로팅 최고값도 함께 | Overview edit: Clear MAX, clears the float peak too

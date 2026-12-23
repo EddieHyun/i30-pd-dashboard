@@ -38,6 +38,22 @@ class Native(unittest.TestCase):
             r = subprocess.run([str(exe), "rig"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout[-6000:])
 
+    def test_no_read_outside_a_table(self):
+        """12-23: the racing V10 with 회전수 맞춤 switched off read past the valve table (the rpm falls thousands within one block)."""
+        cc = shlex.split(os.environ.get("CC", "")) or [x for x in [shutil.which("gcc") or shutil.which("clang")] if x]
+        if not cc:
+            self.skipTest("no C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            exe, san = Path(tmp) / "fall.exe", ["-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+            probe = Path(tmp) / "probe.c"
+            probe.write_text("int main(void){return 0;}\n")
+            if subprocess.run([*cc, *san, str(probe), "-o", str(exe)], capture_output=True).returncode or subprocess.run([str(exe)], capture_output=True).returncode:
+                self.skipTest("no sanitizers with this compiler")
+            src = [ROOT / "tests/native/cli.c", *(build_native.SRC / n for n in ("synth_a.c", "synth_b.c", "fx.c"))]
+            subprocess.run([*cc, *san, *map(str, src), "-lm", "-o", str(exe)], check=True)
+            r = subprocess.run([str(exe), "fall"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[:3000])
+
 
 if __name__ == "__main__":
     unittest.main()

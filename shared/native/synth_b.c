@@ -167,7 +167,8 @@ static void core_render(Core *c,int n,double rpmA,double rpmB,double load,double
                 double p=PH[t]-of;if(p<0)p+=1;
                 double add=PH[t]-of<0?1:0;int u=t+1,stop=at[i]>t?at[i]:m;
                 static const double EDGE[8]={P_BDC,P_IVO,P_TDC,W_EX,P_IVO+W_IN,1-EVO,1-EVO+W_FIRE,2};int g=0;while(p>=EDGE[g])g++;
-                if(p+inc*1.01*(m-t)<EDGE[g])u=stop;else while(u<stop&&PH[u]-of+(PH[u]-of<0?1:0)<EDGE[g])u++;
+                if(p+fmax(IN[0],inc)*1.01*(m-t)<EDGE[g])u=stop;   /* the stretch's fastest sample: its last while the rpm rises, its first while it falls */
+                else while(u<stop&&PH[u]-of+(PH[u]-of<0?1:0)<EDGE[g])u++;
                 if(PH[u-1]<PH[t]){u=t+1;while(u<stop&&PH[u]>PH[u-1])u++;}      /* the crank's own turn: another 'add' */
                 if(g<4){                                     /* open */
                     double dgm=dg[i]*mv;float Pi=P[i];int push=g==1||g==2;
@@ -397,7 +398,7 @@ static void grain_render(GrainP *g,const Bank *b,double c0,double inc,double rpm
             const Grain *r=v&2?&g->A:&g->B;int off=v&1;double w0=off?of0:on0,w1=off?of1:on1;if(w0<1e-4&&w1<1e-4)continue;
             const Ramp *R=off?&b->off:&b->on;const float *cs=R->cs;int last=R->nc-2;double q0=(off?r->off:r->on)+c0-r->base,dw=(w1-w0)/n;
             for(int s=i;s<m;s++){
-                double x=win[s],amp=(v&2?1-x:x)*(w0+dw*s)*3.0518e-5,q=q0+inc*s;if(q>last)q=last;
+                double x=win[s],amp=(v&2?1-x:x)*(w0+dw*s)*3.0518e-5,q=q0+inc*s;if(q>last)q=last;if(q<0)q=0;
                 int qi=(int)q;double a0=cs[qi],p=a0+(cs[qi+1]-a0)*(q-qi);int j=(int)p;double f=p-j,a=amp*(1-f),bb=amp*f;
                 for(int c=0;c<4;c++)out[c][s]=(float)(out[c][s]+(R->d[c][j]*a+R->d[c][j+1]*bb));
             }
