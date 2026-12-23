@@ -1,7 +1,7 @@
 package com.i30pd.seconddisplay;
 
 /** 폰 엔진음's decisions (PhoneSound): where it may sound and how loud. No Android: host-tested. */
-final class PhoneSoundRule {
+public final class PhoneSoundRule {
     private PhoneSoundRule(){}
     /** AudioDeviceInfo.TYPE_BLUETOOTH_A2DP. */
     static final int A2DP=8;
@@ -24,6 +24,8 @@ final class PhoneSoundRule {
     }
     /** Both would sound: an older car app does not answer psound and its own engine sound is on. */
     static boolean both(boolean acked,Object carSound){return !acked&&Boolean.TRUE.equals(carSound);}
+    /** PhoneEngine.level after 5 s that took load of the time to make them: a step lighter before it runs dry. */
+    public static int lighter(int level,double load){return load>.7&&level<2?level+1:level;}
     /** A gain's next step: the whole way in 120 ms at least. */
     static float step(float now,float want,int frames,int rate){float d=frames/(rate*.12f);return now<want?Math.min(want,now+d):Math.max(want,now-d);}
 }

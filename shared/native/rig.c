@@ -18,12 +18,12 @@ struct Rig{
 };
 int a_hits(A*);int b_hits(B*);
 static double lerpT(double tau,double dt){return 1-exp(-dt/tau);}
-Rig *rig_new(int kind,double sr,int unit){
+Rig *rig_open(int kind,double sr,int unit,int full){
     tables_init();Rig *r=calloc(1,sizeof*r);if(!r)return 0;
     r->sr=sr;r->kind=kind;r->unit=unit;r->engine=-1;r->raw=NAN;r->duck=1;r->armed=1;r->interval=.08;r->redline=6500;
     int ok=1;for(int i=0;i<2;i++){
         float *l=0,*q=0;int n=ir_make(kind==0?(i?IR_ECHO_A:IR_TUNNEL_A):(i?IR_TUNNEL_B:IR_CIRCUIT),sr,0x2545f49+i,&l,&q);
-        r->cv[i]=n?conv_new(l,q,n,unit,sr):0;free(l);free(q);ok=ok&&r->cv[i];}
+        r->cv[i]=n?conv_new(l,q,n,unit,full?0:sr):0;free(l);free(q);ok=ok&&r->cv[i];}
     if(kind==0){r->a=a_new(sr);r->cp[0]=comp_new(sr,-16,30,4,.004,.18);r->cp[1]=comp_new(sr,-7,6,14,.002,.11);ok=ok&&r->a&&r->cp[0]&&r->cp[1];if(ok)comp_rest(r->cp[1]);bq_high(&r->f4,sr,140,1);}
     else{r->b=b_new(sr);r->cp[0]=comp_new(sr,-7,6,14,.002,.11);ok=ok&&r->b&&r->cp[0];bq_high(&r->f4,sr,140,1);}
     if(!ok){rig_free(r);return 0;}

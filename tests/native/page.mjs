@@ -1,5 +1,6 @@
 // The app's final sound (cli page: the car's values, the app's own stage and all) against the owner's pages given the same crank speed,
 // pedal and gear: third-octave levels. Writes tests/native/page_levels.txt, which test_native.py holds the C to without the pages.
+// Beside the head unit's, the phone's own (I30_FULL: the reverb at the whole rate). ALL=1: every engine, page_levels.txt left alone.
 //   node tests/native/page.mjs <folder with synth_a.html and synth_b/> <cli> [keep the sounds in this folder]
 import fs from 'fs';import os from 'os';import path from 'path';import vm from 'vm';import {spawnSync} from 'child_process';import {createRequire} from 'module';
 const [dir,cli,keep]=process.argv.slice(2),SR=44100,BL=128,VOL=.4,CEIL=.9,tmp=keep||fs.mkdtempSync(path.join(os.tmpdir(),'page-')),require=createRequire(import.meta.url);
@@ -26,10 +27,11 @@ function page(kind,k,frames){   // the page's core on those frames, then its gra
     rig.rpm0=0;if(id!=='v8x')rig.msg({t:'engine',id});rig.msg({t:'mode',v:'phys'});rig.msg({t:'vol',v:VOL});for(let j=0;j<n;j++)rig.block(...block(j));}
   const x=new Float32Array(n*BL*ch.length);ch.forEach((c,p)=>c.forEach((v,t)=>x[t*ch.length+p]=v));const core=path.join(tmp,'core'),out=path.join(tmp,`${kind}${k}_page_${path.basename(frames,'.frames')}`);
   fs.writeFileSync(core,Buffer.from(x.buffer));run('fx',kind,SR,core,out,0,1,VOL);return f32(out);}
-const lines=[];let worst=0;
-for(const [kind,k] of [['b',0],['b',5],['a',0],['a',4]])for(const drive of ['idle','pull']){
+const lines=[],all=process.env.ALL,every=(kind,n)=>[...Array(n).keys()].map(k=>[kind,k]);let worst=0;
+for(const [kind,k] of all?[...every('a',8),...every('b',9)]:[['b',0],['b',5],['a',0],['a',4]])for(const drive of ['idle','pull']){
   const out=path.join(tmp,`${kind}${k}_${drive}`),said=run('page',kind,k,drive,out,0,VOL),now=levels(f32(out)),ref=levels(page(kind,k,out+'.frames').map(v=>v*CEIL)),top=Math.max(...ref),off=now.map((v,i)=>ref[i]>top-50?Math.abs(v-ref[i]):0);
   run('page',kind,k,drive,out+'_cut',150,VOL);const cut=levels(f32(out+'_cut')),was=cut.map((v,i)=>ref[i]>top-50?Math.abs(v-ref[i]):0),m=Math.max(...off);worst=Math.max(worst,m);
-  console.log(`${kind}${k} ${drive}: ${said}; third octaves off by at most ${m.toFixed(2)} dB, with the old sounds' 150 Hz cut ${Math.max(...was).toFixed(1)} dB`);
+  process.env.I30_FULL='1';run('page',kind,k,drive,out+'_phone',0,VOL);delete process.env.I30_FULL;const ph=levels(f32(out+'_phone')).map((v,i)=>ref[i]>top-50?Math.abs(v-ref[i]):0),pm=Math.max(...ph);worst=Math.max(worst,pm);
+  console.log(`${kind}${k} ${drive}: ${said}; third octaves off by at most ${m.toFixed(2)} dB, the phone's ${pm.toFixed(2)} dB, with the old sounds' 150 Hz cut ${Math.max(...was).toFixed(1)} dB`);
   lines.push([kind,k,drive,...ref.map(v=>v.toFixed(1))].join(' '));}
-fs.writeFileSync(new URL('page_levels.txt',import.meta.url),lines.join('\n')+'\n');process.exitCode=worst>1.5?1:0;
+if(!all)fs.writeFileSync(new URL('page_levels.txt',import.meta.url),lines.join('\n')+'\n');process.exitCode=worst>1.5?1:0;

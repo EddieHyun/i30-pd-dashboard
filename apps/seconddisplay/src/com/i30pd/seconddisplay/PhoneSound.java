@@ -45,9 +45,10 @@ final class PhoneSound {
     String state(){return state.isEmpty()||a.link==null?"차 연결 대기":state;}
     private void state(String s){if(s.equals(state))return;state=s;Log.i(MainActivity.TAG,"phone sound: "+s);a.runOnUiThread(new Runnable(){public void run(){if(a.screen!=null)a.screen.refresh();}});}
 
-    /** The car's settings, a copy: they change on the UI thread. */
-    private volatile Map<String,Object> set=new java.util.TreeMap<String,Object>();
-    void settings(){set=new java.util.TreeMap<String,Object>(a.cfg.car);}
+    /** The phone's own engine (PhoneVoice), a copy: it changes on the UI thread. Of the car's settings only whether its sound is on. */
+    private volatile Map<String,Object> set;private volatile Object carOn;
+    void settings(){set=new java.util.TreeMap<String,Object>(a.engineSet.draftMap());carOn=a.cfg.car.get("engine_sound");}
+    Map<String,Object> voice(){if(set==null)settings();return set;}
     /** The thread to match: chosen and the car linked. UI thread. */
     void sync(){
         boolean want=on()&&a.link!=null&&a.alive&&Build.VERSION.SDK_INT>=MIN_SDK;
@@ -104,25 +105,25 @@ final class PhoneSound {
         float gain=0,duck=0;long look=0,told=-10000,asked0=0,oldAt=SystemClock.uptimeMillis(),stats=oldAt,cpu=0,frames=0;boolean claimed=false,to=false,both=true;int dry=0,tail=0;
         try{while(player==me||(t!=null||fake&&en!=null)&&tail<4){   // stopped (the link went, 차 chosen): faded out first, then what the track holds
             boolean go=player==me;if(!go&&gain<=0)tail++;
-            long now=SystemClock.uptimeMillis(),age=now-at0;Map<String,Object> car=set;Map<String,Double> v=vals;
+            long now=SystemClock.uptimeMillis(),age=now-at0;Map<String,Object> set=voice();Map<String,Double> v=vals;
             double rpm=val(v,0,Double.NaN);boolean runs=age<PhoneSoundRule.GONE_MS&&rpm>300;if(runs)oldAt=now;
             // every 200 ms: the car's Bluetooth audio there, where the track goes, what else sounds
             if(go&&now-look>=200){look=now;boolean out=carOut();to=fake||t!=null&&out&&routed(t);duck=under(am);
                 boolean claim=t!=null||fake?to:claimed&&out;   // the car's own sound rests from the moment this one can play, and on while the engine is off
                 if(claim!=claimed||claim&&now-told>=2000){if(claim&&!claimed)asked0=now;claimed=claim;told=now;if(!claim)acked=false;a.send(Frame.psound(claim));}
-                both=PhoneSoundRule.both(acked,car.get("engine_sound"));boolean old=both&&claimed&&now-asked0>5000;
-                String s=!out?"차 블루투스 오디오 대기":old?"차 앱 업데이트 필요":now-oldAt>5000?"시동 대기":measuring?"지연 재는 중":duck==0?"통화 중 · 쉼":duck<1?"안내 중 · 작게":both||!to?"준비 중":"재생 중";
+                both=PhoneSoundRule.both(acked,carOn);boolean old=both&&claimed&&now-asked0>5000;
+                String s=!out?"차 블루투스 오디오 대기":old?"차 앱 업데이트 필요":now-oldAt>5000?"시동 대기":measuring?"지연 재는 중":duck==0?"통화 중 · 쉼":duck<1?"안내 중 · 작게":both||!to?"준비 중":en!=null&&!en.synth()?"재생 중 · 합성기 안 됨":"재생 중";
                 state(s);
                 if(!out||old||now-oldAt>5000||measuring){   // nothing to play: the track goes, so the phone's Bluetooth audio may sleep
                     if(t!=null){track=null;hush(t);t.release();t=null;}gain=0;SystemClock.sleep(200);continue;}
             }else if(go&&t==null&&!fake){SystemClock.sleep(20);continue;}
-            if(en==null||en.other(car)){if(en!=null)en.close();if(t!=null){track=null;hush(t);t.release();t=null;}
-                en=PhoneEngine.open(car);pcm=new short[en.block*en.channels];gain=0;Log.i(MainActivity.TAG,"phone sound: "+(en.synth()?"synthesizer":"old sound")+" "+en.rate+" Hz x"+en.channels);}
+            if(en==null||en.other(set)){if(en!=null)en.close();if(t!=null){track=null;hush(t);t.release();t=null;}
+                en=PhoneEngine.open(set);pcm=new short[en.block*en.channels];gain=0;Log.i(MainActivity.TAG,"phone sound: "+(en.synth()?"synthesizer, level "+PhoneEngine.level:"old sound")+" "+en.rate+" Hz x"+en.channels);}
             if(fake){if(file==null)file=new java.io.BufferedOutputStream(new java.io.FileOutputStream(new java.io.File(a.getFilesDir(),"phonesound.pcm")));}
             else if(t==null){t=open(en.rate,en.channels);track=t;t.addOnRoutingChangedListener(moved,a.ui);t.play();dry=0;to=false;}   // silence until the track says it plays to the car
             VehicleProfile prof=a.remote.model.profile();long c0=android.os.Debug.threadCpuTimeNanos();
-            en.render(car,age<PhoneSoundRule.GONE_MS?rpm:Double.NaN,val(v,9,0)/100,val(v,Telemetry.BOOST,Double.NaN),val(v,7,0),(int)Math.round(val(v,8,-1)),prof.redline,prof.trans==VehicleProfile.Trans.DCT,pcm);
-            float want=go&&to&&!both&&!a.sound.previewing()?PhoneSoundRule.fresh(age)*duck*volume()/100f:0,g=gain;gain=PhoneSoundRule.step(gain,want,en.block,en.rate);
+            en.render(set,age<PhoneSoundRule.GONE_MS?rpm:Double.NaN,val(v,9,0)/100,val(v,Telemetry.BOOST,Double.NaN),val(v,7,0),(int)Math.round(val(v,8,-1)),prof.redline,prof.trans==VehicleProfile.Trans.DCT,pcm);
+            float want=go&&to&&!both&&!a.sound.previewing()&&!a.engineSet.previewing()?PhoneSoundRule.fresh(age)*duck*volume()/100f:0,g=gain;gain=PhoneSoundRule.step(gain,want,en.block,en.rate);
             for(int i=0,ch=en.channels;i<en.block;i++){float k=g+(gain-g)*i/en.block;for(int c=0;c<ch;c++)pcm[i*ch+c]=(short)(pcm[i*ch+c]*k);}
             cpu+=android.os.Debug.threadCpuTimeNanos()-c0;frames+=en.block;
             if(fake){byte[] b=new byte[pcm.length*2];for(int i=0;i<pcm.length;i++){b[2*i]=(byte)pcm[i];b[2*i+1]=(byte)(pcm[i]>>8);}file.write(b);SystemClock.sleep(Math.max(0,en.block*1000L/en.rate-(SystemClock.uptimeMillis()-now)));}

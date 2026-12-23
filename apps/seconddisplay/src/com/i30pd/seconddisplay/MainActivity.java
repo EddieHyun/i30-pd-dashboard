@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
     final com.veloster.vehicle.RemoteConfig cfg=new com.veloster.vehicle.RemoteConfig();
     /** 정비 기록 · 설정 edited here, waiting to go to the car (Edits). UI thread. */
     final Edits edits=new Edits();
-    final SoundSheet sound=new SoundSheet(this,false),floatSet=new SoundSheet(this,true);
+    final SoundSheet sound=new SoundSheet(this,false),floatSet=new SoundSheet(this,true),engineSet=new SoundSheet(this);
     /** 설정 → 차 화면 (테마 · 시계 · 변속 · 음악 화면: CarScreen), sent with the same [차에 적용] bar. */
     final CarSheet carSheet=new CarSheet(this);   // 소리 설정 · 미리듣기, 플로팅 설정 · 미리보기
     Transport transport;
@@ -1304,6 +1304,7 @@ public final class MainActivity extends Activity {
                 break;
             case SettingsScreen.SOUND:sound.rows(it,ac);break;
             case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
+            case SettingsScreen.ENGINE:engineSet.phoneRows(it,ac);break;
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.CAR:carSheet.rows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();

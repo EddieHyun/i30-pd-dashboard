@@ -7,7 +7,7 @@ package com.veloster.vehicle;
  * is false and EngineSound plays 기존 소리.
  */
 final class SynthRig {
-    static native long create(int kind,int rate,int unit);
+    static native long create(int kind,int rate,int unit,boolean full);
     static native void destroy(long rig);
     static native void param(long rig,double[] p);
     static native int render(long rig,double[] in,short[] beep,float gain,short[] out,int n);
@@ -32,10 +32,12 @@ final class SynthRig {
     /** What the bank in use, and the one being made, were made of (engine, muffler, pipe, loops or ramps); null: none. */
     private double[] have,making;private volatile Object[] made;private Thread baker;private long changed;
     static final long BAKE_WAIT_MS=300;   // a slider still moving
-    private SynthRig(int kind,int rate,int unit){this.kind=kind;this.rate=rate;this.unit=unit;rig=create(kind-1,rate,unit);}
+    private SynthRig(int kind,int rate,int unit,boolean full){this.kind=kind;this.rate=rate;this.unit=unit;rig=create(kind-1,rate,unit,full);}
     /** null: not playable here. */
-    static SynthRig open(int kind,int rate,int unit){
-        if(kind==SynthSet.OLD||!there())return null;SynthRig s=new SynthRig(kind,rate,unit);
+    static SynthRig open(int kind,int rate,int unit){return open(kind,rate,unit,false);}
+    /** full: the reverb at the whole rate, as the pages play it (the phone); the head unit's is at half. */
+    static SynthRig open(int kind,int rate,int unit,boolean full){
+        if(kind==SynthSet.OLD||!there())return null;SynthRig s=new SynthRig(kind,rate,unit,full);
         if(s.rig==0){android.util.Log.w("VehicleDash","Engine synth: not enough memory");return null;}return s;}
     /** The settings now (cheap while they are the same array), and the bake they need. */
     void set(int[] v,long now){

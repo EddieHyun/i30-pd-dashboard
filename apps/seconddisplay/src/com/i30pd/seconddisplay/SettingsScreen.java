@@ -25,8 +25,8 @@ final class SettingsScreen extends FrameLayout {
     interface Rows{void rows(int group,List<String> items,List<Runnable> acts);}
     /** A row that is a whole view (업데이트's cards, UpdateCard): put as its act, its row text only the key a refresh compares. */
     abstract static class Card implements Runnable{public void run(){}abstract View view(Sheet look);}
-    static final String[] NAMES={"화면 · 밤","문제 신고 · 앱 정보","알림","연결 · 주행 기록","소리","플로팅","정비 기록 · 백업","업데이트","차 화면"};
-    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7,CAR=8,APP=1;
+    static final String[] NAMES={"화면 · 밤","문제 신고 · 앱 정보","알림","연결 · 주행 기록","소리","플로팅","정비 기록 · 백업","업데이트","차 화면","폰 엔진음"};
+    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7,CAR=8,ENGINE=9,APP=1;   // ENGINE: a page of 소리's, not in the list
     /** The groups as listed under their headings (owner 12-10 점검 5단계: 이 폰 / 차로 보내는 설정 / 앱); a group's number stays
      *  (settings:N, the kept scroll). Negative: a heading, HEADS[-1-n]. */
     static final int[] ORDER={-1,0,2,3,-2,CAR,FLOAT,SOUND,BACKUP,-3,UPDATE,APP};
@@ -72,6 +72,7 @@ final class SettingsScreen extends FrameLayout {
     /** Back: portrait inside a group → the list; else closes. false: not open. */
     boolean back(){
         if(!open())return false;
+        if(group==ENGINE&&!list){show(SOUND);return true;}
         if((!land||group==FLOAT)&&!list){keep();list=true;build();return true;}   // landscape 플로팅 alone (wide): back to the groups
         keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);return true;
     }
@@ -131,14 +132,14 @@ final class SettingsScreen extends FrameLayout {
         java.util.Arrays.fill(badges,null);View open=null;
         for(int o=0;o<ORDER.length;o++){
             if(ORDER[o]<0){TextView h=look.label(HEADS[-1-ORDER[o]],13,Sheet.MUTED,true);h.setPadding(look.px(2),look.px(14),0,look.px(6));l.addView(h);continue;}
-            final int g=ORDER[o];boolean on=land&&g==group;
+            final int g=ORDER[o];boolean on=land&&(g==group||g==SOUND&&group==ENGINE);
             LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);
             TextView n=look.label(NAMES[g],17,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
             TextView b=look.label("",11,Sheet.DARK_INK,true);b.setPadding(look.px(7),look.px(2),look.px(7),look.px(2));b.setVisibility(GONE);c.addView(b);badges[g]=b;
             if(!land)c.addView(look.label("›",20,Sheet.MUTED,true),new LinearLayout.LayoutParams(-2,-2){{leftMargin=look.px(8);}});
             c.setBackgroundDrawable(Sheet.press(new Cat(on),new Cat(true)));
             c.setOnClickListener(new OnClickListener(){public void onClick(View v){if(g!=group||!land||g==FLOAT)show(g);}});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(50));lp.bottomMargin=look.px(6);l.addView(c,lp);if(g==group)open=c;}
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(50));lp.bottomMargin=look.px(6);l.addView(c,lp);if(on)open=c;}
         syncList();
         final ScrollView s=new ScrollView(a);s.addView(l);
         if(land&&open!=null){final View on=open;s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view

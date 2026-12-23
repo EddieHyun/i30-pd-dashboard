@@ -58,9 +58,11 @@ public final class UiText {
         EN.put("0→100 km/h","0→100 km/h");
         EN.put("0→100 재는 중!","Timing 0-100!");
         EN.put("1 MB 왕복","1 MB both ways");
+        EN.put("1.3L 자연흡기","1.3 L NA");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
         EN.put("100에서 급제동","Brake hard from 100");
         EN.put("12시간","12 h");
+        EN.put("18,000rpm","18,000 rpm");
         EN.put("1년","1 year");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
         EN.put("1단 아래 맞춤 소리","Sound: matched 1 gear down");
@@ -73,10 +75,14 @@ public final class UiText {
         EN.put("1번 점화 코일 회로 이상","Ignition coil 1 circuit");
         EN.put("1번 칸","Cell 1");
         EN.put("1분","1 min");
+        EN.put("2.0L 자연흡기","2.0 L NA");
+        EN.put("2.0L 터보","2.0 L turbo");
+        EN.put("2.6L 트윈터보","2.6 L twin turbo");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("24시간","24 h");
         EN.put("2단 기어비 불일치","Incorrect 2nd gear ratio");
         EN.put("2단 아래 맞춤 소리","Sound: matched 2 gears down");
+        EN.put("2로터 로터리","2-rotor rotary");
         EN.put("2번 실린더 기여도 불균형","Cylinder 2 contribution / balance");
         EN.put("2번 실린더 실화 감지","Cylinder 2 misfire detected");
         EN.put("2번 예열 플러그 회로 이상","Glow plug 2 circuit malfunction");
@@ -87,6 +93,7 @@ public final class UiText {
         EN.put("2번 칸","Cell 2");
         EN.put("2초 궤적","2 s trail");
         EN.put("3 × 2 보기","3 x 2 grid");
+        EN.put("3.0L 자연흡기","3.0 L NA");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
         EN.put("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0","3D model \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
@@ -108,6 +115,8 @@ public final class UiText {
         EN.put("3번 칸","Cell 3");
         EN.put("3초 누르면 설치 · 떼면 취소","Hold 3 s to install · let go to cancel");
         EN.put("4 × 3 보기","4 x 3 grid");
+        EN.put("4.0L 자연흡기","4.0 L NA");
+        EN.put("4.5L 자연흡기","4.5 L NA");
         EN.put("40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게","Louder from 40 to 110 km/h, to match wind and road noise");
         EN.put("40~110 km/h · 바람·노면 소음만큼","40-110 km/h · as much as wind and road noise");
         EN.put("4기통 · 2.0 터보 핫해치","Four · 2.0 turbo hot hatch");
@@ -131,12 +140,14 @@ public final class UiText {
         EN.put("5도 위로","Up a fifth");
         EN.put("5번 칸","Cell 5");
         EN.put("5분","5 min");
+        EN.put("6.5L 자연흡기","6.5 L NA");
         EN.put("60 °C 아래 한계","Limit below 60 °C");
         EN.put("60 °C 아래 한계 · 이름을 누르면 기본값","Limit below 60 °C · tap the name for the default");
         EN.put("60초","60 s");
         EN.put("6번 칸","Cell 6");
         EN.put("6시간 눈","Snow 6 h");
         EN.put("6시간 비","Rain 6 h");
+        EN.put("7.0L 자연흡기","7.0 L NA");
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
@@ -310,6 +321,8 @@ public final class UiText {
         EN.put("USB에 든 버전","Version on the stick");
         EN.put("USB에 저장함","Saved to USB");
         EN.put("V10 레이스카","V10 race car");
+        EN.put("V10 포뮬러","V10 formula");
+        EN.put("V12","V12");
         EN.put("V6 트윈터보","V6 twin-turbo");
         EN.put("V8 크로스","V8 cross-plane");
         EN.put("V8 크로스플레인","V8 cross-plane");
@@ -518,6 +531,7 @@ public final class UiText {
         EN.put("고장코드 읽기","Read trouble codes");
         EN.put("고장코드 조회","Trouble codes");
         EN.put("고장코드 지우기","Clear trouble codes");
+        EN.put("고회전 자연흡기","High-revving NA");
         EN.put("곡선 타코","Curved tach");
         EN.put("곡이 나오면 라벨에 적힙니다","The playing track shows on the label");
         EN.put("곧 챙길 것","Due soon");
@@ -583,6 +597,7 @@ public final class UiText {
         EN.put("그래프 없음","No graph");
         EN.put("그래프는 기본 스킨의 카드·띠에서만","Graphs only with the Default skin on a card or bar");
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
+        EN.put("그랜드 투어러","Grand tourer");
         EN.put("그레인 길이","Grain length");
         EN.put("그리기 오류","Draw error");
         EN.put("그린","Green");
@@ -1118,6 +1133,7 @@ public final class UiText {
         EN.put("맨 아래 칸","Last cell");
         EN.put("맨 앞","First");
         EN.put("맨 위로","To top");
+        EN.put("머슬카","Muscle car");
         EN.put("머플러","Muffler");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
@@ -1171,6 +1187,7 @@ public final class UiText {
         EN.put("미니멀 링","Minimal ring");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미드나잇","Midnight");
+        EN.put("미드십 스포츠카","Mid-engined sports car");
         EN.put("미등","Position lamps");
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
         EN.put("미러 접기","Fold mirrors");
@@ -1379,6 +1396,7 @@ public final class UiText {
         EN.put("복원","Reset");
         EN.put("복원한 AP 설정 확인 실패 · 백업 남김","Restored AP settings not verified · backup kept");
         EN.put("부드러움 ","Smoothness ");
+        EN.put("부등장 헤더","Unequal-length headers");
         EN.put("부산","Busan");
         EN.put("부산단디고딕","Busan Dandi Gothic");
         EN.put("부산단디명조","Busan Dandi Myeongjo");
@@ -1648,6 +1666,7 @@ public final class UiText {
         EN.put("소리 위치","Sound position");
         EN.put("소리 위치 따름","Follows sound position");
         EN.put("소리 재생 실패","Can't play sound");
+        EN.put("소리 조절","Sound sliders");
         EN.put("소리 종류","Sound family");
         EN.put("소리 지연","Sound delay");
         EN.put("소모품 교환 주기","Service intervals");
@@ -2295,6 +2314,7 @@ public final class UiText {
         EN.put("이 페이지로 이동","Go to this page");
         EN.put("이 폰","This phone");
         EN.put("이 폰 테마","Phone theme");
+        EN.put("이 폰이 내는 소리 · 차 설정과 별개","What this phone plays · not the car's setting");
         EN.put("이 항목 교환 기록 지우기","Clear this item's records");
         EN.put("이 헤드유닛용 아님 · i30 PD용 파일 필요","Not for this head unit · get the i30 PD file");
         EN.put("이 화면으로 이동","Go to this screen");
@@ -2408,6 +2428,7 @@ public final class UiText {
         EN.put("재생 바 · 키 · 패널 · 누르면 바뀜","Bar · keys · panel · tap to switch");
         EN.put("재생 속도","Replay speed");
         EN.put("재생 중","Playing");
+        EN.put("재생 중 · 합성기 안 됨","Playing · synths not supported");
         EN.put("재생 중인 곡 없음","No track playing");
         EN.put("재생 중지","Stop replay");
         EN.put("재생 파일","Replay file");
@@ -2785,6 +2806,7 @@ public final class UiText {
         EN.put("차 업데이트 미리 보내기","Send car updates ahead");
         EN.put("차 업데이트 실패","Car update failed");
         EN.put("차 업데이트 완료","Car update complete");
+        EN.put("차 엔진 사운드","Car's engine sound");
         EN.put("차 연결","Car link");
         EN.put("차 연결 대기","Waiting for the car");
         EN.put("차 연결 시 보내기","Sent when the car links");
@@ -2805,6 +2827,7 @@ public final class UiText {
         EN.put("차 화면에서 설치 확인","Confirm on the car screen");
         EN.put("차 확인","Car check");
         EN.put("차 확인 중","Car checking");
+        EN.put("차 효과음","Car's sound effects");
         EN.put("차가 멈춘 것을 확인하지 못했습니다. 정차한 뒤 다시 누르세요.","Could not see the car standing. Stop, then tap again.");
         EN.put("차가 받음","Car received");
         EN.put("차고","Garage");
@@ -3053,6 +3076,7 @@ public final class UiText {
         EN.put("크랭크-배기 캠 위치 상관관계 이상","Crankshaft / exhaust camshaft position correlation fault");
         EN.put("크랭크-흡기 캠 위치 상관관계 이상","Crankshaft / intake camshaft position correlation fault");
         EN.put("크롬 원형 바늘","Chrome round dials");
+        EN.put("크루저 바이크","Cruiser bike");
         EN.put("크루즈 스위치 입력 회로 이상","Cruise switch input circuit");
         EN.put("크루즈 입력 회로 이상","Cruise control input circuit");
         EN.put("크루즈 제어기와 통신 끊김","Lost communication with cruise module");
@@ -3255,6 +3279,7 @@ public final class UiText {
         EN.put("폰 설정에서 이 앱 설치 허용","Allow installs for this app in phone settings");
         EN.put("폰 앱 기록","Phone app log");
         EN.put("폰 앱 채널","Phone app channel");
+        EN.put("폰 엔진음","Phone engine sound");
         EN.put("폰 엔진음 크기","Phone engine sound volume");
         EN.put("폰 연결","Phone link");
         EN.put("폰 오류 기록","Phone error records");
@@ -3316,6 +3341,7 @@ public final class UiText {
         EN.put("핫스팟 설정 읽기 실패 · 백업 못 해 바꾼 것 없음","Hotspot settings unreadable · no backup, nothing changed");
         EN.put("핫스팟 요청 실패·시간 초과 · 원상복구 필요","Hotspot request failed or timed out · restore needed");
         EN.put("핫스팟 이미 켜짐 · 바꾼 것 없음","Hotspot already on · nothing changed");
+        EN.put("핫해치","Hot hatch");
         EN.put("항목","Items");
         EN.put("항상","Always");
         EN.put("항상 (플로팅에서도)","Always (floating too)");

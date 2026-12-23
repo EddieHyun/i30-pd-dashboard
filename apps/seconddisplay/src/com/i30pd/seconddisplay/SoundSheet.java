@@ -1,9 +1,6 @@
 package com.i30pd.seconddisplay;
 
 import android.content.DialogInterface;
-import android.media.AudioFormat;
-import android.media.AudioManager;
-import android.media.AudioTrack;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -11,9 +8,9 @@ import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import com.veloster.vehicle.EngineSynth;
 import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.FloatSettings;
+import com.veloster.vehicle.PhoneEngine;
 import com.veloster.vehicle.SoundSettings;
 import com.veloster.vehicle.SynthSet;
 import java.util.ArrayList;
@@ -24,7 +21,7 @@ import java.util.TreeMap;
 
 /**
  * 소리 설정 (menu → 차 → 소리): the car's engine sound and 효과음 settings (SoundSettings: the dashboard's keys and ranges),
- * changed here as a draft, heard on the phone (미리듣기: the shared EngineSynth driven by SoundPreview's pedal, brake and
+ * changed here as a draft, heard on the phone (미리듣기: PhoneEngine, the car's chosen synthesizer or old sound, driven by SoundPreview's pedal, brake and
  * gear), then sent as RemoteEdits (the car applies them at 0 km/h). 차에서 듣기 is not here yet: phone only.
  * floating: the same draft for 플로팅 설정 (FloatSettings), shown by FloatPane (the window drawn with the draft over its
  * controls); the window off and 내 앱's button hidden together is refused here (the owner's rule).
@@ -34,21 +31,29 @@ final class SoundSheet implements ApplyBar.Src {
     /** The phone's changes only (Draft), over the car's values; kept in the preferences (a change made without the car stays). */
     private Draft dr;
     private final boolean floating;
+    /** 폰 엔진음 (owner 12-23): the same rows and sliders for the phone's own engine: kept here at once, never sent. */
+    private final boolean phone;
     /** draftMap() as last built: again when the phone's changes or the car's values change (carChanged). */
     private Map<String,Object> view;
-    SoundSheet(MainActivity a,boolean floating){this.a=a;this.floating=floating;}
+    SoundSheet(MainActivity a,boolean floating){this(a,floating,false);}
+    /** The phone's own engine. */
+    SoundSheet(MainActivity a){this(a,false,true);}
+    private SoundSheet(MainActivity a,boolean floating,boolean phone){this.a=a;this.floating=floating;this.phone=phone;}
+    /** What the changes lie over: the car's values, the phone's own engine at first. */
+    private Map<String,Object> base(){return phone?PhoneVoice.BASE:a.cfg.car;}
     private static String tr(String s){return com.veloster.vehicle.PhoneText.tr(s);}
 
-    private String prefKey(){return floating?"draft_float":"draft_sound";}
+    private String prefKey(){return phone?"phone_engine":floating?"draft_float":"draft_sound";}
     private Draft dr(){if(dr==null){dr=new Draft(all().toArray(new SoundSettings.Row[0]),floating);dr.load(a.prefs.getString(prefKey(),null));}return dr;}
     private void saveDraft(){view=null;a.prefs.edit().putString(prefKey(),dr().save()).apply();}
     /** The car's values came (a cfg line): what it has now shows, a change it took goes. */
     void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();st.carCame(a.edits);}
     /** The car's values for every row (플로팅: 모양 끔 shows 버튼 숨김 끔, the dashboard's keepWayBack). */
-    Map<String,Object> car(){return dr().car(a.cfg.car);}
-    Map<String,Object> draftMap(){if(view==null)view=dr().view(a.cfg.car);return view;}
+    Map<String,Object> car(){return dr().car(base());}
+    Map<String,Object> draftMap(){if(view==null)view=dr().view(base());return view;}
     private Map<String,Object> draft(){return draftMap();}
     private List<SoundSettings.Row> all(){List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();
+        if(phone)return java.util.Arrays.asList(PhoneVoice.ROWS);
         if(floating){for(SoundSettings.Row r:FloatSettings.ROWS)l.add(r);return l;}
         for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);for(SoundSettings.Row r:SynthSet.ROWS)l.add(r);return l;}
     /** The car has the two synthesizers (it always sends 소리 종류 then): an older car shows only the old sounds, as before. */
@@ -65,14 +70,14 @@ final class SoundSheet implements ApplyBar.Src {
     }
 
     /** 설정's 소리 or 플로팅 group (SettingsScreen); open again after a change: only the changed rows redraw, the bar follows. */
-    void open(){a.settings(floating?SettingsScreen.FLOAT:SettingsScreen.SOUND);}
+    void open(){a.settings(phone?SettingsScreen.ENGINE:floating?SettingsScreen.FLOAT:SettingsScreen.SOUND);}
     /** The group's rows: 미리듣기, the values (▶: changed here); 차에 적용 is the bar under them (ApplyBar). */
     void rows(List<String> items,List<Runnable> acts){
         Map<String,Object> d=draft();
         if(a.cfg.car.isEmpty()){items.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));acts.add(null);}
         if(!floating)place(items,acts);
+        items.add("## 차 엔진 사운드");acts.add(null);
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
-        items.add("## 엔진 사운드");acts.add(null);
         int en=SoundSettings.get(d,SoundSettings.row("engine_sound_engine"));List<SoundSettings.Row> ch=changed();
         final int[] v=synth(d);final boolean syn=synths()&&v[SynthSet.KIND.at]!=SynthSet.OLD;
         for(SoundSettings.Row r:SoundSettings.ENGINE){
@@ -83,16 +88,32 @@ final class SoundSheet implements ApplyBar.Src {
         if(!floating){   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car (EnginePackOut)
             if(EnginePackOut.carHas<0)EnginePackOut.ask(a);
             items.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);acts.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});}
-        items.add("## 효과음");acts.add(null);
+        items.add("## 차 효과음");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
+    }
+    /** 폰 엔진음's page: the synthesizer, its engines with the pages' own words, the chosen one's sliders. */
+    void phoneRows(List<String> items,List<Runnable> acts){
+        Map<String,Object> d=draft();final int[] v=synth(d);final int k=v[SynthSet.KIND.at];final SoundSettings.Row er=SynthSet.engine(k);
+        items.add("ⓘ 이 폰이 내는 소리 · 차 설정과 별개");acts.add(null);
+        SettingsScreen.Chips c=new SettingsScreen.Chips("",new String[]{SynthSet.KINDS[SynthSet.A],SynthSet.KINDS[SynthSet.B]},k-1,false,new MainActivity.Pick(){public void picked(int i){put(SynthSet.KIND,i+1);open();}});
+        items.add(c.key());acts.add(c);
+        String[][] e=PhoneVoice.ENGINES[k-1];
+        for(int i=0;i<e.length;i++){final int n=i;items.add((i==v[er.at]?"▶ ":"")+e[i][0]+" — "+e[i][1]);acts.add(new Runnable(){public void run(){put(er,n);open();}});}
+        items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
+        items.add("## "+tr(PhoneVoice.name(v))+" · "+tr("소리 조절"));acts.add(null);
+        for(SoundSettings.Row r:PhoneVoice.shown(v))row(items,acts,r,d);
+        items.add("기본값으로");acts.add(new Runnable(){public void run(){for(SoundSettings.Row r:PhoneVoice.resets(v))put(r,r.def);open();}});
     }
     /** 소리 내는 곳 (owner 12-23): the phone's own choice, at once, never a car setting (PhoneSound). */
     private void place(List<String> items,List<Runnable> acts){
         final PhoneSound p=a.phoneSound;final boolean on=p.on();
+        items.add("## 이 폰");acts.add(null);
         SettingsScreen.Chips c=new SettingsScreen.Chips("소리 내는 곳",new String[]{"차","폰 (블루투스)"},on?1:0,false,new MainActivity.Pick(){public void picked(int i){
             if(i==1&&android.os.Build.VERSION.SDK_INT<PhoneSound.MIN_SDK){a.toast("Android 7 이상 필요");return;}
             a.prefs.edit().putBoolean("phone_sound",i==1).apply();p.sync();open();}});
-        items.add(c.key());acts.add(c);if(!on)return;
+        items.add(c.key());acts.add(c);
+        items.add("폰 엔진음 — "+tr(PhoneVoice.name(SynthSet.read(a.engineSet.draftMap())))+Sheet.OPENS);acts.add(new Runnable(){public void run(){a.settings(SettingsScreen.ENGINE);}});   // 재생 엔진음 uses it too, whatever 소리 내는 곳 says
+        if(!on)return;
         items.add("상태 — "+p.state());acts.add(null);
         items.add("폰 엔진음 크기 — "+p.volume()+" %"+Sheet.OPENS);acts.add(new Runnable(){public void run(){
             String[] n=new String[10];for(int i=0;i<10;i++)n[i]=(p.volume()==(i+1)*10?"▶ ":"")+(i+1)*10+" %";
@@ -117,7 +138,7 @@ final class SoundSheet implements ApplyBar.Src {
     public void apply(){if(a.link!=null)send();open();}
     public void revert(){dr().clear();saveDraft();open();}
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
-        int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);
+        int v=SoundSettings.get(d,r);boolean ch=!phone&&v!=SoundSettings.get(car(),r);
         if(r.kind==SoundSettings.CHOICE&&r.names.length<=5){   // a few choices: chips (점검 5단계, P6)
             SettingsScreen.Chips c=new SettingsScreen.Chips(r.name,r.names,r.index(v),ch,new MainActivity.Pick(){public void picked(int i){put(r,r.value(i));open();}});
             items.add(c.key());acts.add(c);return;}
@@ -150,7 +171,7 @@ final class SoundSheet implements ApplyBar.Src {
     }
     /** A draft value; 플로팅: never the window off with 내 앱's button hidden (put back, said why). */
     void put(SoundSettings.Row r,int v){
-        boolean ok=dr().put(a.cfg.car,r,v);saveDraft();
+        boolean ok=dr().put(base(),r,v);saveDraft();if(phone)a.phoneSound.settings();
         if(!ok)a.toast("플로팅 끔 + 버튼 숨김은 안 됨 · 하나는 켜 두기");
     }
     /** The changed rows as edits (each its own, as the 차 설정 rows); the car takes them at 0 km/h. The bar shows where they are. */
@@ -197,7 +218,7 @@ final class SoundSheet implements ApplyBar.Src {
             g[i].setOnClickListener(new View.OnClickListener(){public void onClick(View v){pv.gear=k;for(int j=0;j<7;j++)g[j].setChecked(j==k);}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.rightMargin=i<6?(int)(4*dp):0;gears.addView(g[i],lp);}
         LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=(int)(10*dp);box.addView(gears,gl);
-        final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr(synths()&&synth(draft())[SynthSet.KIND.at]!=SynthSet.OLD||SoundSettings.get(draft(),SoundSettings.row("engine_sound_engine"))>=com.veloster.vehicle.SettingsLayout.SOUND_SYNTH?"이 엔진은 차에서만 · 폰은 기본 소리":"바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
+        final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr((synth(draft())[SynthSet.KIND.at]!=SynthSet.OLD?!PhoneEngine.can():SoundSettings.get(draft(),SoundSettings.row("engine_sound_engine"))>=com.veloster.vehicle.SettingsLayout.SOUND_SYNTH)?"이 엔진은 차에서만 · 폰은 기본 소리":"바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
         playing=new TreeMap<String,Object>(draft());
         Object rl=a.cfg.car.get("redline");pv.redline=rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;
         final android.app.Dialog dl=a.dlg("미리듣기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();
@@ -209,22 +230,12 @@ final class SoundSheet implements ApplyBar.Src {
     private void start(){
         final Thread t=new Thread("sound-preview"){public void run(){play(this);}};player=t;pv.rpm=SoundPreview.IDLE;pv.kmh=0;pv.pedal=0;pv.brake=false;t.start();
     }
-    private void play(Thread me){
-        final int blk=512;AudioTrack tr=null;
-        try{
-            int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-            tr=new AudioTrack(AudioManager.STREAM_MUSIC,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,blk*2*3),AudioTrack.MODE_STREAM);
-            if(tr.getState()!=AudioTrack.STATE_INITIALIZED){a.toast("소리 재생 실패");return;}
-            tr.play();
-            EngineSynth s=new EngineSynth();double vol=SoundSettings.apply(playing,s);float[] f=new float[blk];short[] pcm=new short[blk];
-            while(player==me){
-                pv.step(blk/(double)EngineSynth.RATE);s.redline=pv.redline;
-                s.set(pv.rpm,pv.synthPedal(),pv.boost,pv.synthGear(),true);
-                s.render(f,0,blk,vol);
-                for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(Math.max(-1,Math.min(1,f[i]))*32767);
-                tr.write(pcm,0,blk);
-            }
-        }catch(RuntimeException e){android.util.Log.w("SecondDisplay","sound preview",e);}
-        finally{if(tr!=null){try{tr.stop();}catch(IllegalStateException e){}tr.release();}}
+    private void play(final Thread me){
+        final Map<String,Object> set=playing;
+        new EnginePlay(){
+            boolean on(){return player==me;}
+            Map<String,Object> voice(){return set;}
+            void render(PhoneEngine en,Map<String,Object> v,short[] pcm){en.preview=true;pv.step(en.block/(double)en.rate);en.render(v,pv.rpm,pv.synthPedal(),pv.boost,pv.kmh,pv.synthGear(),pv.redline,true,pcm);}
+        }.run(a);
     }
 }

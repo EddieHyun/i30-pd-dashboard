@@ -97,7 +97,8 @@ int ir_make(int kind,double sr,int32_t seed,float **hl,float **hr);       /* its
 typedef struct Rig Rig;
 enum{P_KIND,P_ENGINE,P_FIT,P_VIEW,P_A,          /* A: the 9 sliders from P_A */
      P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_N=P_A+11};
-Rig *rig_new(int kind,double sr,int unit);   /* kind 0: A, 1: B; unit: frames of one reverb block (1024, 2048) */
+Rig *rig_open(int kind,double sr,int unit,int full);   /* kind 0: A, 1: B; unit: frames of one reverb block (1024, 2048); full: the reverb at the whole rate as the pages have it (the phone), not at half (the head unit) */
+#define rig_new(kind,sr,unit) rig_open(kind,sr,unit,0)
 void rig_free(Rig*);
 void rig_param(Rig*,const double *p);
 /* rpm NaN: off. boost NaN: none measured (the page's own spool model). redline: the car's. lead in seconds. */

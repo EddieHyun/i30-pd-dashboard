@@ -5,10 +5,29 @@
 
 | 어디 | 무엇 |
 | --- | --- |
-| 폰 `PhoneEngine` | 차에서 고른 소리(`SynthRig` 44.1 kHz 스테레오, 기존 소리는 `EngineSynth`). 저음 줄이기·음색 보정 없음 |
+| 폰 `PhoneVoice` | 폰이 내는 엔진 17개(엔진음 합성기 8 · 레이싱 합성기 9)와 폰에만 저장하는 값(`phone_engine`). 처음 값은 엔진음 합성기 직렬 4기통 터보 |
+| 폰 `PhoneEngine` | 고른 합성기(`SynthRig` 44.1 kHz 스테레오). 저음 줄이기·음색 보정 없음. 기존 소리(`EngineSynth`)는 차 소리 미리듣기에서만 |
+| 폰 `EnginePlay` | 기록 재생 소리와 미리듣기의 재생 |
 | 폰 `PhoneSound` | 재생 스레드, 나가는 곳 확인, 안내·통화 양보, 지연 재기 |
 | 폰 `PhoneSoundRule` · `LagProbe` | 판단과 지연 찾기(PC 시험 `PhoneSoundTest`) |
 | 차 `CarOutlet.phoneSounds` | `{"cmd":"psound","on":true}`를 받은 동안 차 엔진 사운드를 쉼 |
+
+## 엔진 고르기 (owner 12-23)
+
+설정 → 소리 → 이 폰 → **폰 엔진음**. 합성기 → 엔진 → 그 엔진의 슬라이더 순서이고, 이름과 짧은 설명은 원본 페이지의 말이다. 차의 소리 종류를 바꾸지도 따라가지도 않는다. 기록 재생 소리도 이 엔진을 쓴다.
+차 엔진 사운드의 미리듣기는 차에서 고른 소리를 들려준다(녹음 · 물리 · 차분한 순정+는 폰에 음원이 없어 기본 소리).
+
+## 음질: 원본 그대로
+
+| 항목 | 차 | 폰 |
+| --- | --- | --- |
+| 잔향 | 절반 표본율 | 원본과 같은 표본율(`SynthRig.open(…, full)`) |
+| 표본율 | 44.1 kHz, 바쁘면 22.05 kHz | 44.1 kHz |
+| 원본 페이지와 차이(1/3옥타브, 엔진 17개 × 공회전 · 가속) | 0.12 dB까지 | 0.00 dB |
+
+만드는 데 걸린 시간이 5초 평균으로 소리 길이의 70 %를 넘는 폰만 한 단계씩 줄인다: 잔향 절반 → 22.05 kHz(앱을 다시 켤 때까지). 로그 `phone engine: N % of the time to make it, lighter`.
+원본 페이지의 휴대폰 보정(폰 스피커용 배음)은 옮기지 않았다. 차 스피커로 나가므로 원본의 `원음`과 같다.
+차이는 `ALL=1 node tests/native/page.mjs <원본 폴더> <cli>`로 다시 잰다.
 
 ## 규칙
 
@@ -33,4 +52,4 @@
 ## 시험 (소리 없음)
 
 시험 빌드에서 가짜 차와 함께: `--es phonesound fake`는 재생하지 않고 앱 폴더의 `files/phonesound.pcm`에 쓴다. `--es phonesound silent`는 진짜 트랙에 0만 쓴다.
-`--ei simkind 0|1|2`는 가짜 차의 소리 종류(다음 연결부터). 로그 `phone sound: cpu N % of a core, dry N, holds N ms, age N`이 30초마다.
+`--ei simkind 0|1|2`는 가짜 차의 소리 종류(다음 연결부터). 두 모드에서는 기록 재생 소리와 미리듣기도 만들기만 하고 0을 재생한다(로그 `engine play`). 로그 `phone sound: cpu N % of a core, dry N, holds N ms, age N`이 30초마다.

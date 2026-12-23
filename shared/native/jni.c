@@ -5,7 +5,7 @@
 typedef struct{Rig *r;float L[N],R[N],beep[N];jshort s[N*2];}H;
 #define F(ret,name) JNIEXPORT ret JNICALL Java_com_veloster_vehicle_SynthRig_##name
 static H *h(jlong p){return (H*)(intptr_t)p;}
-F(jlong,create)(JNIEnv *e,jclass c,jint kind,jint sr,jint unit){(void)e;(void)c;H *x=calloc(1,sizeof*x);if(!x)return 0;x->r=rig_new(kind!=0,sr,unit);if(!x->r){free(x);return 0;}return (jlong)(intptr_t)x;}
+F(jlong,create)(JNIEnv *e,jclass c,jint kind,jint sr,jint unit,jboolean full){(void)e;(void)c;H *x=calloc(1,sizeof*x);if(!x)return 0;x->r=rig_open(kind!=0,sr,unit,full);if(!x->r){free(x);return 0;}return (jlong)(intptr_t)x;}
 F(void,destroy)(JNIEnv *e,jclass c,jlong p){(void)e;(void)c;if(p){rig_free(h(p)->r);free(h(p));}}
 F(void,param)(JNIEnv *e,jclass c,jlong p,jdoubleArray a){(void)c;double q[P_N]={0};int n=(*e)->GetArrayLength(e,a);(*e)->GetDoubleArrayRegion(e,a,0,n<P_N?n:P_N,q);rig_param(h(p)->r,q);}
 /* in: SynthRig.IN_*; beep: mono 44.1 kHz pcm of 32000 at gain, or null; out: stereo pcm. Returns the pops so far, -1: nothing made. */

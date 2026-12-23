@@ -15,6 +15,8 @@ static float *tapL,*tapR;static int tapN;   /* page: the graph's output before t
 #define PAGE_OUT(L,R,n) do{if(tapL){memcpy(tapL+tapN,L,(n)*sizeof*(L));memcpy(tapR+tapN,R,(n)*sizeof*(R));tapN+=n;}}while(0)
 #include "../../shared/native/rig.c"
 #undef a_render
+#undef rig_new
+#define rig_new(k,sr,u) rig_open(k,sr,u,getenv("I30_FULL")!=0)   /* I30_FULL=1: the phone's, the reverb at the whole rate */
 #undef b_render
 #include <stdio.h>
 #include <time.h>
@@ -25,7 +27,7 @@ static void bench(double sr,double sec,const char *only){
         printf("%c%d phys %.4f",k?'B':'A',e,o[0]);if(k)printf(" loop %.4f grain %.4f bake %.2f %.2f",o[1],o[2],o[3],o[4]);printf("\n");fflush(stdout);}
 }
 static int graph(char **v){
-    int isA=v[2][0]=='a',ch=isA?4:2,n=2048;double sr=atof(v[3]);FILE *in=fopen(v[4],"rb"),*out=fopen(v[5],"wb");Rig *r=rig_new(!isA,sr,n);if(!in||!out||!r)return 3;
+    int isA=v[2][0]=='a',ch=isA?4:2,n=2048;double sr=atof(v[3]);FILE *in=fopen(v[4],"rb"),*out=fopen(v[5],"wb");Rig *r=rig_open(!isA,sr,n,1);if(!in||!out||!r)return 3;
     r->p[P_VIEW]=atof(v[6]);if(!isA)r->p[P_SPACE]=atof(v[7]);static float x[4*2048],c[4][2048];
     while(fread(x,4,ch*n,in)==(size_t)(ch*n)){
         memset(c,0,sizeof c);for(int i=0;i<n;i++)for(int k=0;k<ch;k++)c[k][i]=x[i*ch+k];
