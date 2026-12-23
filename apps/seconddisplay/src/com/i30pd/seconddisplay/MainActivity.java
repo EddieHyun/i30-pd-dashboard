@@ -87,7 +87,7 @@ public final class MainActivity extends Activity {
         com.veloster.diagnostics.Report.install(ReportUi.dir(this),ReportUi.version(this));
         final int crashed=ReportUi.fresh(this);
         if(crashed==2){bare=true;startActivity(new Intent(this,ReportActivity.class));finish();return;}
-        up=true;live=this;
+        up=true;live=this;com.veloster.vehicle.PitRenderer.onPhone();
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));

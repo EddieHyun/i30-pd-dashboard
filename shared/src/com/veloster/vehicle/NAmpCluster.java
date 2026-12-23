@@ -12,7 +12,18 @@ import android.graphics.Typeface;
 final class NAmpCluster extends ClusterKit {
     private static final int HI=0xff75758e,LO=0xff161626,
             LIGHT=0xfff1f0e3,GOLD=0xffe4b95a,GREEN=0xff00f414,INK=0xff1a1c2a;
-    private static final int[] SIGNAL={0,7,9,10,Telemetry.BOOST,Telemetry.POWER,Telemetry.TORQUE,Telemetry.OIL_ECU,2,Telemetry.INTAKE};
+    /** 모습 (owner 12-23): 0 this face, 1-5 AmpFaces'; film: the picture each of those shows. Kept as one number, namp_look:
+     *  the look, then 4 bits a look for how far its picture is from the first one (so 0 is all as delivered). */
+    static int style;static final int LOOKS=AmpFaces.NAMES.length;
+    static final int[] film=AmpFaces.FIRST.clone();
+    static int look(){int v=style;for(int i=1;i<LOOKS;i++)v|=stepped(film[i],-AmpFaces.FIRST[i],AmpFaces.FILMS)<<(4*i-1);return v;}
+    static void look(int v){
+        if(v<0||(v&7)>=LOOKS)v=0;
+        style=v&7;for(int i=1;i<LOOKS;i++){int k=v>>(4*i-1)&15;film[i]=(AmpFaces.FIRST[i]+(k<AmpFaces.FILMS?k:0))%AmpFaces.FILMS;}
+    }
+    final AmpFaces faces=new AmpFaces(this);
+    private int listStyle;private long lookUntil,filmUntil;
+    static final int[] SIGNAL={0,7,9,10,Telemetry.BOOST,Telemetry.POWER,Telemetry.TORQUE,Telemetry.OIL_ECU,2,Telemetry.INTAKE};
     private static final String[] LABEL={"RPM","km/h","GAS","BRK","BST","PS","N·m","OIL","ECT","IAT"};
     private final float[] maxima=new float[SIGNAL.length];
     private int gauge;
@@ -21,7 +32,7 @@ final class NAmpCluster extends ClusterKit {
     private void resetPeaks(){java.util.Arrays.fill(maxima,Float.NaN);}
     private static final int[] PALETTE={0xff15e738,0xff43f038,0xff71fd24,0xffa2fe14,0xffcdf714,0xfff3ee09,
             0xffffcd08,0xffff9b10,0xffff7213,0xffff5016,0xffff3314,0xffff1514};
-    private final float[] levels=new float[32],caps=new float[32],wave=new float[76];
+    final float[] levels=new float[32],caps=new float[32],wave=new float[AmpSpectrum.SAMPLES];
     private final String[] history=new String[12],times=new String[12];
     int rate;
     private int count,pressed=-1;
@@ -29,9 +40,9 @@ final class NAmpCluster extends ClusterKit {
     /** A transport key: -1 previous, 0 play / pause, 1 next (VehicleDash.requestMedia after clusterTap), NONE. */
     private static int cmd=NONE;
     private long lift,movingUntil;
-    private String source="",last="",lastArtist="",titleLine="",time="",duration="";
+    private String source="",titleLine="";String last="",lastArtist="",time="",duration="";
     private long second=Long.MIN_VALUE,total=Long.MIN_VALUE,position=-1;
-    private boolean playing,eq=true,playlist=true,remaining,scope=true;
+    private boolean remaining,scope=true;boolean playing,eq=true,playlist=true;
     private float fall=1;
     private float sensitivity;
     AmpSpectrum spectrum;
@@ -40,7 +51,7 @@ final class NAmpCluster extends ClusterKit {
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
         // out of sight: the picture and the readers' data go; the peaks, the tracks played and what is picked stay (from upstream 4b9485ce)
-        super.trim();face=recycle(face);spectrum=null;queue=null;playing=false;movingUntil=0;position=-1;rate=rowCount=0;cmd=NONE;resetList();
+        super.trim();faces.trim();face=recycle(face);spectrum=null;queue=null;playing=false;movingUntil=0;position=-1;rate=rowCount=0;cmd=NONE;resetList();
     }
     static int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
@@ -136,7 +147,7 @@ final class NAmpCluster extends ClusterKit {
     }
     private void printFace(Canvas c){
         fill(c,0,52,800,480,EDGE);
-        window(c,2,54,486,265,"NAMP (beta)",true);
+        window(c,2,54,486,265,"‹  NAMP (beta)  ›",true);   // ‹ ›: its halves step the look
         window(c,2,266,486,478,"NAMP  EQUALIZER",false);
         window(c,487,54,798,478,"NAMP  PLAYLIST",false);
         well(c,18,93,183,169);
@@ -152,7 +163,7 @@ final class NAmpCluster extends ClusterKit {
         well(c,194,160,311,168);well(c,323,160,373,168);
         button(c,385,155,43,19,"EQ",true);button(c,430,155,40,19,"PL",true);
         well(c,29,183,465,200);fill(c,31,185,463,198,0xff202033);
-        for(int i=0;i<6;i++)transport(c,i,false);
+        for(int i=phone?5:0;i<6;i++)transport(c,i,false);
         button(c,292,217,76,22,"SHUFFLE",true);
         button(c,371,217,44,22,"",true);
         rim(c,387,223,408,234,INK,INK);
@@ -204,6 +215,12 @@ final class NAmpCluster extends ClusterKit {
     }
     @Override protected void draw(Canvas c){
         update();
+        if(listStyle!=style){listStyle=style;resetList();}
+        if(style>0){
+            faces.frame(c,s,model,st,prof,now,music);
+            if(now<filmUntil)banner(c,t(AmpFaces.FILM[film[style]]));else lookBanner(c,AmpFaces.NAMES[style],style,LOOKS,lookUntil);
+            return;
+        }
         if(face==null){
             // The dashboard draws its own 52 px header. Store only the area we blit.
             face=opaqueBitmap(800,428);
@@ -216,6 +233,24 @@ final class NAmpCluster extends ClusterKit {
         if(eq)equalizer(c);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
         if(playlist)list(c);else analyzer(c,508,105,262,status<0?296:268);
         statusKeys(c);
+        lookBanner(c,AmpFaces.NAMES[0],0,LOOKS,lookUntil);
+    }
+    @Override boolean lookStep(int dir){
+        if(lookArmed(this,now))style=stepped(style,dir,LOOKS);
+        filmUntil=0;lookUntil=now+1800;return true;
+    }
+    @Override boolean control(float x,float y){return true;}   // the phone hands every tap to tap(): it does the halves too
+    private boolean tapFace(float x,float y){
+        int k=faces.hit(x,y);
+        if(k==AmpFaces.PREV||k==AmpFaces.NEXT)return lookStep(k==AmpFaces.PREV?-1:1);
+        if(k==AmpFaces.PICTURE){film[style]=(film[style]+1)%AmpFaces.FILMS;filmUntil=now+1800;}
+        else if(k>=AmpFaces.BUTTON)switch(k-AmpFaces.BUTTON){case 0:film[1]=AmpFaces.WAVE;break;case 1:film[1]=AmpFaces.BARS;break;case 2:eq=!eq;break;default:playlist=!playlist;}
+        else{cmd=k;faces.press(k);}
+        return true;
+    }
+    @Override void taps(Taps t){
+        if(style>0){faces.taps(t);return;}
+        t.add("look.prev","previous look","",2,52,244,88,Taps.TAP);t.add("look.next","next look","",244,52,486,88,Taps.TAP);
     }
     private void player(Canvas c){
         if(playing)triangle(c,44,113,1,GREEN);
@@ -225,8 +260,8 @@ final class NAmpCluster extends ClusterKit {
         digits(c,time);
         if(rate==0)mono(c,scope?"WAVE":"FFT",107,158,12,0xff778886,Paint.Align.CENTER);
         else if(scope){
-            for(int j=1;j<wave.length;j++)
-                line(c,40+(j-1)*1.79f,153-wave[j-1]*13,40+j*1.79f,153-wave[j]*13,1.7f,WHITE);
+            for(int j=1;j<76;j++)
+                line(c,40+(j-1)*1.79f,153-wave[4*j-4]*13,40+j*1.79f,153-wave[4*j]*13,1.7f,WHITE);
         }else analyzer(c,40,140,136,26);
         String title=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
         marquee(c,title,197,113,267,17,GREEN,Typeface.DEFAULT_BOLD,36);
@@ -286,7 +321,7 @@ final class NAmpCluster extends ClusterKit {
             }
         }
     }
-    private static float fraction(int id,float value){
+    static float fraction(int id,float value){
         if(id==Telemetry.POWER)return value/350;
         if(id==Telemetry.TORQUE)return value/500;
         return Tiles.fraction(id,value);
@@ -321,22 +356,42 @@ final class NAmpCluster extends ClusterKit {
     }
 
     // The playlist (from upstream 4b9485ce): the whole iPod play order or the USB titles, else the tracks played here; a
-    // finger drags it, its bar too (scroll). VISIBLE_ROWS are drawn, however long it is.
+    // finger drags it, its bar too (scroll). VISIBLE_ROWS are drawn, however long it is. AmpFaces draws the same list its way.
     private static final int VISIBLE_ROWS=11,LIST_TOP=118,ROW_HEIGHT=22;
-    private int selected=-1,rowCount,nowRow,first=-1,rangeStart=-1,rangeTotal=-1;
+    private int selected=-1,rangeStart=-1,rangeTotal=-1;
+    int rowCount,nowRow,first=-1;
     private float top;
     private boolean showHistory;
     private String range="";
     private AmpQueue queue;
     private void resetList(){first=selected=rangeStart=-1;}
     void setQueue(AmpQueue q){if(q!=queue){queue=q;resetList();}}
-    private int maxFirst(){return Math.max(0,rowCount-VISIBLE_ROWS);}
-    private void list(Canvas c){
+    private int maxFirst(){return Math.max(0,rowCount-visible());}
+    private int visible(){float[] g=AmpFaces.LIST[style];return g==null?VISIBLE_ROWS:(int)g[4];}
+    /** The list's rows and the first one shown, for this frame; true when it is the tracks played here (최근 재생). */
+    boolean rows(){
         boolean historyOnly=showHistory||queue==null;
         rowCount=historyOnly?count+1:queue.titles.length;
         nowRow=historyOnly?count:queue.current;
         if(first<0)top=first=Math.max(0,nowRow-2);
         if(first>maxFirst())top=first=maxFirst();
+        return historyOnly;
+    }
+    private String placed="";private int placedRow=-2,placedOf=-1;
+    /** "3 / 11": the playing track's place, or the rows on show when it is not known. */
+    String range(int end){
+        int k=nowRow<0?-1-end:nowRow;
+        if(placedRow!=k||placedOf!=rowCount){placedRow=k;placedOf=rowCount;placed=(nowRow<0?end:nowRow+1)+" / "+rowCount;}
+        return placed;
+    }
+    String rowName(int i){
+        if(i==nowRow)return titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
+        if(showHistory||queue==null)return history[count-1-i];
+        String s=queue.titles[i];return s==null?"—":s;
+    }
+    String rowLen(int i){return i==nowRow?duration:showHistory||queue==null?times[count-1-i]:"";}
+    private void list(Canvas c){
+        boolean historyOnly=rows();
         int end=Math.min(rowCount,first+VISIBLE_ROWS);
         if(rangeStart!=first||rangeTotal!=rowCount){rangeStart=first;rangeTotal=rowCount;range=(first+1)+"–"+end+" / "+rowCount;}
         String label=historyOnly?t("최근 재생"):queue.ids==null?t("USB · 제목순"):nowRow<0?t("iPod · 위치 미확인"):t("iPod · 재생 목록");
@@ -371,15 +426,17 @@ final class NAmpCluster extends ClusterKit {
     }
     /** A finger down at (downX, downY) moved to y, dy since its last move: the list follows it, or its bar goes there. */
     boolean scroll(float downX,float downY,float y,float dy){
-        if(!playlist||maxFirst()==0||downX<500||downY<92||downY>(status>=0?381:411))return false;
-        top=clamp(downX>=768?maxFirst()*(y-110)/280:top-dy/ROW_HEIGHT,0,maxFirst());
+        float[] g=AmpFaces.LIST[style];
+        if(g==null||!playlist&&style<2||maxFirst()==0)return false;
+        if(style>0?downX<g[0]||downX>g[2]||downY<g[1]||downY>g[1]+g[3]*g[4]:downX<500||downY<92||downY>(status>=0?381:411))return false;
+        top=clamp(style==0&&downX>=768?maxFirst()*(y-110)/280:top-dy/g[3],0,maxFirst());
         first=Math.round(top);selected=-1;return true;
     }
 
     // The PD sends the TCS / ESC OFF lamps and the ABS warning (Telemetry 22-24), not control activity: lit = that lamp.
     private static final String[] WHEEL={"FL","FR","RL","RR"};
     private static final String[] KEYS={"ESC","TCS","ABS","BRK","TPMS"};
-    private static final int[] CHANNELS={Telemetry.ESC,Telemetry.TCS,Telemetry.ABS,10};
+    static final int[] CHANNELS={Telemetry.ESC,Telemetry.TCS,Telemetry.ABS,10};
     private int status=-1;
     private boolean temperatures;
     private void statusKeys(Canvas c){
@@ -427,6 +484,8 @@ final class NAmpCluster extends ClusterKit {
         return false;
     }
     @Override boolean tap(float x,float y){
+        if(style>0)return tapFace(x,y);
+        if(x<487&&y<88)return lookStep(x<244?-1:1);   // the player's title bar
         if(x>=487){
             if(y>=417){
                 int key=(int)clamp((x-499)/58,0,4);
@@ -449,7 +508,7 @@ final class NAmpCluster extends ClusterKit {
             if(x<429)eq=!eq;else playlist=!playlist;
             return true;
         }
-        if(y>=205&&y<253&&x>=22&&x<=283){
+        if(y>=205&&y<253&&x>=22&&x<=283&&(!phone||x>=235)){
             int k=x>=235?5:Math.min(4,(int)((x-29)/40));
             pressed=k;lift=now+180;
             if(k==5)playlist=!playlist;

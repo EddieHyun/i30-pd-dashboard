@@ -2,6 +2,10 @@ package com.veloster.vehicle;
 
 /** Presentation only. Media timestamps and telemetry readings always come from their sources. */
 final class DeckMotion {
+    /** How far out the tape still is (1 out, 0 seated) so long after it starts down: a quadratic ease-out (from upstream 5c06d2ac). */
+    static final long DOWN_MS=560;
+    static float insertionLift(float elapsedMs){float left=1-Math.max(0,Math.min(1,elapsedMs/DOWN_MS));return left*left;}
+
     /** Damped spring with a faster attack and slower release. Integrate the exact response
      * for this elapsed time, so dropped frames do not amplify the bounce. */
     static final class Needle {
@@ -34,36 +38,42 @@ final class DeckMotion {
     }
 
     final Needle throttle=new Needle(),boost=new Needle();
+    /** The music needles: RMS and peak on a -36 to 0 dB scale, at rest with no signal or no playback (from upstream 5c06d2ac). */
+    final Needle rms=new Needle(),peak=new Needle();
+    static float level(float db){return Float.isNaN(db)?0:Math.max(0,Math.min(1,1+db/36));}
+    void levels(float rmsDb,float peakDb){rms.follow(playing?level(rmsDb):0,dt);peak.follow(playing?level(peakDb):0,dt);}
     static final float RED_FRACTION=.8f;
-    private float boostRange=1;
+    private float boostRange=1.5f;
     float boostRange(){return boostRange;}
 
-    // Keep the scale steady after a pull. The stock face ends at 1.0 bar, with
+    // Keep the scale steady after a pull. The face ends at 1.5 bar, with
     // half-bar extensions for cars that actually report higher pressure.
     void includePeak(float bar){
         if(bar>boostRange&&!Float.isInfinite(bar))boostRange=(float)Math.ceil(bar*2)/2;
     }
     private long last=-1,movingUntil;
+    private float dt=-1;
     private MediaState.Snapshot previous;
     float wound=.5f,leftAngle,rightAngle;
     boolean playing;
 
     void reset(){
         previous=null;
-        boostRange=1;
+        boostRange=1.5f;
+        playing=false;
         last=-1;
         movingUntil=0;
     }
 
     // Each turn stores a different length. Cross-sectional area tracks the amount of tape.
-    private static float radius(float fraction){
+    static float radius(float fraction){
         return (float)Math.sqrt(36*36+(104*104-36*36)*fraction);
     }
     float leftRadius(){return radius(1-wound);}
     float rightRadius(){return radius(wound);}
 
     void update(long now,MediaState.Snapshot track,float pedal,float pressureBar,boolean seated){
-        float dt=last<0?-1:(now-last)/1000f;
+        dt=last<0?-1:(now-last)/1000f;
         last=now;
         throttle.follow(pedal,dt);
         includePeak(pressureBar);

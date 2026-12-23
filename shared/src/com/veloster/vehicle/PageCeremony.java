@@ -177,6 +177,7 @@ final class PageCeremony {
                 else{scan(c,8,60,BoostCluster.SPLIT-4,472,t,accent);rail(c,BoostCluster.SPLIT+20,776,202,delay(t,.12f),accent);}
                 break;
             case ClusterPicker.NAMP:   // N앰프: the player window, the sliders, the playlist
+                if(NAmpCluster.style>0){int[] g=AmpFaces.STAGE[NAmpCluster.style];scan(c,g[0],g[1],g[0]+g[2],g[1]+g[3],t,accent);break;}
                 scan(c,18,93,469,200,t,accent);
                 rail(c,19,469,345,delay(t,.1f),accent);
                 scan(c,501,90,778,414,delay(t,.16f),accent);
@@ -195,10 +196,10 @@ final class PageCeremony {
                 rail(c,286,782,343,delay(t,.23f),accent);
                 break;
             case CASSETTE:
-                if(t>.49f)glint(c,38,70,509,344,delay(t,.49f));
-                rim(c,662,168,90,207,126,delay(t,.12f),GOLD);
-                rim(c,662,294,90,207,126,delay(t,.18f),GOLD);
-                rail(c,562,762,357,delay(t,.34f),MINT);
+                if(t>.49f)glint(c,31,81,390,293,delay(t,.49f));
+                rim(c,506,184,59,207,126,delay(t,.12f),GOLD);
+                rim(c,692,184,59,207,126,delay(t,.18f),GOLD);
+                rail(c,440,758,352,delay(t,.34f),MINT);
                 break;
             case RETRO:
                 RetroFascia.align(c,retro);

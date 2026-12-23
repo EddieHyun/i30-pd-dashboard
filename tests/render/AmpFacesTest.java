@@ -1,0 +1,170 @@
+package com.veloster.vehicle;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import java.awt.image.BufferedImage;
+
+/** N앰프's six looks and their pictures, 카세트's needles and tape change (owner 12-23): what a tap hits (the keys, the
+ *  picture, the list and the halves never overlap), what is kept, "—" and unlit bars without a signal, the picture and its
+ *  worker let go. -Damp.dump=DIR writes the pictures; it also prints each scene's time on this PC. No sound. */
+public final class AmpFacesTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    static final int A=ClusterPicker.NAMP,K=ClusterPicker.CASSETTE;
+    static final String[] SONGS={"빈 정류장","유리빛 도로","해안도로의 밤","새벽 두 시의 창문","Low Light","마지막 신호등","Gravel Choir","여름 테이프","먼 등대","Paper Moon Exit","오래된 지도"};
+    static final float[][] CAR={{0,3580},{7,86},{9,58},{10,0},{Telemetry.BOOST,.86f},{Telemetry.POWER,146},{Telemetry.TORQUE,286},{Telemetry.OIL_ECU,96},{2,89},{Telemetry.INTAKE,29},
+        {Telemetry.TPMS_FL,34},{Telemetry.TPMS_FR,34},{Telemetry.TPMS_RL,33},{Telemetry.TPMS_RR,33},{Telemetry.TCS,0},{Telemetry.ESC,0},{Telemetry.ABS,0}};
+    static String dump=System.getProperty("amp.dump");
+    public static void main(String[] args)throws Exception{
+        com.veloster.i18n.UiText.configure("ko","ko");
+        looks();taps();faces();film();cassette();
+        for(int i=0;i<2;i++)PitRenderer.look(i==0?A:K,0);
+        System.out.println("AmpFacesTest PASS");
+    }
+
+    static void looks(){
+        check("namp_look".equals(PitRenderer.lookKey(A))&&CarOutlet.synced("namp_look"),"N앰프's look and pictures kept, and on the phone");
+        check("cassette_needles".equals(PitRenderer.lookKey(K))&&!CarOutlet.synced("cassette_needles"),"카세트's needles kept, the car's own");
+        PitRenderer.look(A,0);check(NAmpCluster.style==0&&java.util.Arrays.equals(NAmpCluster.film,AmpFaces.FIRST),"at first: the face as before, each look's own picture");
+        NAmpCluster.style=5;NAmpCluster.film[5]=2;NAmpCluster.film[1]=0;int v=PitRenderer.look(A);
+        PitRenderer.look(A,0);PitRenderer.look(A,v);
+        check(NAmpCluster.style==5&&NAmpCluster.film[5]==2&&NAmpCluster.film[1]==0&&NAmpCluster.film[2]==AmpFaces.BARS,"look and pictures come back");
+        for(int bad:new int[]{-1,7,6})  {PitRenderer.look(A,bad);check(PitRenderer.look(A)==0,"a bad value: as delivered");}
+        PitRenderer.look(A,3|15<<11);check(NAmpCluster.style==3&&NAmpCluster.film[3]==1,"a bad picture: that look's first");PitRenderer.look(A,0);
+    }
+
+    static PitRenderer screen(int s){PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(s));return r;}
+    static Telemetry car(long t){Telemetry m=new Telemetry();for(float[] x:CAR)m.tm((int)x[0],x[1],true,t);return m;}
+    static MediaState.Snapshot song(String source,long t){
+        MediaState ms=new MediaState();boolean cp="CarPlay".equals(source);ms.mode(cp?0x73:0x36);int k=cp?3:1;
+        ms.update(k,true,"해안도로의 밤",true,"Moonbird",true,93000,true,228000,false,t-100);ms.album(k,"Night Coast");ms.playback(k,1);return ms.snapshot(t);}
+    static AmpSpectrum music(long t){
+        AmpSpectrum s=new AmpSpectrum(13);byte[] f=new byte[1024],w=new byte[1024];
+        for(int i=1;i<430;i++)f[2*i]=(byte)(1+(int)(Math.pow(.5+.5*Math.sin(Math.log(i)*3.65+.6),2)*45));
+        for(int k=0;k<1024;k++)w[k]=(byte)(128+32*Math.cos(k*.037)+17*Math.sin(k*.18));
+        s.accept(f,w,44100,t);return s;}
+
+    static void taps(){
+        long t=5000;Telemetry m=car(t);m.tm(7,0,true,t);PitRenderer r=screen(A);PitRenderer.look(A,0);MediaState.Snapshot song=song("Bluetooth",t);draw(r,m,t,song);
+        check(r.clusterTap(400,68)&&NAmpCluster.style==1&&r.clusterTap(700,440)&&NAmpCluster.style==2,"the title bar's right half, then a face's right half: the next look");
+        check(r.clusterTap(60,340)&&r.clusterTap(60,440)&&NAmpCluster.style==0&&r.clusterTap(100,68)&&NAmpCluster.style==5,"the left halves: back, round");
+        ClusterKit.driving=true;check(r.clusterTap(780,300)&&NAmpCluster.style==5&&r.clusterTap(780,300)&&NAmpCluster.style==0,"driving: the first tap names it, the second steps");ClusterKit.driving=false;
+        // every pixel pair of each face is one thing only, and that thing does just its own
+        for(int s=1;s<6;s++){
+            PitRenderer.look(A,s);draw(r,m,t,song);int[] n=new int[4];
+            for(int y=54;y<480;y+=6)for(int x=2;x<800;x+=6){
+                PitRenderer.look(A,s);int k=r.amp.faces.hit(x,y);boolean eq=r.amp.eq,pl=r.amp.playlist;NAmpCluster.consume();
+                check(r.clusterTap(x,y),"every place does something");
+                int cmd=NAmpCluster.consume();boolean step=NAmpCluster.style!=s,film=NAmpCluster.film[s]!=AmpFaces.FIRST[s],sw=r.amp.eq!=eq||r.amp.playlist!=pl;
+                if(k<=1){check(cmd==k&&!step&&!film&&!sw,"a key only sends its key "+s+" "+x+","+y);n[0]++;}
+                else if(k==AmpFaces.PICTURE){check(cmd==NAmpCluster.NONE&&!step&&film&&!sw,"the picture only changes the picture "+s+" "+x+","+y);n[1]++;}
+                else if(k>=AmpFaces.PREV){check(cmd==NAmpCluster.NONE&&step&&!film&&!sw&&(k==AmpFaces.PREV)==(x<400),"a half only steps the look "+s+" "+x+","+y);n[2]++;}
+                else{check(s==1&&cmd==NAmpCluster.NONE&&!step,"세 칸 앰프's buttons "+x+","+y);n[3]++;}
+                r.amp.eq=eq;r.amp.playlist=pl;
+            }
+            check(n[0]>40&&n[1]>200&&n[2]>200&&(n[3]>0)==(s==1),"look "+s+": keys, picture and halves all there "+java.util.Arrays.toString(n));
+            PitRenderer.look(A,s);NAmpCluster.consume();
+            Taps d=new Taps();r.taps(d);check(d.find("namp.film")!=null&&d.find("namp.play")!=null,"named for the test shortcuts");
+            for(Taps.El e:d.list){int k=r.amp.faces.hit(e.cx(),e.cy());
+                check(e.id.equals("namp.prev")?k==-1:e.id.equals("namp.play")?k==0:e.id.equals("namp.next")?k==1:e.id.equals("namp.film")?k==AmpFaces.PICTURE:e.id.equals("look.prev")?k==AmpFaces.PREV:e.id.equals("look.next")?k==AmpFaces.NEXT:k>=AmpFaces.BUTTON&&k<AmpFaces.PICTURE,"look "+s+" "+e.id+" is where it says");}
+        }
+        // the list: only a drag that starts on it moves it, and only where there is one
+        String[] q=new String[300];long[] ids=new long[300];for(int i=0;i<300;i++){ids[i]=i;q[i]=i==150?"해안도로의 밤":"곡 "+(i+1);}
+        r.amp.setQueue(new AmpQueue(ids,q,"해안도로의 밤"));
+        for(int s=1;s<6;s++){PitRenderer.look(A,s);draw(r,m,t,song);int at=r.amp.first;
+            check(r.amp.scroll(600,200,142,-58)==(s==1||s==3),"look "+s+": the list drags where there is one");
+            check(s==1||s==3?r.amp.first==at+2:r.amp.first==at,"two rows on");
+            check(!r.amp.scroll(100,120,60,-58)&&!r.amp.scroll(300,430,400,-58),"not from the picture or the keys");}
+        // a source that cannot pause has no middle key; the phone has none
+        MediaState.Snapshot cp=song("CarPlay",t);PitRenderer.look(A,4);draw(r,m,t,cp);
+        check(r.amp.faces.hit(400,432)>1&&r.amp.faces.hit(316,432)==-1&&r.amp.faces.hit(484,432)==1,"CarPlay: ◀◀ ▶▶ alone");
+        ClusterKit.phone=true;draw(r,m,t,song);check(r.amp.faces.hit(316,432)>1&&r.lookControl(316,432),"the phone: no keys, its taps go to the face");ClusterKit.phone=false;
+        r.trim();
+    }
+
+    static void faces()throws Exception{
+        long t=5000;Telemetry m=car(t);MediaState.Snapshot song=song("Bluetooth",t);
+        for(String th:new String[]{"n","amber"}){
+            Theme.select(th);PitRenderer r=screen(A);PitRenderer.look(A,0);draw(r,m,t-40,song);
+            r.amp.spectrum=music(t);long[] ids=new long[SONGS.length];for(int i=0;i<ids.length;i++)ids[i]=i;r.amp.setQueue(new AmpQueue(ids,SONGS,"해안도로의 밤"));
+            for(int s=0;s<6;s++){PitRenderer.look(A,s);r.amp.faces.film.release();run(r,m,t,song,s<4?1:28);write(draw(r,m,t,song),"face"+s+"_"+th);}
+            if(th.equals("n")){
+                PitRenderer.look(A,2);draw(r,m,t,song);r.amp.faces.film.release();
+                for(int f=0;f<AmpFaces.FILMS;f++){NAmpCluster.film[2]=f;run(r,m,t,song,f==7?30:f==2?60:28);write(draw(r,m,t,song),"film"+f);}
+            }
+        }
+        Theme.select("n");
+        // no car value, no track, no signal: "—", unlit bars, no wave
+        PitRenderer r=screen(A);Telemetry none=new Telemetry();
+        for(int s=1;s<6;s++){PitRenderer.look(A,s);NAmpCluster.film[s]=AmpFaces.BARS;BufferedImage a=draw(r,none,t,null);write(a,"none"+s);
+            check(!has(a,0xff9fd6ee)&&!has(a,0xffffba59)&&!has(a,0xffff5343),"look "+s+": no signal, no bar lit");}
+        // a signal that stopped 0.3 s ago is no signal
+        PitRenderer.look(A,5);NAmpCluster.film[5]=AmpFaces.BARS;draw(r,m,t,song);r.amp.spectrum=music(t);check(has(draw(r,m,t+40,song),0xff9fd6ee),"playing: bars");
+        check(!has(draw(r,m,t+400,song),0xff9fd6ee),"stopped: unlit, not the last bars");
+        PitRenderer.look(A,0);r.trim();
+    }
+    /** n frames 50 ms apart up to t, the worker's picture taken every time. */
+    static void run(PitRenderer r,Telemetry m,long t,MediaState.Snapshot song,int n)throws Exception{
+        for(int i=n;i>0;i--){draw(r,m,t-i*50,song);while(!r.amp.faces.film.settled())Thread.sleep(1);}}
+
+    static void film()throws Exception{
+        AmpFilm f=new AmpFilm();
+        for(int id=0;id<8;id++){double sum=0;float worst=0;int n=0;
+            for(int i=0;i<140;i++){f.next(id,1000+id*10000+i*50,90,3000,.5f,320,120);while(!f.settled())Thread.sleep(0,200000);if(i>=40){sum+=f.took;worst=Math.max(worst,f.took);n++;}}
+            System.out.printf("  scene %d %s: %.2f ms a frame on this PC, worst %.2f%n",id,AmpFaces.FILM[id],sum/n,worst);}
+        AmpScenes fine=new AmpScenes(),half=new AmpScenes();half.coarse=true;long d=0;
+        for(int i=0;i<200;i++){fine.render(0,1000+i*50,90,3000,0);half.render(0,1000+i*50,90,3000,0);
+            for(int k=0;k<fine.pixels.length;k+=7)d+=Math.abs((fine.pixels[k]>>8&255)-(half.pixels[k]>>8&255));}
+        check(d/200/(fine.pixels.length/7)<12&&half.pixels[0]==half.pixels[1]&&half.pixels[0]==half.pixels[AmpScenes.W],"the maze at half the resolution: the same picture");
+        Bitmap b=f.next(0,99000,Float.NaN,Float.NaN,Float.NaN,320,120);check(!b.isRecycled(),"no speed, rpm or music: still a picture");
+        f.release();check(b.isRecycled(),"off the screen: the bitmap goes");
+        for(int i=0;i<200&&!f.idle();i++)Thread.sleep(10);check(f.idle(),"and the worker");
+        f.next(3,100000,0,0,0,320,120);for(int i=0;i<300&&!f.idle();i++)Thread.sleep(10);check(f.idle(),"nobody draws it any more: the worker ends itself");f.release();
+        // a trim while a frame is being computed, then the screen again
+        for(int i=0;i<50;i++){f.next(i%8,200000+i*50,90,3000,0,360,120);if(i%3==0)f.release();}f.release();
+        PitRenderer r=screen(A);PitRenderer.look(A,5);draw(r,car(5000),5000,null);check(!r.amp.faces.film.idle(),"drawn: at work");r.trim();
+        for(int i=0;i<200&&!r.amp.faces.film.idle();i++)Thread.sleep(10);check(r.amp.faces.film.idle(),"trim lets the picture go");PitRenderer.look(A,0);
+    }
+
+    static void cassette()throws Exception{
+        ClusterKit.ASSETS=new android.content.res.AssetManager();
+        PitRenderer r=screen(K);long t=100000;MediaState ms=new MediaState();ms.mode(0x36);
+        String arts=System.getProperty("amp.art");Bitmap a1=art(arts,"art1.png",0xff3060a0),a2=art(arts,"art2.png",0xffc04020);
+        Telemetry m=car(t);BufferedImage music=null,car=null;
+        for(int i=0;i<30;i++){t+=50;m=car(t);play(ms,"해안도로의 밤","Night Coast","/x/a",84000+i*50,t);r.setArtwork(a1);
+            draw(r,m,t,ms.snapshot(t));r.deck().spectrum=music(t);music=draw(r,m,t,ms.snapshot(t));}
+        write(music,"cas_music_n");
+        check(r.clusterTap(500,140)&&PitRenderer.look(K)==1,"the needles: the car's");for(int i=0;i<20;i++){t+=50;m=car(t);r.deck().spectrum=music(t);car=draw(r,m,t,ms.snapshot(t));}
+        write(car,"cas_car_n");check(NAmpTest.differ(music,car)>800,"pedal and boost on the needles");
+        check(r.clusterTap(700,190)&&PitRenderer.look(K)==0,"again: the music");
+        check(!r.clusterTap(500,300)&&!r.clusterTap(200,200)&&PitRenderer.look(K)==0,"the spectrum and the tape: nothing");
+        check(r.clusterTap(60,400)&&CassetteCluster.consumeKeyCmd()==-1&&PitRenderer.look(K)==0,"◀◀ only sends its key");CassetteCluster.cue=0;
+        // no signal: the bars unlit, the needles at rest with "— dB"
+        r.deck().spectrum=null;BufferedImage off=null;for(int i=0;i<30;i++){t+=50;off=draw(r,m,t,ms.snapshot(t));}
+        write(off,"cas_nosignal");check(count(off,440,249,758,329,0xff5effc0)==0,"no signal: no bar lit");
+        Theme.select("amber");t+=50;r.deck().spectrum=music(t);write(draw(r,car(t),t,ms.snapshot(t)),"cas_music_amber");Theme.select("n");
+        // another song of the album stays in; another album lifts the tape out and drops the next in; the switch turns that off
+        check(!moves(r,ms,m,t+=100,"유리빛 도로","Night Coast",a1),"the same album: the tape stays");
+        check(moves(r,ms,m,t+=5000,"새벽 두 시의 창문","Quiet Exits",a2),"another album: a new tape");
+        CassetteCluster.tapeMotion=false;check(!moves(r,ms,m,t+=5000,"먼 등대","Paper Moon",a1),"끔: no movement");CassetteCluster.tapeMotion=true;
+        // the phone: no music signal there, so the car's needles, no keys, no switch
+        ClusterKit.phone=true;check(!r.clusterTap(500,140)&&!r.clusterTap(60,400),"the phone: neither the switch nor the keys");ClusterKit.phone=false;
+        r.trim();ClusterKit.ASSETS=null;draw(r,m,t+100,ms.snapshot(t));r.setArtwork(null);
+    }
+    static void play(MediaState ms,String title,String album,String uri,long pos,long t){
+        ms.update(1,true,title,true,"Moonbird",true,pos,true,228000,false,t);ms.album(1,album);ms.playback(1,1);ms.artwork(1,true,uri,null,false);}
+    static boolean moves(PitRenderer r,MediaState ms,Telemetry m,long t,String title,String album,Bitmap art)throws Exception{
+        boolean out=false;
+        for(int i=0;i<40;i++){play(ms,title,album,"/x/"+album,1000+i*50,t+i*50);r.setArtwork(i<4?null:art);BufferedImage b=draw(r,m,t+i*50,ms.snapshot(t+i*50));
+            java.lang.reflect.Field f=CassetteCluster.class.getDeclaredField("lift");f.setAccessible(true);float lift=f.getFloat(r.deck());out|=lift>.9f;
+            if("Quiet Exits".equals(album)&&(i==4||i==14||i==39))write(b,"cas_change_"+i);if(i==39)check(lift==0,"seated again");}
+        return out;
+    }
+    static Bitmap art(String dir,String name,int fill)throws Exception{
+        if(dir!=null){BufferedImage i=javax.imageio.ImageIO.read(new java.io.File(dir,name));Bitmap b=Bitmap.createBitmap(i.getWidth(),i.getHeight(),Bitmap.Config.ARGB_8888);
+            int[] px=i.getRGB(0,0,i.getWidth(),i.getHeight(),null,0,i.getWidth());for(int k=0;k<px.length;k++)px[k]|=0xff000000;b.setPixels(px,0,i.getWidth(),0,0,i.getWidth(),i.getHeight());return b;}
+        Bitmap b=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);b.eraseColor(fill);return b;}
+    static BufferedImage draw(PitRenderer r,Telemetry m,long now,MediaState.Snapshot s){return NAmpTest.draw(r,m,now,s);}
+    static boolean has(BufferedImage b,int c){return count(b,0,52,800,480,c)>0;}
+    static int count(BufferedImage b,int l,int t,int r,int bt,int c){int n=0;for(int y=t;y<bt;y++)for(int x=l;x<r;x++)if((b.getRGB(x,y)|0xff000000)==c)n++;return n;}
+    static void write(BufferedImage b,String name)throws Exception{if(dump!=null)NAmpTest.write(b,dump,name+".png");}
+}

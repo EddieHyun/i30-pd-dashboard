@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223c] 2026-12-23
+N앰프: 새 모양 5종, 좌우를 눌러 바꾸기 | N-Amp: 5 new looks, tap left or right to change
+N앰프: 움직이는 장면 8종, 그림을 눌러 바꾸기 (원작) | N-Amp: 8 moving scenes, tap to change (upstream)
+카세트: 새 배치 · 음악 바늘 · 스펙트럼 (원작) | Cassette: new layout, VU needles, spectrum (upstream)
+카세트: 바늘을 누르면 페달 · 부스트 | Cassette: tap the needles for pedal and boost
+화면 옵션: 테이프 교체 움직임 켬/끔 (원작) | Screen options: Tape change motion on/off (upstream)
+
 [car test-1223b] 2026-12-23
 내 차(3D): 첫 화면 멈춤 고침 (원작) | My car (3D): first screen no longer stuck (upstream)
 N 앰프: 블루투스 파형 빨리 되살아남 (원작) | N-Amp: Bluetooth waveform back sooner (upstream)

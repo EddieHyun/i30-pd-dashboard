@@ -69,7 +69,11 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 ## 카세트 덱
 
-카세트 몸체·VU 미터 배경·금속 키·재생 표시창(`apps/dashboard/assets/deck/`)은 원작에서 가져왔으며, 원작 NOTICE에 따라 OpenAI 이미지 생성 도구로 만든 그림입니다. 릴·테이프·눈금·바늘·버튼 기호·곡 정보는 앱이 그리고, 앨범 표지는 재생 소스가 주는 그림입니다.
+카세트 몸체·빈 데크 안쪽(`well.jpg`)·VU 미터 배경·금속 키·재생 표시창(`apps/dashboard/assets/deck/`)은 원작에서 가져왔으며, 원작 NOTICE에 따라 OpenAI 이미지 생성 도구로 만든 그림입니다. 릴·테이프·눈금·바늘·버튼 기호·곡 정보는 앱이 그리고, 앨범 표지는 재생 소스가 주는 그림입니다.
+
+## N앰프 장면
+
+N앰프의 움직이는 장면 8종(`AmpScenes`)은 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`c73e6d3b` `RetroScenes`, MIT)를 옮긴 것이며, 미로의 벽·빛줄기 회로·튕기는 테이프는 새로 그렸습니다. 영상이나 그림 파일 없이 코드로 계산합니다.
 
 ## 네온 드라이브 · 내 차
 

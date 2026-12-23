@@ -1,0 +1,235 @@
+package com.veloster.vehicle;
+
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+
+/** N앰프's five added looks (owner 12-23): 1 세 칸 앰프, 2 와이드 데크, 3 둥근 라디오, 4 영상 재생기, 5 시네마; 0 is the face
+ *  NAmpCluster draws itself. Each has a picture: AmpScenes' eight (AmpFilm), the waveform or the 32 bars. NAmpCluster keeps
+ *  the track, the spectrum and the list; this only draws them and says what a tap hit. No reading: "—"; no signal: the
+ *  waveform a flat line, the bars unlit. */
+final class AmpFaces extends ClusterKit {
+    static final int WAVE=AmpScenes.COUNT,BARS=WAVE+1,FILMS=BARS+1;
+    static final String[] NAMES={"기본","세 칸 앰프","와이드 데크","둥근 라디오","영상 재생기","시네마"};
+    static final String[] FILM={"네온 미로","플라스마","빛줄기 회로","네온 터널","밤 고속도로","노을 해안도로","산길 와인딩","튕기는 테이프","파형","막대"};
+    /** By look: the picture it starts with, the picture's box {l, t, w, h, corner}, the keys {cx, cy, size, gap} and the
+     *  playlist {l, t, r, row height, rows}. */
+    static final int[] FIRST={0,WAVE,BARS,1,4,5};
+    static final int[][] STAGE={null,{22,74,226,92,5},{14,64,772,206,8},{28,78,376,196,24},{0,52,800,328,0},{0,52,800,428,0}};
+    private static final float[][] KEY={null,{100,230,18,60},{470,312,24,72},{216,422,26,92},{400,432,26,84},{400,430,26,88}};
+    static final float[][] LIST={{500,118,776,22,11},{502,96,782,29,11},null,{446,104,774,31,8},null,null};
+    private static final int[] DIAL={0,4,7},FEW={1,0,4};
+    private static final String[] LABEL={"RPM","km/h","가속","브레이크","부스트","출력","토크","유온","수온","흡기"};
+    private static final String[] LAMP={"ESC","TCS","ABS","BRK","TPMS"},SWITCH={"파형","막대","차량","목록"};
+    private static final Paint.Align L=Paint.Align.LEFT,C=Paint.Align.CENTER,R=Paint.Align.RIGHT;
+    private static final int WARN=0xffff6331,GOLD=0xffffc01c;
+    private final NAmpCluster a;
+    final AmpFilm film=new AmpFilm();
+    private final Paint pic=new Paint(0);
+    private final android.graphics.Rect from=new android.graphics.Rect();
+    private final float[] lines=new float[4*(AmpSpectrum.SAMPLES-1)];
+    private final Shader dusk=new LinearGradient(0,52,0,150,0x96000000,0,Shader.TileMode.CLAMP),
+            floor=new LinearGradient(0,350,0,480,0,0xcd000000,Shader.TileMode.CLAMP);
+    private int style,acc,txt,mut,pan,lin,trk,dim,bg;
+    /** A key just pressed (-1, 0, 1), lit until then. */
+    private int down;private long downUntil;
+    AmpFaces(NAmpCluster amp){a=amp;}
+    @Override void trim(){super.trim();film.release();}
+
+    @Override protected void draw(Canvas c){
+        style=NAmpCluster.style;
+        themeLook();acc=thAcc;boolean n="n".equals(Theme.current().id);
+        txt=0xfff2f6f8;mut=0xff91a5ae;pan=n?0xff10161b:0xff101820;lin=n?0xff283238:0xff293943;trk=n?0xff1d262c:0xff1b2228;dim=n?0xff16262f:0xff12212a;bg=n?0xff07090b:0xff070a0c;
+        int f=NAmpCluster.film[style];
+        if(style!=5)still(c,key(key(key(2,style),style==1?f:0),(a.eq?1:0)|(a.playlist?2:0)|(phone?4:0)));
+        picture(c,f);
+        switch(style){case 1:amp(c);break;case 2:deck(c);break;case 3:radio(c);break;case 4:video(c);break;default:cinema(c);}
+        transport(c);
+    }
+
+    // ---- what stands still -------------------------------------------------------------------------------------------
+    @Override protected void stillPart(Canvas c){
+        fill(c,0,52,800,480,bg);
+        if(style==1){
+            round(c,10,62,486,262,8,pan);round(c,10,270,486,470,8,pan);round(c,494,62,790,470,8,pan);
+            round(c,24,186,472,192,3,trk);
+            for(int i=0;i<4;i++){float x=208+i*66;boolean on=switched(i);round(c,x,214,x+60,246,6,on?dim:trk);fitText(c,t(SWITCH[i]),x+30,236,15,54,on?acc:mut,C,Typeface.DEFAULT_BOLD);}
+            if(a.eq)for(int i=0;i<10;i++){float x=40+i*46.4f;round(c,x-4,306,x+4,440,4,trk);fitText(c,t(LABEL[i]),x,460,LABEL[i].length()>3?11:13,44,mut,C,Typeface.DEFAULT);}
+            for(int i=0;i<5;i++){float x=504+i*56.5f;round(c,x,430,x+52,458,5,pan);outline(c,x,430,x+52,458,5,1,lin);}
+        }else if(style==2){
+            round(c,16,350,784,356,3,trk);
+            for(int i=0;i<10;i++){float x=14+i*77.4f;round(c,x,374,x+73,468,7,pan);fitText(c,t(LABEL[i]),x+36.5f,396,14,68,mut,C,Typeface.DEFAULT);
+                if(i>1)text(c,Tiles.unit(NAmpCluster.SIGNAL[i]),x+36.5f,446,12,mut,C,Typeface.DEFAULT);round(c,x+8,455,x+65,459,2,trk);}
+        }else if(style==3){
+            round(c,12,62,420,470,34,pan);round(c,432,62,788,362,34,pan);round(c,48,356,384,363,3.5f,trk);
+            for(int i=0;i<3;i++){ring3(c,491+i*119,270,trk);fitText(c,t(LABEL[DIAL[i]]),491+i*119,442,12,60,mut,C,Typeface.DEFAULT);}
+        }else if(style==4){
+            fill(c,0,380,800,385,trk);
+            for(int i=0;i<3;i++)text(c,t(LABEL[FEW[i]]),782-(2-i)*92,456,14,mut,R,Typeface.DEFAULT);
+        }
+    }
+    private boolean switched(int i){int f=NAmpCluster.film[1];return i==0?f==WAVE:i==1?f==BARS:i==2?a.eq:a.playlist;}
+    private void ring3(Canvas c,float x,float sweep,int color){
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(7);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(col(color));
+        r.set(x-44,374,x+44,462);c.drawArc(r,135,sweep,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
+    }
+
+    // ---- the picture ---------------------------------------------------------------------------------------------------
+    private void picture(Canvas c,int f){
+        int[] s=STAGE[style];int l=s[0],top=s[1],w=s[2],h=s[3];
+        if(f<WAVE){
+            int vw=Math.min(AmpScenes.W,Math.round(AmpScenes.H*w/(float)h)),vh=Math.min(AmpScenes.H,Math.round(AmpScenes.W*h/(float)w));   // the picture covers its box: the middle of it
+            float low=0;if(a.rate!=0)for(int i=0;i<5;i++)low+=a.levels[i]/5;
+            android.graphics.Bitmap b=film.next(f,now,v(7),v(0),low,vw,vh);
+            int x=(AmpScenes.W-vw)/2,y=(AmpScenes.H-vh)/2;from.set(x,y,x+vw,y+vh);r.set(l,top,l+w,top+h);c.drawBitmap(b,from,r,pic);
+        }else{
+            fill(c,l,top,l+w,top+h,0xff05080a);
+            if(f==WAVE)wave(c,l,top,w,h);else bars(c,l,top,w,h);
+        }
+        if(s[4]>0){int ink=style==2?bg:pan;corner(c,l,top,0,s[4],ink);corner(c,l+w,top,90,s[4],ink);corner(c,l+w,top+h,180,s[4],ink);corner(c,l,top+h,270,s[4],ink);}
+    }
+    /** 4.2 cannot clip to a round shape: the box's corner, painted over the picture. */
+    private void corner(Canvas c,float x,float y,float turn,float rad,int ink){
+        path.reset();path.moveTo(0,0);path.lineTo(rad,0);r.set(0,0,2*rad,2*rad);path.arcTo(r,270,-90);path.close();
+        c.save();c.translate(x,y);c.rotate(turn);poly(c,ink);c.restore();
+    }
+    private void wave(Canvas c,float l,float top,float w,float h){
+        float mid=top+h/2;
+        if(a.rate==0){line(c,l,mid,l+w,mid,1.5f,trk);return;}
+        float dx=w/(AmpSpectrum.SAMPLES-1),k=h*.45f;
+        for(int i=0,j=0;i<AmpSpectrum.SAMPLES-1;i++){lines[j++]=l+i*dx;lines[j++]=mid-a.wave[i]*k;lines[j++]=l+(i+1)*dx;lines[j++]=mid-a.wave[i+1]*k;}
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(h>150?2.5f:1.7f);p.setColor(0xffe5ecf5);c.drawLines(lines,0,lines.length,p);p.setStyle(Paint.Style.FILL);
+    }
+    /** 32 bands of 16 blocks: unlit columns, the lit part in three colours, then the gaps between the blocks over them. */
+    private void bars(Canvas c,float l,float top,float w,float h){
+        float m=w/72,step=(w-2*m)/32,y1=top+h-h/16,dy=(h-h/8)/16,bw=step*.86f;
+        for(int i=0;i<32;i++){
+            float x=l+m+i*step;fill(c,x,y1-16*dy,x+bw,y1,0xff101a20);
+            int lit=a.rate==0?0:Math.min(16,Math.round(a.levels[i]*16)),cap=a.rate==0?0:Math.min(16,Math.round(a.caps[i]*16));
+            if(lit>0)fill(c,x,y1-Math.min(11,lit)*dy,x+bw,y1,0xff9fd6ee);
+            if(lit>11)fill(c,x,y1-Math.min(14,lit)*dy,x+bw,y1-11*dy,0xffffba59);
+            if(lit>14)fill(c,x,y1-lit*dy,x+bw,y1-14*dy,0xffff5343);
+            if(cap>lit)fill(c,x,y1-cap*dy,x+bw,y1-(cap-1)*dy,cap>14?0xffff5343:cap>11?0xffffba59:0xff5d8294);
+        }
+        float gap=Math.max(1,dy*.22f);
+        for(int i=1;i<=16;i++)fill(c,l+m,y1-i*dy,l+w-m,y1-i*dy+gap,0xff05080a);
+    }
+
+    // ---- what moves ------------------------------------------------------------------------------------------------------
+    private String title(){return a.last.isEmpty()?t("재생 중인 곡 없음"):a.last;}
+    private String timeAt,durAt,pair="",slash="";
+    private String pair(){if(timeAt!=a.time||durAt!=a.duration){timeAt=a.time;durAt=a.duration;pair=timeAt+" / "+durAt;slash="/ "+durAt;}return pair;}
+    private float value(int i){float x=v(NAmpCluster.SIGNAL[i]);return i==0?RpmText.step(x):x;}
+    private String number(int i){return fmt(NAmpCluster.SIGNAL[i]==Telemetry.BOOST?"%.2f":"%.0f",value(i));}
+    private float frac(int i){int id=NAmpCluster.SIGNAL[i];float x=NAmpCluster.fraction(id,Glide.bar(id,v(id)));return Float.isNaN(x)?0:clamp(x,0,1);}
+    private int ink(int i,int own){int k=Tiles.level(NAmpCluster.SIGNAL[i],v(NAmpCluster.SIGNAL[i]));return k==2?danger():k==1?GOLD:own;}
+    /** One line, centred at x or from it; too long for w it flows. */
+    private void line1(Canvas c,String s,float x,float y,float w,float size,int color,boolean mid,Typeface face){
+        float tw=width(s,size,face);if(tw<=w)text(c,s,x,y,size,color,mid?C:L,face);else marquee(c,s,mid?x-w/2:x,y,w,size,color,face,30);}
+    private void bar(Canvas c,float l,float y,float rr,float h,boolean knob){
+        if(music==null||!music.hasProgress())return;
+        float x=l+(rr-l)*music.progress();if(l>0)dot(c,l+h/2,y+h/2,h/2,acc);fill(c,l>0?l+h/2:l,y,Math.max(x,l+h/2),y+h,acc);if(knob)dot(c,x,y+h/2,h*1.3f,txt);
+    }
+    private int keyN(){return phone?0:MediaState.keys(music);}   // the phone cannot press the car's player here: no keys
+    private void transport(Canvas c){
+        int n=keyN();float[] k=KEY[style];float s=k[2],cy=k[1];boolean white=style==5;
+        for(int i=-1;i<=1;i++){
+            if(n==0||n==2&&i==0)continue;
+            float x=k[0]+i*k[3];boolean lit=i==down&&now<downUntil;
+            if(i==0&&!white)dot(c,x,cy,s*1.55f,acc);
+            if(lit)dot(c,x,cy,s*1.55f,0x40ffffff);
+            int ink=i==0&&!white?(Theme.modeAccent()==0?Theme.current().onAccent|0xff000000:lum(acc)>120?0xff06090c:0xffffffff):white?0xffffffff:txt;
+            if(i==0&&a.playing){fill(c,x-s*.5f,cy-s*.62f,x-s*.12f,cy+s*.62f,ink);fill(c,x+s*.12f,cy-s*.62f,x+s*.5f,cy+s*.62f,ink);continue;}
+            int d=i==0?1:i;float o=i==0?s*.12f:0;
+            path.reset();path.moveTo(x+o-d*s*.5f,cy-s*.6f);path.lineTo(x+o+d*s*.35f,cy);path.lineTo(x+o-d*s*.5f,cy+s*.6f);path.close();poly(c,ink);
+            if(i!=0)fill(c,Math.min(x+i*s*.42f,x+i*s*.62f),cy-s*.6f,Math.max(x+i*s*.42f,x+i*s*.62f),cy+s*.6f,ink);
+        }
+    }
+    private void amp(Canvas c){
+        pair();
+        seg7(c,a.time,262,76,40,acc,trk,true);text(c,slash,474,114,17,mut,R,Typeface.DEFAULT);
+        line1(c,title(),262,144,212,20,txt,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,262,164,212,15,mut,false,Typeface.DEFAULT);
+        bar(c,24,186,472,6,true);
+        if(a.eq)for(int i=0;i<10;i++){float x=40+i*46.4f;fitText(c,number(i),x,296,15,45,ink(i,txt),C,Typeface.DEFAULT_BOLD);
+            if(Float.isNaN(v(NAmpCluster.SIGNAL[i])))continue;
+            float y=440-134*frac(i);if(y<436){dot(c,x,436,4,acc);fill(c,x-4,y,x+4,436,acc);}round(c,x-13,y-4,x+13,y+4,3,txt);}
+        else{fill(c,20,280,476,460,0xff05080a);bars(c,20,280,456,180);}
+        if(a.playlist)list(c,502);else{fill(c,502,70,782,418,0xff05080a);bars(c,502,70,280,348);}
+        for(int i=0;i<5;i++)lamp(c,i,530+i*56.5f);
+    }
+    /** ESC / TCS / ABS: the PD's OFF and warning lamps; BRK: braking; TPMS: a low tyre. Dim while the signal is missing. */
+    private void lamp(Canvas c,int i,float x){
+        boolean known=false,warn=false,on=false;
+        if(i==4)for(int j=0;j<4;j++){float psi=v(Telemetry.TPMS_FL+j);known|=!Float.isNaN(psi);warn|=Tiles.level(Telemetry.TPMS_FL+j,psi)>0;}
+        else{float k=v(NAmpCluster.CHANNELS[i]);known=!Float.isNaN(k);on=i==3&&k>Telemetry.BRAKING_BAR;warn=i<3&&k>0;}
+        if(warn||on)outline(c,x-26,430,x+26,458,5,1.5f,warn?WARN:GOLD);
+        bold(c,LAMP[i],x,449,13,warn?WARN:on?GOLD:known?mut:lin,C);
+    }
+    private void deck(Canvas c){
+        line1(c,title(),16,306,340,26,txt,false,Typeface.DEFAULT_BOLD);
+        line1(c,byline(),16,330,340,16,mut,false,Typeface.DEFAULT);
+        seg7(c,a.time,626,290,34,acc,trk,true);text(c,a.duration,784,322,17,mut,R,Typeface.DEFAULT);
+        bar(c,16,350,784,6,true);
+        for(int i=0;i<10;i++){float x=14+i*77.4f,f=frac(i);fitText(c,number(i),x+36.5f,428,24,69,ink(i,txt),C,Typeface.DEFAULT_BOLD);if(f>0)fill(c,x+8,455,x+8+57*f,459,acc);}
+    }
+    private String artistAt,albumAt,by="";
+    private String byline(){String al=music==null?"":music.album;if(artistAt!=a.lastArtist||!al.equals(albumAt)){artistAt=a.lastArtist;albumAt=al;by=al.isEmpty()||artistAt.isEmpty()?artistAt+al:artistAt+" · "+al;}return by;}
+    private void radio(Canvas c){
+        line1(c,title(),216,312,368,25,txt,true,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,216,335,368,16,mut,true,Typeface.DEFAULT);
+        bar(c,48,356,384,7,true);text(c,a.time,48,384,15,acc,L,Typeface.DEFAULT_BOLD);text(c,a.duration,384,384,15,mut,R,Typeface.DEFAULT);
+        list(c,456);
+        for(int i=0;i<3;i++){int k=DIAL[i];float x=491+i*119,f=KeyPath.arc(270*frac(k));if(f>0)ring3(c,x,f,acc);bold(c,number(k),x,424,22,ink(k,txt),C);}
+    }
+    private void video(Canvas c){
+        bar(c,0,380,800,5,true);
+        line1(c,title(),18,418,250,22,txt,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,18,442,250,15,mut,false,Typeface.DEFAULT);
+        text(c,pair(),18,466,15,acc,L,Typeface.DEFAULT_BOLD);
+        for(int i=0;i<3;i++)bold(c,number(FEW[i]),782-(2-i)*92,432,26,ink(FEW[i],txt),R);
+    }
+    private void cinema(Canvas c){
+        p.setShader(dusk);fill(c,0,52,800,150,0xffffffff);p.setShader(floor);fill(c,0,350,800,480,0xffffffff);p.setShader(null);
+        line1(c,title(),24,96,752,30,0xffffffff,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,24,122,752,18,0xffd0d6da,false,Typeface.DEFAULT);
+        String s=number(1);bold(c,s,24,452,58,0xffffffff,L);text(c,"km/h",24+width(s,58,Typeface.DEFAULT_BOLD)+7,452,18,0xffd0d6da,L,Typeface.DEFAULT);
+        bold(c,number(0),776,452,40,0xffffffff,R);text(c,"RPM",776,412,14,0xffd0d6da,R,Typeface.DEFAULT);
+        text(c,a.time,196,462,15,0xffffffff,L,Typeface.DEFAULT_BOLD);text(c,a.duration,604,462,15,0xffd0d6da,R,Typeface.DEFAULT);
+        fill(c,0,475,800,480,0x55ffffff);bar(c,0,475,800,5,false);
+    }
+    private void list(Canvas c,float head){
+        float[] g=LIST[style];boolean own=a.rows();int n=a.rowCount,end=Math.min(n,a.first+(int)g[4]);float l=g[0],rr=g[2],row=g[3];
+        float size=style==1?15:17,hy=style==1?86:92;
+        bold(c,t(own?"최근 재생":"재생 목록"),style==1?508:head,hy,style==1?15:16,acc,L);
+        text(c,a.range(end),style==1?776:764,hy,14,mut,R,Typeface.DEFAULT);
+        for(int i=a.first;i<end;i++){
+            float y=g[1]+(i-a.first)*row,base=y+row/2+size*.36f-1.5f;boolean on=i==a.nowRow;
+            if(on){round(c,l,y,rr,y+row-3,style==1?4:(row-3)/2,dim);round(c,l+8,y+row/2-8,l+11,y+row/2+5,1.5f,acc);}
+            String s=on&&!own?title():a.rowName(i),len=a.rowLen(i);float w=rr-(len.isEmpty()?12:62)-l-20;
+            if(on)line1(c,s,l+20,base,w,size,txt,false,Typeface.DEFAULT_BOLD);
+            else{c.save();c.clipRect(l+20,y,l+20+w,y+row);text(c,s,l+20,base,size,mut,L,Typeface.DEFAULT);c.restore();}
+            if(!len.isEmpty())text(c,len,rr-12,base,size-2,on?acc:mut,R,Typeface.DEFAULT);
+        }
+        if(own&&end-a.first<g[4])text(c,t("다음 곡 정보 없음"),l+20,g[1]+(end-a.first)*row+row/2+size*.36f-1.5f,14,mut,L,Typeface.DEFAULT);
+    }
+
+    // ---- taps: the keys first, then 세 칸 앰프's four buttons, the picture, and what is left steps the look by its half ------
+    static final int KEYS=0,BUTTON=10,PICTURE=20,PREV=21,NEXT=22;
+    /** What is at x, y: KEYS + (-1, 0, 1), BUTTON + i, PICTURE, or a half (PREV, NEXT). On a wide picture only its middle is
+     *  the picture's, so the looks can be stepped at both sides of every face. */
+    int hit(float x,float y){
+        int s=NAmpCluster.style;float[] k=KEY[s];int n=keyN();
+        if(n>0&&Math.abs(y-k[1])<=30&&Math.abs(x-k[0])<1.5f*k[3]){int i=Math.round((x-k[0])/k[3]);if(n==3||i!=0)return KEYS+i;}
+        if(s==1&&y>=208&&y<=252&&x>=205&&x<=469)return BUTTON+(int)clamp((x-205)/66,0,3);
+        int[] g=STAGE[s];int side=g[2]>500?130:0;
+        if(x>=g[0]+side&&x<=g[0]+g[2]-side&&y>=g[1]&&y<=Math.min(g[1]+g[3],390))return PICTURE;
+        return x<400?PREV:NEXT;
+    }
+    void press(int k){down=k;downUntil=now+180;}
+    @Override void taps(Taps t){
+        int s=NAmpCluster.style;float[] k=KEY[s];int n=keyN();String[] id={"prev","play","next"};
+        for(int i=-1;i<=1;i++)if(n==3||n==2&&i!=0)t.add("namp."+id[i+1],id[i+1],"",k[0]+(i-.5f)*k[3],k[1]-30,k[0]+(i+.5f)*k[3],k[1]+30,Taps.TAP);
+        if(s==1)for(int i=0;i<4;i++)t.add("namp.switch"+i,SWITCH[i],switched(i)?"on":"off",205+i*66,208,271+i*66,252,Taps.TAP);
+        int[] g=STAGE[s];int side=g[2]>500?130:0;t.add("namp.film",FILM[NAmpCluster.film[s]],"",g[0]+side,g[1],g[0]+g[2]-side,Math.min(g[1]+g[3],390),Taps.TAP);
+        t.add("look.prev","previous look","",0,440,14,478,Taps.TAP);t.add("look.next","next look","",786,440,800,478,Taps.TAP);
+    }
+}

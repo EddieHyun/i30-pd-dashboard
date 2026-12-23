@@ -783,6 +783,8 @@ public final class UiText {
         EN.put("넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105","Rings while over it · tap the name for off / 105");
         EN.put("네온","Neon");
         EN.put("네온 드라이브","Neon Drive");
+        EN.put("네온 미로","Neon maze");
+        EN.put("네온 터널","Neon tunnel");
         EN.put("네이비","Navy");
         EN.put("네트워크 통신","Network communication");
         EN.put("년","y");
@@ -790,6 +792,7 @@ public final class UiText {
         EN.put("노면 결빙 위험","Black ice risk");
         EN.put("노면 결빙 위험 띠","Black ice band");
         EN.put("노을","Sunset");
+        EN.put("노을 해안도로","Sunset coast road");
         EN.put("노크 센서 간헐 불량","Knock sensor intermittent");
         EN.put("노크 센서 감지 시스템(KSDS) 경고 — 엔진 베어링 손상 의심, 즉시 점검 권장","Knock sensor detection system (KSDS) warning — engine bearing damage suspected, immediate inspection recommended");
         EN.put("노크 센서 범위·성능 이상","Knock sensor range/performance");
@@ -986,6 +989,7 @@ public final class UiText {
         EN.put("되돌림","Restored");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
+        EN.put("둥근 라디오","Round radio");
         EN.put("둥글게","Round");
         EN.put("뒤","Rear");
         EN.put("뒤 오른쪽 공기압","Rear-right pressure");
@@ -1113,6 +1117,7 @@ public final class UiText {
         EN.put("모서리","Corners");
         EN.put("모양","Shape");
         EN.put("모양 고르기","Choose a layout");
+        EN.put("목록","List");
         EN.put("목록 편집","Edit list");
         EN.put("목적 · 순정 내비 알림(OSD)을 계기판에 표시\n되는 것 · 단속 카메라·안내·경고를 계기판 모양으로\n· 투명도 조절 · 끄면 순정 알림 그대로\n· 회전(HUD)은 패치 없이 동작","Why · Show the stock navi alerts (OSD) on the dashboard\nWhat you get · Speed camera, guidance and warning alerts in dashboard style\n· Adjustable opacity · off = stock alerts as before\n· Turns (HUD) work without the patch");
         EN.put("목적지","Destination");
@@ -1194,6 +1199,7 @@ public final class UiText {
         EN.put("발전기 필드 회로 높음","Alternator field circuit high");
         EN.put("밟음","In");
         EN.put("밤","Night");
+        EN.put("밤 고속도로","Night motorway");
         EN.put("밤 밝기","Night brightness");
         EN.put("밤 색","Night look");
         EN.put("밤 색감","Night look");
@@ -1409,6 +1415,7 @@ public final class UiText {
         EN.put("빈 칸 배치","Blank tile layout");
         EN.put("빈 페이지","Blank page");
         EN.put("빈차","Vacant");
+        EN.put("빛줄기 회로","Light circuit");
         EN.put("빠르게","Earlier");
         EN.put("빠른 반응","Fast response");
         EN.put("빠른 상승 4음","Quick rising 4 tones");
@@ -1443,6 +1450,7 @@ public final class UiText {
         EN.put("삭제 실패","Delete failed");
         EN.put("삭제됨","Deleted");
         EN.put("삭제하는 중","Removing");
+        EN.put("산길 와인딩","Mountain road");
         EN.put("산소센서 기준 전압 회로 이상 (촉매 앞)","O2 sensor reference voltage circuit (upstream)");
         EN.put("산소센서 범위·성능 이상 (촉매 앞)","O2 sensor range / performance (upstream)");
         EN.put("산소센서 신호 농후 쪽 고착 (촉매 뒤)","O2 sensor stuck rich (downstream)");
@@ -1568,6 +1576,7 @@ public final class UiText {
         EN.put("설치하는 중…","Installing…");
         EN.put("성능","Performance");
         EN.put("성능 저하·작동 이상","Reduced performance / incorrect operation");
+        EN.put("세 칸 앰프","Three-panel amp");
         EN.put("세로","Portrait");
         EN.put("세로 단수","Gear column");
         EN.put("세로 띠","Column");
@@ -1621,6 +1630,7 @@ public final class UiText {
         EN.put("수동(6MT) 전용 화면","For the 6-speed manual only");
         EN.put("수신 간격","Data gaps");
         EN.put("수신 전","not received yet");
+        EN.put("수온","Coolant");
         EN.put("순간 연료소모","Fuel rate");
         EN.put("순간 연비","Instant economy");
         EN.put("순서","Steps");
@@ -1704,6 +1714,7 @@ public final class UiText {
         EN.put("시계외","out of area");
         EN.put("시계외 %d%%","out of area %d%%");
         EN.put("시계외 없음","no out-of-area rate");
+        EN.put("시네마","Cinema");
         EN.put("시동 때 USB 디버깅 켜기","USB debugging at start-up");
         EN.put("시동 릴레이 회로 낮음","Starter relay circuit low");
         EN.put("시동 릴레이 회로 높음","Starter relay circuit high");
@@ -1999,6 +2010,7 @@ public final class UiText {
         EN.put("영 수 증","RECEIPT");
         EN.put("영구","Permanent");
         EN.put("영문·숫자·공백·- 만 · 도트 번호판 폭까지 (숫자 5개 정도)","Letters, digits, space and - only · as wide as the pixel plate (about 5 digits)");
+        EN.put("영상 재생기","Video player");
         EN.put("영점·바이어스 이상","Zero point / bias fault");
         EN.put("옆","Side");
         EN.put("옆 세로","Side column");
@@ -2056,6 +2068,7 @@ public final class UiText {
         EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");
         EN.put("올림 변속 크랙 · 0 %면 끔","Upshift crack · 0 % = off");
         EN.put("올림·내림","Up / down");
+        EN.put("와이드 데크","Wide deck");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("와인딩","Winding");
@@ -2326,6 +2339,7 @@ public final class UiText {
         EN.put("재생 1×","Replay 1×");
         EN.put("재생 2×","Replay 2×");
         EN.put("재생 4×","Replay 4×");
+        EN.put("재생 목록","Playlist");
         EN.put("재생 바 · 키 · 패널","Progress bar · keys · panels");
         EN.put("재생 바 · 키 · 패널 · 누르면 바뀜","Bar · keys · panel · tap to switch");
         EN.put("재생 속도","Replay speed");
@@ -2715,6 +2729,7 @@ public final class UiText {
         EN.put("차가 받음","Car received");
         EN.put("차고","Garage");
         EN.put("차대번호(VIN) 미기록·불일치","VIN not programmed / mismatch");
+        EN.put("차량","Car");
         EN.put("차량 계산값","From the car");
         EN.put("차량 무게","Vehicle weight");
         EN.put("차량 색","Car colour");
@@ -2864,6 +2879,7 @@ public final class UiText {
         EN.put("카드","Card");
         EN.put("카세트","Cassette");
         EN.put("카세트 VU","Cassette VU");
+        EN.put("카세트 · 앨범 바뀔 때","Cassette · when the album changes");
         EN.put("카세트 데크","Cassette deck");
         EN.put("카세트 찰칵 소리","Cassette click sound");
         EN.put("카세트 화면 건반","Cassette screen keys");
@@ -3036,6 +3052,7 @@ public final class UiText {
         EN.put("테마 · 색","Theme · colour");
         EN.put("테마 따라","Theme");
         EN.put("테스트","Test");
+        EN.put("테이프 교체 움직임","Tape change motion");
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
         EN.put("텔레메트리","Telemetry");
         EN.put("토크","Torque");
@@ -3046,6 +3063,7 @@ public final class UiText {
         EN.put("통신 버스 꺼짐 (버스 오프)","Communication bus off");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");
         EN.put("투명도","Opacity");
+        EN.put("튕기는 테이프","Bouncing tape");
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");
         EN.put("트렁크","Trunk");
         EN.put("트렁크 열림","Trunk open");
@@ -3071,6 +3089,7 @@ public final class UiText {
         EN.put("파일 · 서명 목록 없음","File · no signature list");
         EN.put("파일 선택 앱 없음","No file picker");
         EN.put("파일 확인 실패","File check failed");
+        EN.put("파형","Wave");
         EN.put("판","Rev");
         EN.put("판 확인","version");
         EN.put("판단 보류 · 흡기 온도 차","On hold · intake temp differs");
@@ -3164,6 +3183,7 @@ public final class UiText {
         EN.put("프로그램 메모리 오류","Program memory error");
         EN.put("프로토콜","Protocol");
         EN.put("프리텐다드 (Pretendard)","Pretendard");
+        EN.put("플라스마","Plasma");
         EN.put("플래티넘 실버","Platinum Silver");
         EN.put("플로팅","Floating");
         EN.put("플로팅 · 미리보기","Floating · preview");

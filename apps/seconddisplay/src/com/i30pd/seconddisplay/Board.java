@@ -760,12 +760,12 @@ final class Board extends View {
      *  (lookKept). 출력·토크 (powerTap) and 택시's buttons (taxiTap) go first. */
     private boolean lookTap(float x,float y){
         Pages.Page pg=a.current();int s=pg.screen;
-        if(pg.type!=Pages.DASH||s==ClusterPicker.POWER||s==ClusterPicker.MAINT||PitRenderer.lookKey(s)==null)return false;
+        if(pg.type!=Pages.DASH||s==ClusterPicker.POWER||s==ClusterPicker.MAINT||s==ClusterPicker.CASSETTE||PitRenderer.lookKey(s)==null)return false;
         PitRenderer r=renderer(s);float[] m=carAt(x,y);
         if(m!=null&&r.lookControl(m[0],m[1])){
             if(!r.clusterTap(m[0],m[1]))return false;
             if(s==ClusterPicker.MANUAL)lookSet("lambda_down_always",PitRenderer.lambdaDownAlways(),"람다 목표 항상");
-            if(s==ClusterPicker.BOOST)lookKept(true,s);   // 부스트: its middle swaps the gauge and the graph
+            if(s==ClusterPicker.BOOST||s==ClusterPicker.NAMP)lookKept(true,s);   // 부스트: its middle swaps the gauge and the graph
             return true;}
         return lookKept(r.lookStep(x<getWidth()/2f?-1:1),s);
     }
@@ -1096,7 +1096,7 @@ final class Board extends View {
                 for(float[] o:ps)if(o[8]>0&&o[0]>=0&&e.cx()>=o[0]&&e.cx()<=o[0]+o[2]&&e.cy()>=o[1]&&e.cy()<=o[1]+o[3]){
                     float kx=o[6]/o[2],ky=o[7]/o[3];t.add(e.id,e.label,e.state,o[4]+(Math.max(e.l,o[0])-o[0])*kx,cutTop+o[5]+(Math.max(e.t,o[1])-o[1])*ky,
                         o[4]+(Math.min(e.r,o[0]+o[2])-o[0])*kx,cutTop+o[5]+(Math.min(e.b,o[1]+o[3])-o[1])*ky,A);break;}}
-            if(PitRenderer.lookKey(pg.screen)!=null&&pg.screen!=ClusterPicker.MAINT&&pg.screen!=ClusterPicker.CIRCUIT){t.add("look.prev","previous look","",0,b,w/2,h,A);t.add("look.next","next look","",w/2,b,w,h,A);}}   // lookTap · powerTap: the phone's halves
+            if(PitRenderer.lookKey(pg.screen)!=null&&pg.screen!=ClusterPicker.MAINT&&pg.screen!=ClusterPicker.CIRCUIT&&pg.screen!=ClusterPicker.CASSETTE){t.add("look.prev","previous look","",0,b,w/2,h,A);t.add("look.next","next look","",w/2,b,w,h,A);}}   // lookTap · powerTap: the phone's halves
         t.add("body",pageName(),"left = next page, right = previous, hold = menu",0,b,w,h,A|H|com.veloster.vehicle.Taps.SWIPE);
         return t;
     }
