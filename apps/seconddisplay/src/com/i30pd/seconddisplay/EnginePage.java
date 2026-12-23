@@ -94,7 +94,7 @@ final class EnginePage {
         it.add("기본값으로 — "+tr(kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":"기존 엔진 모두")+Sheet.OPENS);
         ac.add(new Runnable(){public void run(){final SoundSheet s=sheet();
             a.dlg(tr(kind==SynthSet.A?name(s.draftMap()):SynthSet.KINDS[kind])+" · "+tr("기본값으로"))
-                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진이 모두 같이 쓰는 조절 값":"기존 엔진이 모두 같이 쓰는 조절 값")
+                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도":"기존 엔진이 모두 같이 쓰는 조절 값")
                 .setPositiveButton("기본값으로",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
                     if(kind==SynthSet.OLD){for(SoundSettings.Row r:SoundSettings.ENGINE)if(SynthSet.oldOnly(r.key)&&!r.key.equals("engine_sound_engine"))s.put(r,r.def);}   // as the car's: also those this engine does not use
                     else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,r.def);

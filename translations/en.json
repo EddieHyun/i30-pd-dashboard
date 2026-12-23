@@ -3436,7 +3436,7 @@
   "스피커 자동일 때": "With speaker on Auto",
   "이 엔진의 슬라이더 · 회전수 · 저음": "This engine's sliders, rpm range and bass",
   "이 엔진의 슬라이더 · 회전수": "This engine's sliders and rpm range",
-  "트랙 엔진이 모두 같이 쓰는 조절 값": "Shared by all Track engines",
+  "트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도": "Shared Track sliders · this engine's RPM and pop rate",
   "기존 엔진이 모두 같이 쓰는 조절 값": "Shared by all Classic engines",
   "폰 소리 중": "Phone sound on",
   "폰 소리": "Phone sound",

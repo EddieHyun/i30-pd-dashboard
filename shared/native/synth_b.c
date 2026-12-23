@@ -54,6 +54,10 @@ static const Eng E[B_ENGINES]={
         1050,9200,320,.31,4.3,.12,{{0,.3},{.15,.42},{.4,.8},{.6,.95},{.75,1},{.92,.95},{1,.85},{1.1,.6}},1,
         {{11.5,9.3,8.4,8.1,8.1,8.4,8.8,9},{21.4,18.1,17.9,17.4,16.1,16.2,17,17.4},{1,.1,-.7,-1.2,-1.4,-1.1,-1,-.5},{-.5,.2,.2,.1,.4,.1,-.7,-1.1}}}};
 SpecB b_spec(int e){SpecB s={E[e].idle,E[e].red,E[e].shift,E[e].wheel,E[e].final,E[e].tb.g>0,E[e].tb.lag};return s;}
+/* 팝 빈도 at the page's own rate (Eng.pop), as 로드 writes it: the engines both have at 로드's own default, whose rates are the same
+ * (A: pops x k, here pop), the others at pop itself. The rate goes with it; pop still sets how strong one is. */
+static const double POPS[B_ENGINES]={.35,.5,.5,.6,.6,.7,.8,.5,1};
+double b_pops(int e){return POPS[e];}
 double b_curve(int e,double x){
     const double (*c)[2]=E[e].curve;if(x<=c[0][0])return c[0][1];
     for(int i=1;i<8;i++)if(x<=c[i][0])return c[i-1][1]+(c[i][1]-c[i-1][1])*(x-c[i-1][0])/(c[i][0]-c[i-1][0]);
@@ -431,7 +435,7 @@ static void pass(Pass *p,float *L,float *R,double v,int on){
 
 /* ---- EngineRig: the mix ---- */
 static const double VIEWS[4][6]={{1,.42,.30,.8,.45,18000},{.62,.72,1,.75,1,1500},{1.15,.10,.06,.25,.2,20000},{1.05,.38,.22,.5,.35,18000}};
-struct B{double sr;Core *c;Extras fx;Pass ps;LoopP lp;GrainP gr;Bank *bank;ParamB p;int id,swap,mode,from,hits;double duck,x,rpm0,master,lpHz,zl,zr;float g[5];int32_t rnd;};
+struct B{double sr;Core *c;Extras fx;Pass ps;LoopP lp;GrainP gr;Bank *bank;ParamB p;int id,swap,mode,from,hits;double duck,x,rpm0,master,lpHz,zl,zr,popK,popTo;float g[5];int32_t rnd;};   /* popK: 팝 빈도 against the page's, popTo: the chosen engine's */
 static int has(const B *b,int mode){return mode!=M_PHYS&&b->bank&&b->bank->what&(mode==M_LOOP?1:2);}
 static void fresh(B *b){memset(b->lp.g,0,sizeof b->lp.g);b->gr.live=0;}
 static void set_engine(B *b,int id){
@@ -441,7 +445,7 @@ B *b_new(double sr){
     B *b=calloc(1,sizeof*b);if(!b)return 0;
     if(!(b->c=core_new(sr,4))){free(b);return 0;}
     b->sr=b->fx.sr=b->ps.sr=sr;b->fx.seed=99173;b->fx.bovT=9;b->ps.x=-30;b->gr.of0=1;b->gr.H=2;b->gr.size=4;b->lp.count=6;b->id=4;b->swap=-1;b->mode=b->from=M_PHYS;b->duck=b->x=1;b->lpHz=18000;b->rnd=0x1234567;
-    ParamB d={4,M_PHYS,6,4,V_CHASE,{1,1,1,1},1,.35,1};b->p=d;return b;
+    ParamB d={4,M_PHYS,6,4,V_CHASE,{1,1,1,1},1,.35,1,POPS[4]};b->p=d;b->popK=b->popTo=1;return b;
 }
 void b_free(B *b){if(b){bank_free(b->bank);free(b->c);free(b);}}
 void b_seed(B *b,int32_t rnd){b->rnd=rnd;}
@@ -450,6 +454,7 @@ void b_param(B *b,const ParamB *p){
     else if(p->engine!=(b->swap>=0?b->swap:b->id))b->swap=p->engine;
     if(p->mode!=b->mode){b->from=has(b,b->mode)?b->mode:M_PHYS;b->x=0;b->mode=p->mode;}
     b->p=*p;b->lp.count=p->loops;b->gr.size=p->grain;b->c->pipe=p->pipe;b->c->muff=p->muff;b->c->rough=p->rough;
+    b->popTo=p->pops==POPS[p->engine]?1:p->pops/POPS[p->engine];
 }
 int b_now(B *b){return b->id;}
 int b_engine(B *b){return b->swap>=0?b->swap:b->id;}
@@ -463,12 +468,13 @@ void b_render(B *b,Frame *f,double vol,float *outL,float *outR){
     Core *c=b->c;double sr=b->sr,dt=BLOCK/sr;float out[4][BLOCK],t2[4][BLOCK];
     if(b->swap>=0){b->duck-=dt/.05;if(b->duck<=0){b->duck=0;if(b->master<=.02*vol){set_engine(b,b->swap);b->swap=-1;}}}   /* the page swapped at once, its smoothed level still at 0.4: a click */
     else if(b->duck<1)b->duck=fmin(1,b->duck+dt/.09);
-    const Eng *e=c->e;double rA=b->rpm0,rB=f->rpm,rn=rB/e->red;b->rpm0=rB;
+    if(b->id==b->p.engine)b->popK=b->popTo;   /* another engine: from its first block on, not in the old one's last 50 ms */
+    const Eng *e=c->e;double amt=e->pop*b->popK,rA=b->rpm0,rB=f->rpm,rn=rB/e->red;b->rpm0=rB;
     if(f->ev&EV_BOV){b->fx.bov=f->bovB>0?f->bovB:.8;b->fx.bovT=0;}
     if(f->ev&(EV_UP|EV_DOWN))b->fx.clk=1;
-    if(f->ev&EV_UP&&rn>.55&&rnd01(&b->rnd)<.35+.6*e->pop)bang(b,.35+.6*e->pop*rnd01(&b->rnd));
-    if(f->ev&EV_LIM&&rnd01(&b->rnd)<.55*e->pop)bang(b,.3+.5*rnd01(&b->rnd));
-    if(f->on&&!f->fired&&f->cutFuel&&rn>.32&&f->fuel>.04&&rnd01(&b->rnd)<dt*26*e->pop*fmin(1,f->fuel*1.6)*rn){
+    if(f->ev&EV_UP&&rn>.55&&rnd01(&b->rnd)<(.35+.6*amt)*fmin(1,amt*4))bang(b,.35+.6*e->pop*rnd01(&b->rnd));
+    if(f->ev&EV_LIM&&rnd01(&b->rnd)<.55*amt)bang(b,.3+.5*rnd01(&b->rnd));
+    if(f->on&&!f->fired&&f->cutFuel&&rn>.32&&f->fuel>.04&&rnd01(&b->rnd)<dt*26*amt*fmin(1,f->fuel*1.6)*rn){
         double r=rnd01(&b->rnd),p=.25+r*rnd01(&b->rnd);bang(b,p);f->fuel-=.05+.05*p;}
     double inc=(rA+rB)/240/sr,c0=c->cyc+c->ph;
     int smp=has(b,b->mode),old=b->x<1,oldS=old&&has(b,b->from),phys=!smp||(old&&!oldS);

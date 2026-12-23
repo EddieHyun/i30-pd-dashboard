@@ -88,7 +88,7 @@ public final class SoundPane {
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,f,x,y,x+w(cols),y+h,f==SynthSet.OLD?SettingsLayout.engineName(id):SynthSet.engine(f).names[e]));
                 q.kind=f;q.k=id;if(f!=SynthSet.OLD)q.note=SynthSet.about(f,e);}}
         // 소리 조절: only what this engine uses
-        float y=BODY;
+        float y=BODY,rowH=ROW;
         if(kind==SynthSet.OLD&&SettingsLayout.soundUnused(SettingsLayout.SOUND_MIX,old)){   // a recording, 차분한 순정+: finished sounds
             Cell n=add(o,new Cell(NOTE,-1,TUNE,-1,L,CHIP_T,R,CHIP_T+54,"엔진 조절 없음"));n.note="완성된 소리 · 스피커 설정만";
             y=CHIP_T+60;int i=0;
@@ -102,13 +102,14 @@ public final class SoundPane {
                 bass(o,1,0,y);i=1;for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)oldSlide(o,r,1,i++,y);
                 loud(o,1,i,y);y+=3*(ROW+G);
             }else{int i=0;
-                for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,BODY+60);
-                int c=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.CHOICE){Cell x=card(o,q,c++,y,1);if(q==SynthSet.BASS)x.note="줄이면 덜 붕붕";}
-                y+=(c+1)/2*(CARD_H+G);i=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.RANGE)slide(o,q,1,i++,y);
-                y+=(i+1)/2*(ROW+G);
+                for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,BODY+60,ROW);
+                int c=0,r=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.RANGE)r++;boolean low=r%2==0;float ch=low?LOW_CARD:CARD_H,rh=low?LOW:ROW;   // no free half beside the last slider: a row more for 기본값으로
+                for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.CHOICE){Cell x=card(o,q,c++,y,1,ch);if(q==SynthSet.BASS)x.note="줄이면 덜 붕붕";}
+                y+=(c+1)/2*(ch+G);i=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.RANGE)slide(o,q,1,i++,y,rh);
+                y+=i/2*(rh+G);rowH=rh;
             }
-            float x=kind==SynthSet.OLD?L:col(2,1);if(kind!=SynthSet.OLD)y-=ROW+G;   // a synthesizer's: beside its last slider
-            Cell c=add(o,new Cell(RESET,SettingsLayout.SOUND_RESET,TUNE,1,x,y,R,y+ROW,"기본값으로"));c.note=kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":"기존 엔진 모두";
+            float x=kind==SynthSet.OLD?L:col(2,1);   // a synthesizer's: beside its last slider
+            Cell c=add(o,new Cell(RESET,SettingsLayout.SOUND_RESET,TUNE,1,x,y,R,y+rowH,"기본값으로"));c.note=kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":"기존 엔진 모두";
         }
         // 재생 설정
         y=CHIP_T;
@@ -121,18 +122,20 @@ public final class SoundPane {
         add(o,new Cell(CYCLE,SettingsLayout.SOUND_ROUTE,PLAY,-1,L,y,R,y+54,"출력 경로")).note="시험 · 다른 헤드유닛용";
         return o.toArray(new Cell[0]);
     }
-    private static final float CARD_H=72;
+    private static final float CARD_H=72,LOW_CARD=67,LOW=48;
     /** The k-th − / + setting of the old sounds (SoundSettings.SOUND_KEYS). */
     private static Cell range(Cell c,int k){c.min=SettingsLayout.SOUND_MIN[k];c.max=SettingsLayout.SOUND_MAX[k];c.step=SettingsLayout.SOUND_STEP[k];c.def=SettingsLayout.SOUND_DEFAULT[k];return c;}
-    private static Cell half(int type,int row,int sub,int i,float y,String name){float x=col(2,i%2),t=y+(i/2)*(ROW+G);return new Cell(type,row,TUNE,sub,x,t,x+w(2),t+ROW,name);}
+    private static Cell half(int type,int row,int sub,int i,float y,String name){return half(type,row,sub,i,y,name,ROW);}
+    private static Cell half(int type,int row,int sub,int i,float y,String name,float h){float x=col(2,i%2),t=y+(i/2)*(h+G);return new Cell(type,row,TUNE,sub,x,t,x+w(2),t+h,name);}
     private static void oldSlide(List<Cell> o,int row,int sub,int i,float y){int k=row-SettingsLayout.SOUND_VOLUME;range(add(o,half(SLIDE,row,sub,i,y,SoundSettings.SOUND_NAMES[k])),k);}
-    private static void slide(List<Cell> o,SoundSettings.Row s,int sub,int i,float y){Cell c=add(o,half(SLIDE,SettingsLayout.SOUND_SYN+s.at,sub,i,y,s.name));c.min=s.min;c.max=s.max;c.step=s.step;c.def=s.def;}
+    private static void slide(List<Cell> o,SoundSettings.Row s,int sub,int i,float y,float h){Cell c=add(o,half(SLIDE,SettingsLayout.SOUND_SYN+s.at,sub,i,y,s.name,h));c.min=s.min;c.max=s.max;c.step=s.step;c.def=s.def;}
     /** 저음: its steps in BASS_HZ. */
     private static void bass(List<Cell> o,int sub,int i,float y){Cell c=add(o,half(SLIDE,SettingsLayout.SOUND_BASS,sub,i,y,"저음"));c.max=SettingsLayout.BASS_HZ.length-1;c.step=1;c.def=SettingsLayout.bassIndex(SettingsLayout.BASS_DEFAULT);}
     private static void loud(List<Cell> o,int sub,int i,float y){add(o,half(SWITCH,SettingsLayout.SOUND_LOUD,sub,i,y,"음악 중 크게")).note="음악 스피커로 나올 때";}
     private static void wide(List<Cell> o,SoundSettings.Row s,float w){wide(o,SettingsLayout.SOUND_SYN+s.at,s.name,s.names,w);}
     private static void wide(List<Cell> o,int row,String name,String[] names,float w){seg(add(o,new Cell(WIDE,row,TUNE,0,L,BODY,R,BODY+54,name)),names,R-9-names.length*w,BODY+7,w,40);}
-    private static Cell card(List<Cell> o,SoundSettings.Row s,int i,float y,int sub){return cardOf(o,SettingsLayout.SOUND_SYN+s.at,s.name,s.names,i,y,TUNE,sub);}
-    private static Cell cardOf(List<Cell> o,int row,String name,String[] names,int i,float y,int in,int sub){
-        float x=col(2,i%2),t=y+(i/2)*(CARD_H+G),w=w(2);return seg(add(o,new Cell(CARD,row,in,sub,x,t,x+w,t+CARD_H,name)),names,x+11,t+27,(w-22)/names.length,36);}
+    private static Cell card(List<Cell> o,SoundSettings.Row s,int i,float y,int sub,float h){return cardOf(o,SettingsLayout.SOUND_SYN+s.at,s.name,s.names,i,y,TUNE,sub,h);}
+    private static Cell cardOf(List<Cell> o,int row,String name,String[] names,int i,float y,int in,int sub){return cardOf(o,row,name,names,i,y,in,sub,CARD_H);}
+    private static Cell cardOf(List<Cell> o,int row,String name,String[] names,int i,float y,int in,int sub,float h){
+        float x=col(2,i%2),t=y+(i/2)*(h+G),w=w(2);return seg(add(o,new Cell(CARD,row,in,sub,x,t,x+w,t+h,name)),names,x+11,t+27,(w-22)/names.length,36);}
 }

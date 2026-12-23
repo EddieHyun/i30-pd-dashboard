@@ -45,7 +45,7 @@ static float SL[NF],SR_[NF];static int fails,report;
 #define CHECK(c,...) do{if(!(c)){fails++;printf("FAIL ");printf(__VA_ARGS__);printf("\n");}}while(0)
 static void defaults(int kind,int e,double *p){
     memset(p,0,P_N*sizeof*p);p[P_ENGINE]=e;p[P_FIT]=1;if(!kind){a_default(e,p+P_A);return;}
-    for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;
+    for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(e);
 }
 /* 0 idle, 2 pull in 2nd, 5 upshift, 5..6.5 pull to the limiter, 7.5 overrun, 9 downshift with a blip, 10 cruise, 11 off */
 static Car drive(double t){
@@ -70,8 +70,8 @@ static double rms(double a,double b){double s=0;int i=a*44100,j=b*44100,n=j-i;fo
 static double corner(double a,double b){double m=0;for(int i=a*44100+3;i<b*44100;i++)m=fmax(m,fabs(SL[i]-3*SL[i-1]+3*SL[i-2]-SL[i-3]));return m;}
 static double quiet(double a,double b){double m=9;for(double t=a;t+.05<=b;t+=.05)m=fmin(m,rms(t,t+.05));return m;}
 static int rig_check(void){
-    static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space"};
-    static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2};
+    static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space","pops"};
+    static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2,2};
     static float KL[NF],KR[NF];Out o={1,1,1,0,1,1,1};double p[P_N],q[P_N];
     for(int kind=0;kind<2;kind++)for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){
         char n[8];sprintf(n,"%c%d",kind?'B':'A',e);defaults(kind,e,p);
@@ -87,13 +87,17 @@ static int rig_check(void){
             run(kind,p,q,5.99,1,o,3);double c=corner(5.95,6.4)/fmax(corner(3,5.9),corner(7,10));if(c>worst){worst=c;which=k;}}
         printf("%s click %.2f (%s)\n",n,worst,which<0?"engine":kind?BN[which]:AN[which]);CHECK(worst<1.8,"%s click",n);
         if(!report&&e!=(kind?1:4))continue;   /* all sliders one by one: one engine of each kind, all of them in the report */
-        for(int k=0;k<(kind?11:A_N);k++){
+        for(int k=0;k<(kind?12:A_N);k++){
             memcpy(q,p,sizeof q);double *s=q+P_A+k;if(kind&&k==8)q[P_MODE]=M_LOOP;if(kind&&k==9)q[P_MODE]=M_GRAIN;
             *s=kind?BLO[k]:ALO[k];run(kind,q,0,0,1,o,-1);memcpy(KL,SL,sizeof SL);memcpy(KR,SR_,sizeof SL);double l=rms(2,11);*s=kind?BHI[k]:AHI[k];run(kind,q,0,0,1,o,-1);double h=rms(2,11),d=0,w=0;
             for(int i=0;i<NF;i++){double a=SL[i]-KL[i],b=SR_[i]-KR[i];d+=a*a+b*b;w+=SL[i]*SL[i]+KL[i]*KL[i];}d=10*log10(d/w);
             printf("%s slider %s level %.1f dB difference %.1f dB\n",n,kind?BN[k]:AN[k],20*log10(h/l),d);
             int no=kind?k==3&&!b_spec(e).turbo:k==A_TURBO&&!a_spec(e).idle;CHECK(no||d>-40,"%s slider %s does nothing",n,kind?BN[k]:AN[k]);}
     }
+    /* 팝 빈도: none at 0, more with more, none of it in the engine that plays without them (its idle) */
+    for(int kind=0;kind<2;kind++)for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){
+        int h[4],at=kind?P_POPS:P_A+A_POPS;defaults(kind,e,p);double d=p[at];for(int i=0;i<4;i++){p[at]=i==0?0:i==1?d/2:i==2?d:2;h[i]=run(kind,p,0,0,1,o,-1);}
+        printf("%c%d pops %d %d %d %d at 0, half, the page's, 200 %%\n",kind?'B':'A',e,h[0],h[1],h[2],h[3]);CHECK(!h[0]&&h[2]>0&&h[3]>h[2]&&h[1]<=h[2],"%c%d pops",kind?'B':'A',e);}
     /* the app's own stage */
     defaults(0,4,p);
     o.volume=0;run(0,p,0,0,0,o,-1);CHECK(rms(3,4.9)<1e-6,"volume 0");
@@ -196,7 +200,7 @@ int main(int argc,char **v){
     A *a=0;B *b=0;float o[4][BLOCK]={{0}};double fuel=0,t0;long n=0;
     if(isA){a=a_new(sr);a_load(a,e,p);a_seed(a,1,0x3c6ef35);}
     else{
-        b=b_new(sr);ParamB k={e,(int)p[0],(int)p[1],(int)p[2],(int)p[3],{p[4],p[5],p[6],p[7]},p[8],p[9],p[10]};b_param(b,&k);
+        b=b_new(sr);ParamB k={e,(int)p[0],(int)p[1],(int)p[2],(int)p[3],{p[4],p[5],p[6],p[7]},p[8],p[9],p[10],argc>18?p[11]:b_pops(e)};b_param(b,&k);
         if(k.mode!=M_PHYS){t0=now();Bank *m=bank_make(e,sr,k.muff,k.pipe,3,0x51f15e,0,0);if(!m)return 4;b_bank(b,m);fprintf(stderr,"bake %.3f\n",now()-t0);}
         b_seed(b,0x1234567);
     }

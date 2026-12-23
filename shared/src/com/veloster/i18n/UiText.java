@@ -3201,8 +3201,8 @@ public final class UiText {
         EN.put("투명도","Opacity");
         EN.put("튕기는 테이프","Bouncing tape");
         EN.put("트랙","Track");
+        EN.put("트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도","Shared Track sliders · this engine's RPM and pop rate");
         EN.put("트랙 엔진 모두","All Track engines");
-        EN.put("트랙 엔진이 모두 같이 쓰는 조절 값","Shared by all Track engines");
         EN.put("트랙 옆","Trackside");
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");
         EN.put("트렁크","Trunk");

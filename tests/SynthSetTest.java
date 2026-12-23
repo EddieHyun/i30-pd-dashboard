@@ -20,6 +20,12 @@ public class SynthSetTest {
         while(m.find()){String[] d=m.group(1).split(",");Map<String,Object> none=new HashMap<String,Object>();none.put("engine_sound_kind",1);none.put("engine_sound_a",e);int[] v=SynthSet.read(none);SoundSettings.Row[] s=SynthSet.SL_A[e];
             for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k].at],"engine "+e+" default "+k);e++;}
         check(e==8,"8 rows of defaults");
+        c=new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth_b.c").toPath()),"UTF-8");
+        m=java.util.regex.Pattern.compile(" POPS\\[B_ENGINES\\]=\\{([^}]*)\\}").matcher(c);check(m.find(),"synth_b.c POPS");String[] pb=m.group(1).split(",");check(pb.length==9,"9 engines");
+        for(int i=0;i<9;i++){SoundSettings.Row q=SynthSet.POP_B[i],o=SynthSet.SL_A[0][4];int[] t=with("engine_sound_kind",2,"engine_sound_b",i);
+            check(SynthSet.params(t)[15]==Double.parseDouble(pb[i])&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,0))[15]==0&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,200))[15]==2,"nothing saved: the page's own rate, "+q.key);
+            check(q.name.equals(o.name)&&q.min==o.min&&q.max==o.max&&q.step==o.step&&java.util.Arrays.asList(SynthSet.main(t)).contains(q)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q),"as 로드's: "+q.key);
+            check(SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,SynthSet.POP_B[(i+1)%9].key,7))[15]==Double.parseDouble(pb[i]),"each engine its own");}
         Set<String> keys=new HashSet<String>();for(SoundSettings.Row r:SynthSet.ROWS){check(keys.add(r.key)&&r.key.startsWith("engine_sound_")&&SoundSettings.row(r.key)==r&&r.def>=r.min&&r.def<=r.max&&(r.max-r.min)%r.step==0&&(r.def-r.min)%r.step==0,r.key);
             check(CarOutlet.synced(r.key),"the phone may set "+r.key);}
         for(SoundSettings.Row r:SoundSettings.ENGINE)check(!keys.contains(r.key),"no old key taken: "+r.key);
@@ -38,7 +44,7 @@ public class SynthSetTest {
         int sliders=0;for(int r:ra){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s!=null)check(s==SynthSet.BASS||s.key.startsWith("engine_sound_a_"),"A's only");if(s!=null&&s.kind==SoundSettings.RANGE)sliders++;}check(sliders==9,"A's nine sliders: "+sliders);
         for(int mode=0;mode<3;mode++){SynthSet.vals=with("engine_sound_kind",2,"engine_sound_b_mode",mode);int n=0;String three="";
             for(int r:rows()){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s==null)continue;check(s==SynthSet.BASS||s.key.startsWith("engine_sound_b_"),"B's only");if(s.kind==SoundSettings.RANGE)n++;if(s.key.endsWith("_loops")||s.key.endsWith("_grain")||s.key.endsWith("_rough"))three+=s.key.substring(15);}
-            check(n==7&&three.equals(mode==0?"loops":mode==1?"grain":"rough"),"B mode "+mode+": "+n+" "+three);}
+            check(n==8&&three.equals(mode==0?"loops":mode==1?"grain":"rough"),"B mode "+mode+": "+n+" "+three);}
         // the texts as on the pages
         int[] b=with("engine_sound_kind",2);
         check(SynthSet.text(SoundSettings.row("engine_sound_b_pipe"),100,b).equals("1.70 m")&&SynthSet.text(SoundSettings.row("engine_sound_a_v8f_pipe"),18,b).equals("1.8 m")&&SynthSet.text(SoundSettings.row("engine_sound_b_muffler"),0,b).equals("직관")&&SynthSet.text(SoundSettings.row("engine_sound_b_muffler"),35,b).equals("39 %")&&SynthSet.text(SoundSettings.row("engine_sound_b_rough"),0,b).equals("없음"),"the pages' values");

@@ -19,7 +19,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `get` · `get screen_fx theme` | `pit_vehicle_ui` 값 읽기(키 없으면 전부). 시험 전에 읽어 두고 끝나면 `set`으로 되돌림 |
 | `set screen_fx true` | 값 쓰기(지금 형식 그대로: 불·정수·소수·글자). 화면이 다시 읽는 값(`applySynced`)과 엔진 사운드 값(`engine_sound*`, 12-21)은 바로, 나머지는 `restart` 뒤 |
 | `set engine_sound_hpf 90` · `set engine_sound_loud false` · `set engine_sound_late_old 1` | 엔진 사운드(음악 스피커로 나올 때만): 저음 = 컷 Hz(단계는 `SettingsLayout.BASS_HZ`, 150 = 0 기본, 0 = 자르지 않음, 단계 사이 값은 화면에 `100 Hz`로) · 음악 중 크게(기본 `true`) · 숨은 값: 링이 늦을 때 `1` = 예전처럼 2초 전 소리, `0` = 이어지는 소리(기본). 30초마다 로그 `ring write N ms`(예전이면 ` old`) |
-| `set engine_sound_kind 1` · `set engine_sound_a 5` · `set engine_sound_a_v10_pipe 25` | 소리 종류(0 기존 · 1 로드 · 2 트랙), 그 안의 엔진, 엔진별 슬라이더. 키 · 범위는 `SynthSet.java`. 합성기 저음 `engine_sound_synth_bass`(0 원본 · 1 · 2), 위의 `hpf` · `loud`는 기존 소리에만. 숨은 값 `engine_sound_synth_rate 22050` = 처음부터 22.05 kHz |
+| `set engine_sound_kind 1` · `set engine_sound_a 5` · `set engine_sound_a_v10_pipe 25` · `set engine_sound_b_v8f_pops 0` | 소리 종류(0 기존 · 1 로드 · 2 트랙), 그 안의 엔진, 엔진별 슬라이더(팝 빈도 = `_pops`, 트랙은 `i4` · `b4t` · `i6t` · `f6` · `v8x` · `v8f` · `v10` · `v12` · `r2`). 키 · 범위는 `SynthSet.java`. 합성기 저음 `engine_sound_synth_bass`(0 원본 · 1 · 2), 위의 `hpf` · `loud`는 기존 소리에만. 숨은 값 `engine_sound_synth_rate 22050` = 처음부터 22.05 kHz |
 | `set obd_acc_wait 15` | 숨은 값: 시동(ACC) 뒤 OBD를 묻기까지 초(기본 12, 0 = 안 기다림). 바로 적용, 다음 시동부터 보면 됨. 로그 `OBD acc 0: ask in 15 s` · `OBD first ask 15.2 s after acc on: 43 answered` |
 | `set boot_hscan false` | 숨은 값: 부팅 90초 전 플로팅에 회전수·속도·냉각수를 바로 받기(기본 `true`). 다음 부팅부터. 로그 `Float: first value …` |
 | `obd probe` | 안 쓰는 진단 번호 19개를 한 번씩 묻는다(읽기만, 약 10초). 결과는 로그 `OBD probe …`와 5초 상태 줄의 `\| probe …`. 계기판이나 플로팅이 켜져 있고 시동 뒤 12초가 지나야 나간다 |
@@ -71,7 +71,7 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 
 - `rows [묶음]`(번호 = `SettingsScreen.NAMES` 순서 0 화면 · 밤 … 8 차 화면, 또는 이름): 그 묶음을 열고 줄마다 `TEST row 자리 "글자"`(누를 수 있으면 ` ›`). 연달아 보내도 묶음마다 제 이름·줄로 나온다. 고르기 칩 줄은 `이름: 고른 값 [가|나]`.
 - `tap 이름 [값]`: 줄 이름(글자의 `:`·`—` 앞, 한·영)이나 자리 번호로 찾아 그 줄의 탭(onClick이 부르는 것 그대로, 칩 줄은 그 칩)을 실행. 켬/끔 줄에 `켬`·`끔`, 칩 줄에 칩 이름. 이미 그 값이면 안 누름. `TEST tap 이름: 전 -> 후`. 플로팅 묶음은 자기 배치라 없음.
-- 엔진음(묶음 9, 설정 → 소리 → 엔진음): `tap "누구 소리" "차 소리"` · `tap 탭 "소리 조절"` · `tap "소리 종류" 트랙`(보기만) · `tap 엔진 "4.5 V8 플랫"` · `tap 범위 세부` · `tap 배기음 120`(슬라이더는 숫자) · `tap "폰 소리" 켬` · `tap "차 소리" 끔` · `tap "소리 크기" 40`. 보이는 탭의 줄만 있다.
+- 엔진음(묶음 9, 설정 → 소리 → 엔진음): `tap "누구 소리" "차 소리"` · `tap 탭 "소리 조절"` · `tap "소리 종류" 트랙`(보기만) · `tap 엔진 "4.5 V8 플랫"` · `tap 범위 세부` · `tap 배기음 120` · `tap "팝 빈도" 0`(슬라이더는 숫자) · `tap "폰 소리" 켬` · `tap "차 소리" 끔` · `tap "소리 크기" 40`. 보이는 탭의 줄만 있다.
 - 폰 엔진음(시험 빌드): `--es phonesound fake`(재생 없이 파일로) · `silent`(0만), `--ei simkind 0|1|2`. 자세히는 [PHONE_ENGINE_SOUND_ko.md](PHONE_ENGINE_SOUND_ko.md).
 - `btup [bin 조각 묶음 창|json|whole|delta]`: 차 업데이트 보내기 시험값(메모리에만). `bin 16384 2 16` = 바이너리 조각 바이트·답 하나당 조각 수·최대 창, `json` = 예전 base64 줄, `whole` = 바뀐 부분 계산 없이 통째, `delta` = 다시 바뀐 부분만. `TEST btup bin N B xG, win max W, whole|delta`
 - 차 업데이트를 태블릿 하나로(블루투스 없이, 실제 차 앱 ↔ 폰 앱): `touch /sdcard/i30pd_engine_out` → 차 앱 다시 시작 → 차 `btup bench` → 폰(시험 빌드) `--es local i30pd_engine --es carrel none`. 받은 버전은 `--es carkeep a.zip`(폰 앱 files 폴더의 i30-usb-update.zip), 도중에 취소하려면 폰 `btup whole`·`btup bin 512 1 1`로 느리게. 끝나면 `i30pd_engine_out`을 지움

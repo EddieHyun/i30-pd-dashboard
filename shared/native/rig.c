@@ -31,13 +31,13 @@ Rig *rig_open(int kind,double sr,int unit,int full){
 }
 void rig_free(Rig *r){if(r){free(r->lap);a_free(r->a);b_free(r->b);conv_free(r->cv[0]);conv_free(r->cv[1]);comp_free(r->cp[0]);comp_free(r->cp[1]);free(r);}}
 static void paramB(Rig *r){
-    const double *p=r->p;ParamB q={(int)p[P_ENGINE],(int)p[P_MODE],(int)p[P_LOOPS],(int)p[P_GRAIN],(int)p[P_VIEW],{p[P_USER],p[P_USER+1],p[P_USER+2],p[P_USER+3]},p[P_PIPE],p[P_MUFF],p[P_ROUGH]};b_param(r->b,&q);}
+    const double *p=r->p;ParamB q={(int)p[P_ENGINE],(int)p[P_MODE],(int)p[P_LOOPS],(int)p[P_GRAIN],(int)p[P_VIEW],{p[P_USER],p[P_USER+1],p[P_USER+2],p[P_USER+3]},p[P_PIPE],p[P_MUFF],p[P_ROUGH],p[P_POPS]};b_param(r->b,&q);}
 /* What the app sends is clamped here: a value out of range must never reach an index. */
 void rig_param(Rig *r,const double *q){
     double p[P_N];for(int i=0;i<P_N;i++)p[i]=isfinite(q[i])?q[i]:0;
     p[P_ENGINE]=clampi((int)p[P_ENGINE],0,(r->kind?B_ENGINES:A_ENGINES)-1);p[P_VIEW]=clampi((int)p[P_VIEW],0,r->kind?3:2);
     if(r->kind==0){static const double LO[A_N]={.4},HI[A_N]={5,1,1.5,2,2,1.5,1.5,2,2};for(int i=0;i<A_N;i++)p[P_A+i]=clampd(p[P_A+i],LO[i],HI[i]);}
-    else{for(int i=0;i<4;i++)p[P_USER+i]=clampd(p[P_USER+i],0,1.6);p[P_PIPE]=clampd(p[P_PIPE],.6,1.7);p[P_MUFF]=clampd(p[P_MUFF],0,.9);p[P_ROUGH]=clampd(p[P_ROUGH],0,3);
+    else{for(int i=0;i<4;i++)p[P_USER+i]=clampd(p[P_USER+i],0,1.6);p[P_PIPE]=clampd(p[P_PIPE],.6,1.7);p[P_MUFF]=clampd(p[P_MUFF],0,.9);p[P_ROUGH]=clampd(p[P_ROUGH],0,3);p[P_POPS]=clampd(p[P_POPS],0,2);
         p[P_MODE]=clampi((int)p[P_MODE],0,2);p[P_LOOPS]=clampi((int)p[P_LOOPS],2,12);p[P_GRAIN]=clampi((int)p[P_GRAIN],1,12);p[P_SPACE]=clampi((int)p[P_SPACE],0,2);}
     if(!memcmp(p,r->p,sizeof p)&&r->engine>=0)return;
     memcpy(r->p,p,sizeof p);
@@ -240,7 +240,7 @@ int rig_bench(int kind,int engine,double sr,double sec,double *out){
     int u=2048,n=(int)(sec*sr/u);if(n<1)n=1;for(int i=0;i<5;i++)out[i]=0;
     Rig *r=rig_new(kind,sr,u);float *L=malloc(u*sizeof(float)),*R=malloc(u*sizeof(float));if(!r||!L||!R){rig_free(r);free(L);free(R);return 0;}
     double p[P_N]={0};p[P_ENGINE]=engine;p[P_FIT]=1;
-    if(!kind)a_default(engine,p+P_A);else{for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;}
+    if(!kind)a_default(engine,p+P_A);else{for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(engine);}
     Car c={6100,1,1.2,80,6500,.08,3,1};Out o={1,1,1,150,1,1,1};
     for(int m=0;m<(kind?3:1);m++){
         if(m){double t=cpu();Bank *b=bank_make(engine,sr,.35,1,m,1,0,0);out[2+m]=cpu()-t;if(!b)break;p[P_MODE]=m-1;rig_param(r,p);rig_bank(r,b,p);}else rig_param(r,p);
