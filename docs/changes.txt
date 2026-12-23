@@ -931,7 +931,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
 [phone 2.06] 2026-12-23
-전체 조망: 추가 칸도 같은 크기로, 줄 맞춤 · 잘림 없음 | Overview: extra cards match in size and line up, none cut off
+전체 조망: 추가 칸도 같은 크기로, 줄 맞춤 · 잘림 없음 | Overview: extra cards same size, aligned, not cut off
 
 [phone 2.05] 2026-12-23
 차 엔진 사운드: 소리 종류 · 합성기 슬라이더 | Car engine sound: sound family, synth sliders
