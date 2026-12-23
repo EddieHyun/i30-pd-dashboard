@@ -12,7 +12,7 @@ public final class SoundSettings {
         public final String key,name,unit;public final int kind,min,max,step,def;public final String[] names;
         /** A CHOICE's stored values when they are not 0..names-1 (FloatSettings: -1 자동, signal numbers); null: the index. */
         public int[] vals;
-        int at=-1;   // SynthSet.ROWS: its place
+        public int at=-1;   // SynthSet.ROWS: its place
         Row(String key,String name,int kind,int min,int max,int step,int def,String[] names,String unit){
             this.key=key;this.name=name;this.kind=kind;this.min=min;this.max=max;this.step=step;this.def=def;this.names=names;this.unit=unit;}
         /** A value made valid (as the dashboard clamps what it reads). */
