@@ -1,149 +1,164 @@
 package com.veloster.vehicle;
 
-import com.veloster.i18n.UiText;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Shader;
-import android.graphics.Typeface;
-import java.util.Locale;
 
-/** N Mode "performance" page of the N cars' head unit, laid out for the i30 PD below the shared navigation:
- * throttle / intake air / coolant on the left (no oil sensor on this engine), RPM strip + 7-speed gear dots + speed + selector and brake pressure in the
- * middle, G-force on the right, and a lap timer (LapTimer) across the bottom right with the brake pressure beside it. The N page's circuit map needs GPS track data, so the
- * same blue-outline / red-dot card shows the G-ball instead. Only received samples are drawn; missing ones show a dash. */
-public final class PerformanceRenderer {
-    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
-    private static int T(int c){return Look.info(c);}
-    private static int D(){return Theme.current().danger;}
-    private final Paint p=new Paint(3);
-    private final RectF r=new RectF();
-    private static final int TEXT=0xfff2f6f8,MUTED=0xff8fa0a8,EDGE=0xff3a4a54,TRACK=0xff2a343b,BLUE=0xff8fd0f0,RED=0xffff4059;
-    private VehicleProfile prof=VehicleProfile.PETROL_DCT;
-    // 3 rows x 3 columns, pad 12, gap 8; the middle and right top cards span two rows.
-    private static final float T0=64,T1=201,T2=339,B0=193,B1=331,B2=468,LL=12,LR=200,CL=208,CR=592,RL=600,RR=788,BR=372;
-    /** The lap card (VehicleDash hit-tests it): bottom row from after the brake card to the right edge. */
-    public static final float LAP_L=380,LAP_R=RR,LAP_T=T2,LAP_B=B2;
-    private static final int GREEN=0xff4cd964;
-    private Telemetry.Sample[] s;
-
-    private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
-    private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
-
-    /** lap null: an idle timer (thumbnails). */
-    public void draw(Canvas c,Telemetry.Sample[] samples,LapTimer lap,long now,VehicleProfile profile){
-        s=samples;prof=profile;
-        value(c,UiText.t("스로틀"),fmt("%.0f",v(Telemetry.THROTTLE_POS)),"%",LL,T0,LR,B0);
-        value(c,UiText.t("흡기 온도"),fmt("%.0f",v(Telemetry.INTAKE)),"°C",LL,T1,LR,B1);
-        value(c,UiText.t("냉각수 온도"),fmt("%.0f",v(2)),"°C",LL,T2,LR,B2);
-        rpmCard(c);
-        value(c,UiText.t("브레이크 압력"),fmt("%.1f",v(10)),"bar",CL,T2,BR,B2);
-        if(prof.trans==VehicleProfile.Trans.MT){float k=v(Telemetry.CLUTCH);   // 6MT: the clutch switch under the brake caption
-            text(c,"CLUTCH "+(Float.isNaN(k)?"—":k>0?"IN":"OUT"),CL+14,T2+46,12,k>0?BLUE:MUTED,Paint.Align.LEFT);}
-        else{float o=v(Telemetry.CLUTCH_ODD),e=v(Telemetry.CLUTCH_EVEN);   // 7DCT: the clutch temperatures in the same place
-            if(!(Float.isNaN(o)&&Float.isNaN(e))){int lv=Math.max(Telemetry.clutchLevel(o),Telemetry.clutchLevel(e));
-                String t="ODD "+fmt("%.0f",o)+"°  EVEN "+fmt("%.0f",e)+"°";
-                if(lv==2){p.setStyle(Paint.Style.FILL);p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);p.setColor(T(D()));c.drawRect(CL+8,T2+33,CL+20+p.measureText(t),T2+51,p);}   // red: a filled strip
-                text(c,t,CL+14,T2+46,12,lv==2?0xff040506:lv==1?0xffffb84d:MUTED,Paint.Align.LEFT);}}
-        gforce(c);
-        lapCard(c,lap==null?new LapTimer():lap,now);
-    }
-    /** Current lap large on the left with the lap number and what a tap / hold does; last, best and the delta on the right. */
-    private void lapCard(Canvas c,LapTimer lap,long now){
-        float l=LAP_L,t=LAP_T,rr=LAP_R,b=LAP_B,mid=l+232;int st=lap.state();
-        card(c,UiText.t("랩 타이머"),l,t,rr,b);
-        if(st!=LapTimer.IDLE)text(c,"LAP "+(lap.laps+1),mid-14,t+26,15,BLUE,Paint.Align.RIGHT);
-        text(c,UiText.t(st==LapTimer.RUNNING?"탭: 다음 랩 · 길게: 정지":st==LapTimer.STOPPED?"탭: 계속 · 길게: 초기화":"탭: 시작"),l+14,t+48,13,
-            st==LapTimer.RUNNING?BLUE:st==LapTimer.STOPPED?RED:MUTED,Paint.Align.LEFT);
-        text(c,LapTimer.format(lap.current(now)),l+14,b-18,46,st==LapTimer.STOPPED?MUTED:TEXT,Paint.Align.LEFT);
-        p.setColor(T(EDGE));c.drawRect(mid,t+14,mid+1,b-14,p);
-        String[] lab={UiText.t("지난 랩"),UiText.t("최고 랩"),UiText.t("최고 대비")};
-        long d=lap.delta();
-        String[] val={LapTimer.format(lap.last),LapTimer.format(lap.best),d==Long.MIN_VALUE?"—":LapTimer.formatDelta(d)};
-        int[] col={TEXT,BLUE,d==Long.MIN_VALUE?TEXT:d<0?GREEN:RED};
-        for(int i=0;i<3;i++){float y=t+38+i*34;text(c,lab[i],mid+14,y,14,MUTED,Paint.Align.LEFT);text(c,val[i],rr-14,y,22,col[i],Paint.Align.RIGHT);}
-    }
-    /** A vertical gradient from y t to b, kept by those and its two colours (after the theme): the page asks for the same
-     *  five every frame (card() made a new shader each time, about eight a frame). A new theme's set pushes the old out. */
-    private Shader grad(float t,float b,int c0,int c1){
-        for(int i=0;i<gradN;i++)if(gradT[i]==t&&gradB[i]==b&&gradC0[i]==c0&&gradC1[i]==c1)return grads[i];
-        if(gradN==grads.length)gradN=0;
-        gradT[gradN]=t;gradB[gradN]=b;gradC0[gradN]=c0;gradC1[gradN]=c1;
-        return grads[gradN++]=new LinearGradient(0,t,0,b,c0,c1,Shader.TileMode.CLAMP);
-    }
-    private final LinearGradient[] grads=new LinearGradient[8];private final float[] gradT=new float[8],gradB=new float[8];
-    private final int[] gradC0=new int[8],gradC1=new int[8];private int gradN;
-    /** B card (Look): a rounded face, no frame, caption top-left; colours as before B. */
-    private void card(Canvas c,String caption,float l,float t,float rr,float b){
-        float rad=Math.min(rr-l,b-t)<24?Math.min(rr-l,b-t)/2:Look.R_CARD;   // B's face, the old top-lit glass colours
-        p.setStyle(Paint.Style.FILL);p.setShader(grad(t,b,T(0xff1d262d),T(0xff0b0f12)));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);p.setShader(null);
-        text(c,caption,l+14,t+26,15,TEXT,Paint.Align.LEFT);
-    }
-    /** Caption top-left, numerals bottom-right with a small unit. */
-    private void value(Canvas c,String caption,String value,String unit,float l,float t,float rr,float b){
-        card(c,caption,l,t,rr,b);
-        float unitX=rr-14;text(c,unit,unitX,b-20,18,TEXT,Paint.Align.RIGHT);
-        p.setTextSize(18);p.setTypeface(Typeface.DEFAULT);
-        text(c,value,unitX-p.measureText(unit)-6,b-20,value.length()>6?34:value.length()>4?40:52,TEXT,Paint.Align.RIGHT);
-    }
+/**
+ * 퍼포먼스 (owner 2026-12-23, the plain one of three drafts): one upper card with an RPM bar as wide as the screen, the speed, the gear and
+ * its step dots, the pedals and the G circle; under it the temperatures (7DCT: intake, coolant and both clutches; 6MT: intake,
+ * coolant and the clutch pedal) and the lap timer (LapTimer). Only received samples are drawn; missing ones show a dash.
+ * 폰 세로 (port): the upper card becomes two, the lower ones as wide as the phone under them (Pages.ownPort places the four).
+ */
+public final class PerformanceRenderer extends PlateKit {
+    /** The lap card (VehicleDash hit-tests it): bottom row, right. */
+    public static final float LAP_L=380,LAP_T=339,LAP_R=788,LAP_B=468;
+    private final LapTimer idle=new LapTimer();private LapTimer lap=idle;
     private final PowerBand.Strip strip=new PowerBand.Strip();
-    private void rpmCard(Canvas c){
-        card(c,"",CL,T0,CR,B1);
-        float rpm=v(0),x0=CL+24,x1=CR-70,ty=T0+40;
-        // x1000 labels, 500 rpm ticks, red from the profile redline; the scale follows the profile's max rpm.
-        int ticks=Math.round(prof.maxRpm/500f),lblEvery=prof.maxRpm<=6000?2:4;
-        for(int i=0;i<=ticks;i++){
-            float x=x0+(x1-x0)*i/(float)ticks;boolean major=i%2==0,red=i*500>=prof.redline;
-            if(major&&i%lblEvery==0)text(c,String.valueOf(i/2),x,ty,15,red?RED:TEXT,Paint.Align.CENTER);
-            p.setColor(T(red?RED:major?TEXT:MUTED));c.drawRect(x-(major?1.5f:1),ty+8,x+(major?1.5f:1),ty+(major?24:18),p);
-        }
-        float by=ty+32;PowerCurve.Shade sh=PowerBand.active(prof.redline);
-        if(sh!=null&&RevMatch.matched(s,prof)<=0)strip.draw(c,sh,x0,by,x1,by+16,prof.maxRpm,rpm,prof.redline,T(0xffe2e9ed),T(TRACK),T(RED),T(TRACK));   // RPM 바에 토크 농담
-        else{r.set(x0,by,x1,by+16);p.setColor(T(TRACK));c.drawRoundRect(r,3,3,p);}
-        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,x0,by+32,11,MUTED,Paint.Align.LEFT);}
-        if(!Float.isNaN(rpm)&&(sh==null||RevMatch.matched(s,prof)>0)){
-            float f=Math.max(0,Math.min(1,rpm/prof.maxRpm)),xr=x0+(x1-x0)*f,xred=x0+(x1-x0)*prof.redline/prof.maxRpm;
-            boolean match=RevMatch.matched(s,prof)>0;   // 6MT, clutch in: the blip is on a lower gear's rpm
-            p.setShader(match?null:grad(by,by+16,T(0xffffffff),T(0xffaebfc8)));if(match)p.setColor(T(0xff3ddc84));
-            r.set(x0,by,Math.min(xr,xred),by+16);c.drawRoundRect(r,3,3,p);p.setShader(null);
-            if(xr>xred){p.setColor(T(RED));r.set(xred,by,xr,by+16);c.drawRoundRect(r,3,3,p);}
-        }
-        ColdRpm.hbar(c,x0,by,x1,by+16,prof.maxRpm,5);   // 냉간 한계
-        // gear dots: topGear at the top (7 on the DCT, 6 on the 6MT), current gear lit.
-        float gear=v(8),gx=CR-30,gt=T0+28,gb=B1-46;int top=prof.topGear;
-        text(c,String.valueOf(top),gx,gt,13,TEXT,Paint.Align.CENTER);text(c,"1",gx,gb+22,13,TEXT,Paint.Align.CENTER);
-        for(int g=1;g<=top;g++){
-            float y=gb-(gb-gt-12)*(g-1)/(float)(top-1);boolean on=!Float.isNaN(gear)&&(int)gear==g;
-            p.setColor(T(on?TEXT:0xff4a5860));c.drawCircle(gx,y,on?6:4.5f,p);
-        }
-        float speed=v(7),sel=v(Telemetry.GEAR_SELECTOR),base=B1-40;
-        String sp=fmt("%.0f",speed);
-        text(c,"km/h",CL+156,base,16,TEXT,Paint.Align.LEFT);
-        text(c,sp,CL+150,base,76,TEXT,Paint.Align.RIGHT);
-        // Selector as on the N page: P / R / N letters, the gear number in D, M + gear in the manual gate.
-        String shown=Telemetry.gearText(gear,sel,prof);
-        text(c,shown,CR-108,base,shown.length()>1?66:84,"R".equals(shown)?RED:TEXT,Paint.Align.CENTER);
-        // 6MT: the cluster's shift recommendation (EMS_H12), small above the gear.
-        text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),CR-108,base-80,24,BLUE,Paint.Align.CENTER);
+    /** timer null (previews, the phone): an idle one, without the words that say to tap it. */
+    public void draw(Canvas c,Telemetry.Sample[] samples,LapTimer timer,long time,VehicleProfile profile){lap=timer==null?idle:timer;frame(c,samples,null,null,profile,time,null);}
+    @Override void trim(){super.trim();strip.trim();}
+    private boolean mt(){return prof.trans==VehicleProfile.Trans.MT;}
+
+    @Override protected void ground(Canvas c){
+        rect(c,0,52,800,port?2000:480,bg);
+        if(port)portGround(c);else{topGround(c);plate(c,12,339,372,468);plate(c,LAP_L,LAP_T,LAP_R,LAP_B);}
+        lower(c,true);lapGround(c);c.restore();
     }
-    private void gforce(Canvas c){
-        card(c,UiText.t("G-포스"),RL,T0,RR,B1);
-        float cx=(RL+RR)/2,cy=(T0+B1)/2+8,rad=72;
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(8);p.setColor(T(0x338fd0f0));c.drawCircle(cx,cy,rad,p);
-        p.setStrokeWidth(3);p.setColor(T(BLUE));c.drawCircle(cx,cy,rad,p);
-        p.setStrokeWidth(1);p.setColor(T(0x668fd0f0));c.drawCircle(cx,cy,rad/2,p);
-        c.drawLine(cx-rad,cy,cx+rad,cy,p);c.drawLine(cx,cy-rad,cx,cy+rad,p);
-        p.setStyle(Paint.Style.FILL);
-        float gx=v(11),gy=v(12);boolean ok=!Float.isNaN(gx)&&!Float.isNaN(gy);
-        float k=ok?Telemetry.pinG(gx,gy,1.2f)/1.2f:0,x=ok?gx*k*rad:0,y=ok?gy*k*rad:0;   // braking (-) up, as the body is thrown   // pinned to the rim, not to the square around it
-        p.setColor(T(0x55ff4059));c.drawCircle(cx+x,cy+y,12,p);p.setColor(T(RED));c.drawCircle(cx+x,cy+y,7,p);
-        text(c,ok?Fmt.f("%.2f g",(float)Math.sqrt(gx*gx+gy*gy)):"— g",RR-14,B1-14,15,TEXT,Paint.Align.RIGHT);
+    @Override protected void live(Canvas c){
+        if(port)portLive(c);else topLive(c);
+        lower(c,false);lapLive(c);c.restore();
     }
-    /** Overview typeface (Typeface.DEFAULT) throughout. */
-    private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);
-        p.setTextAlign(align);NumText.draw(c,t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
+    /** The temperatures, then the canvas left at the lap card's place (the caller restores it): 폰 세로 has both at 776 wide, one under the other. */
+    private void lower(Canvas c,boolean still){
+        c.save();if(port){c.translate(12-12*ZT,PT-349*ZT);c.scale(ZT,ZT);}if(still)tempsGround(c);else tempsLive(c);c.restore();
+        c.save();if(port){c.translate(12-LAP_L*ZL,PL-LAP_T*ZL);c.scale(ZL,ZL);}
+    }
+    private void tempsGround(Canvas c){
+        float y=port?375:365;   // 폰 세로: a lower card, the names 10 nearer their numbers
+        if(mt()){name(c,"클러치 페달",252,y,14,acc,LEFT);rr(c,252,442,350,448,3,trk);}
+        for(int i=0;i<temps();i++){float x=28+step()*i;name(c,TN[i],x,y,14,acc,LEFT);tempGround(c,i,x,x+step()-14);}
+    }
+    private void lapGround(Canvas c){
+        name(c,"랩 타이머",394,365,14,acc,LEFT);rect(c,611,353,612,455,line);for(int i=0;i<3;i++)name(c,LN[i],627,378+35*i,14,mut,LEFT);
+    }
+    private void tempsLive(Canvas c){
+        if(mt()){float k=v(Telemetry.CLUTCH);val(c,Float.isNaN(k)?"—":t(k>0?"밟음":"뗌"),252,424,37,Float.isNaN(k)?mut:k>0?acc:fg,LEFT);if(k>0)rr(c,252,442,350,448,3,acc);}
+        for(int i=0;i<temps();i++){float x=28+step()*i,q=v(TS[i]);String n=fmt("%.0f",q);val(c,n,x,424,40,warn(TS[i],q,fg),LEFT);if(!Float.isNaN(q))deg(c,n,x,424,40);tempLive(c,i,q,x,x+step()-14);}
+    }
+
+    // ---- the car's upper card ----
+    private void topGround(Canvas c){
+        plate(c,12,64,788,331);rpmGround(c,28,112,772,154,6,20);
+        text(c,"km/h",352,312,18,mut,LEFT,REG);
+        gearGround(c,412,177,510,312);for(int g=1;g<=prof.topGear;g++)dot(c,526,stepY(g),3,mix(mut,face,.45f));
+        text(c,NumText.str((char)('0'+prof.topGear)),526,188,14,mut,MID,scale());text(c,"1",526,311,14,mut,MID,scale());
+        for(int i=0;i<2;i++){float y=177+75*i;name(c,PN[i],546,y+11,14,acc,LEFT);text(c,PU[i],633,y+44,13,mut,LEFT,REG);rr(c,546,y+52,652,y+60,4,trk);}
+        gGround(c,718,227,50);text(c,"G",768,312,14,mut,RIGHT,REG);
+    }
+    private void topLive(Canvas c){
+        val(c,fmt("%.0f",v(0)),113,101,38,on(v(0)),RIGHT);text(c,"rpm",119,101,14,mut,LEFT,REG);
+        String n=PowerBand.barsNote(prof.redline);if(n!=null)text(c,n,772,101,13,mut,RIGHT,REG);   // RPM 바에 토크 농담: how far it has learned
+        rpmLive(c,28,112,772,154,6,20);
+        val(c,fmt("%.0f",v(7)),344,312,190,on(v(7)),RIGHT);
+        text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),384,210,26,acc,MID,BOLD);   // the cluster's shift recommendation (EMS_H12)
+        gearLive(c,412,177,510,312,126);float g=v(8);if(g>=1&&g<=prof.topGear)dot(c,526,stepY((int)g),5,acc);
+        for(int i=0;i<2;i++){float y=177+75*i,q=v(PS[i]);val(c,fmt(PF[i],q),628,y+44,36,on(q),RIGHT);cut(c,546,546+106*clamp(q/100,0,1),546,y+52,652,y+60,4,acc);}
+        gLive(c,718,227,50);val(c,g(),752,312,34,fg,RIGHT);
+    }
+    private float stepY(int g){return 291-91*(g-1)/(prof.topGear-1f);}
+
+    // ---- 폰 세로, 800 wide from under the header down: the two cards at PY, the temperatures at PT, the lap timer at PL (ZT, ZL times the car's) ----
+    private static final float PY=46,PT=858,PL=1126,ZT=776/360f,ZL=776/(LAP_R-LAP_L);
+    private void portGround(Canvas c){
+        c.save();c.translate(0,PY);
+        plate(c,12,12,788,488);rpmGround(c,36,102,764,174,10,38);text(c,"km/h",596,474,30,mut,RIGHT,REG);
+        gearGround(c,622,212,764,436);firm(c,"1",624,474,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474,28,mut,RIGHT);
+        for(int g=1;g<=prof.topGear;g++)dot(c,stepX(g),464,4,mix(mut,face,.45f));
+        plate(c,12,500,788,800);
+        for(int i=0;i<2;i++){float y=527+134*i;firm(c,t(PN[i]),36,y+20,28,acc,LEFT);text(c,PU[i],372,y+84,28,mut,LEFT,REG);rr(c,36,y+98,424,y+112,7,trk);}
+        gGround(c,626,618,98);text(c,"G",704,780,28,mut,LEFT,REG);
+        c.restore();plate(c,12,PT,788,PT+119*ZT);plate(c,12,PL,788,PL+129*ZL);
+    }
+    private void portLive(Canvas c){
+        c.save();c.translate(0,PY);
+        val(c,fmt("%.0f",v(0)),198,82,74,on(v(0)),RIGHT);text(c,"rpm",208,82,28,mut,LEFT,REG);rpmLive(c,36,102,764,174,10,38);
+        val(c,fmt("%.0f",v(7)),596,436,316,on(v(7)),RIGHT);text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),693,206,32,acc,MID,BOLD);
+        gearLive(c,622,212,764,436,190);float g=v(8);if(g>=1&&g<=prof.topGear)dot(c,stepX((int)g),464,7.5f,acc);
+        for(int i=0;i<2;i++){float y=527+134*i,q=v(PS[i]);val(c,fmt(PF[i],q),362,y+84,78,on(q),RIGHT);cut(c,36,36+388*clamp(q/100,0,1),36,y+98,424,y+112,7,acc);}
+        gLive(c,626,618,98);val(c,g(),694,780,64,fg,RIGHT);
+        if(shiftNow()&&(now/100)%2==0)outline(c,8,8,792,492,Look.R_CARD+4,4,zone);   // the page edge's shift blink (PitRenderer.drawBody), round this card
+        c.restore();
+    }
+    private float stepX(int g){return 651+84*(g-1)/(prof.topGear-1f);}
+
+    // ---- parts ----
+    private static final String[] PN={"스로틀","브레이크"},PU={"%","bar"},PF={"%.0f","%.1f"},LN={"지난 랩","최고 랩","최고 대비"},TN={"흡기","냉각수","클러치 홀수","클러치 짝수"};
+    private static final int[] PS={Telemetry.THROTTLE_POS,10},TS={Telemetry.INTAKE,2,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN};
+    private static final float[] TLO={-20,40,40,40},THI={100,130,200,200};
+    private int temps(){return mt()?2:4;}
+    private float step(){return mt()?112:84;}
+    private float at(float rpm,float l,float rr){return l+(rr-l)*clamp(rpm/prof.maxRpm,0,1);}
+    private void rpmGround(Canvas c,float l,float t,float rr,float b,float rad,float num){
+        rr(c,l,t,rr,b,rad,trk);cut(c,at(prof.redline,l,rr),rr,l,t,rr,b,rad,mix(zone,trk,.38f));marks(c,rr,soft,0xffffffff,l,t,rr,b,num);
+    }
+    private PowerCurve.Shade sh;   // RPM 바에 토크 농담, else null
+    private int shaded(){return mix(trk,bg,.6f);}
+    /** The scale inside the bar, up to x: a gap at each 500 rpm (the half ones short) and the thousands, each left of its gap, in ink
+     *  (0: by the shade's colour there) and from the redline on in hot. */
+    private void marks(Canvas c,float x,int ink,int hot,float l,float t,float rr,float b,float num){
+        for(int i=1;i*500<prof.maxRpm;i++){float q=at(i*500,l,rr),w=i%2==0?1:.5f;if(q-w>x)break;rect(c,q-w,w==1?t:b-(b-t)*.3f,q+w,b,face);}
+        for(int k=1;k*1000<=prof.maxRpm;k++){if(digit(k,l,rr,num)-num*.7f>x)break;digit(c,k,k*1000>=prof.redline?hot:ink!=0?ink:inkOn(PowerBand.lit(sh,k*1000-num*.65f/(rr-l)*prof.maxRpm,acc,shaded())),l,t,rr,b,num);}
+    }
+    /** Thousand k's right edge, and its figure there. */
+    private float digit(int k,float l,float rr,float num){return at(k*1000,l,rr)-num*.35f;}
+    private void digit(Canvas c,int k,int ink,float l,float t,float rr,float b,float num){firm=true;text(c,NumText.str((char)('0'+k)),digit(k,l,rr,num),(t+b)/2+num*.35f,num,ink,RIGHT,scale());firm=false;}
+    private void rpmLive(Canvas c,float l,float t,float rr,float b,float rad,float num){
+        float rpm=v(0),x=at(rpm,l,rr),xr=at(prof.redline,l,rr);boolean match=RevMatch.matched(s,prof)>0;   // 6MT, clutch in: the blip is on a lower gear's rpm
+        sh=match?null:PowerBand.active(prof.redline);
+        if(sh!=null){int tk=shaded();cut(c,l,l+rad,l,t,rr,b,rad,tk);   // RPM 바에 토크 농담: the bar shaded by the learned torque, its round ends and the redline as ever
+            c.save();c.clipRect(l+rad,t,xr,b);strip.draw(c,sh,l,t,rr,b,prof.maxRpm,rpm,prof.redline,acc,tk,zone,zone);c.restore();marks(c,rr,soft,0xffffffff,l,t,rr,b,num);}
+        if(rpm>0){
+            cut(c,l,match?x:Math.min(x,sh!=null?l+rad:xr),l,t,rr,b,rad,match?GRN:acc);if(!match)cut(c,xr,x,l,t,rr,b,rad,zone);
+            c.save();c.clipRect(l,t,x,b);marks(c,x,match?0xff06140a:sh!=null?0:onAcc(),match?0xff06140a:onZone(),l,t,rr,b,num);c.restore();
+            float q=digit((int)Math.ceil(rpm/1000),l,rr,num),h=x>q-num*.7f-3&&x<q+3?num*.35f+3:0;   // over a figure the needle leaves it free
+            rect(c,x-1.5f,t-3,x+1.5f,(t+b)/2-h,fg);rect(c,x-1.5f,(t+b)/2+h,x+1.5f,b+3,fg);}
+        ColdRpm.hbar(c,l,t,rr,b,prof.maxRpm,4);
+    }
+    private void gearGround(Canvas c,float l,float t,float rr,float b){rr(c,l,t,rr,b,Look.R_CARD,mix(dim,face,.45f));}
+    private void gearLive(Canvas c,float l,float t,float rr,float b,float size){
+        String g=gear();boolean on=!"—".equals(g),rev="R".equals(g),m=manualGate(g);if(on)rr(c,l,t,rr,b,Look.R_CARD,rev?zone:acc);
+        int ink=!on?mut:rev?onZone():onAcc();char k=g.charAt(m?1:0);float z=size*(!on?.5f:k>='0'&&k<='9'?1:.8f);   // letters are wider than digits
+        firm=true;text(c,m?NumText.str(k):g,(l+rr)/2,(t+b)/2+z*.355f,z,ink,MID,REG);firm=false;   // on the bright face a thin stroke looks thinner still
+        if(m)text(c,"M",l+size*.08f,t+size*.155f,size*.15f,ink,LEFT,BOLD);   // the DCT's manual gate: the gear as large as in D, a small M over it
+    }
+    /** A temperature's bar: a mark where its warnings start (Tiles.level), and from there on in their colours. */
+    private float from(int i,int level,float x,float xx){int v=(int)THI[i];while(v>TLO[i]&&Tiles.level(TS[i],v-1)>=level)v--;return Tiles.level(TS[i],v)>=level?x+(xx-x)*(v-TLO[i])/(THI[i]-TLO[i]):xx;}
+    private void tempGround(Canvas c,int i,float x,float xx){
+        rr(c,x,442,xx,448,3,trk);for(int k=1;k<=2;k++){float q=from(i,k,x,xx);if(q<xx)rect(c,q-1,442,q+1,448,k==1?AMB:red);}
+    }
+    private void tempLive(Canvas c,int i,float q,float x,float xx){
+        float e=x+(xx-x)*clamp((q-TLO[i])/(THI[i]-TLO[i]),0,1);if(Tiles.level(TS[i],q)==0){cut(c,x,e,x,442,xx,448,3,acc);return;}
+        float a=from(i,1,x,xx),r=from(i,2,x,xx);cut(c,x,a,x,442,xx,448,3,acc);cut(c,a,Math.min(e,r),x,442,xx,448,3,AMB);cut(c,r,e,x,442,xx,448,3,red);
+    }
+    private static final float G_EDGE=1.2f;
+    /** 0.4 and 0.8 G rings, the rim at 1.2 G. */
+    private void gGround(Canvas c,float x,float y,float rad){
+        dot(c,x,y,rad,mix(bg,face,.6f));int k=mix(mut,face,.42f);
+        ring(c,x,y,rad/3,1,k);ring(c,x,y,rad*2/3,1,k);line(c,x-rad,y,x+rad,y,1,k);line(c,x,y-rad,x,y+rad,1,k);ring(c,x,y,rad,2.5f,mix(acc,face,.62f));
+    }
+    private void gLive(Canvas c,float x,float y,float rad){
+        float gx=v(11),gy=v(12);if(Float.isNaN(gx)||Float.isNaN(gy))return;
+        float f=Telemetry.pinG(gx,gy,G_EDGE)/G_EDGE*rad;   // braking (-) up, as the body is thrown; pinned to the rim
+        dot(c,x+gx*f,y+gy*f,Math.max(8,rad*.125f),acc);dot(c,x+gx*f,y+gy*f,Math.max(5.5f,rad*.085f),fg);
+    }
+    private String g(){float x=v(11),y=v(12);return fmt("%.2f",(float)Math.sqrt(x*x+y*y));}
+    /** The current lap large, with its number and what a tap / hold does; the last, the best and the difference to it. */
+    private void lapLive(Canvas c){
+        int q=lap.state();boolean stop=q==LapTimer.STOPPED;long d=lap.delta();boolean none=d==Long.MIN_VALUE;
+        if(q!=LapTimer.IDLE)text(c,Fmt.f(t("%d랩"),lap.laps+1),597,365,16,acc,RIGHT,BOLD);
+        val(c,LapTimer.format(lap.current(now)),394,421,49,q==LapTimer.IDLE?mut:stop?AMB:fg,LEFT);
+        if(lap!=idle)text(c,t(q==LapTimer.RUNNING?"탭: 다음 랩 · 길게: 정지":stop?"탭: 계속 · 길게: 초기화":"탭: 시작"),395,450,13,stop?AMB:mut,LEFT,REG);
+        val(c,LapTimer.format(lap.last),774,378,23,fg,RIGHT);val(c,LapTimer.format(lap.best),774,413,23,lap.best<0?fg:YEL,RIGHT);
+        val(c,none?"—":LapTimer.formatDelta(d),774,448,23,none?fg:d<0?GRN:zone,RIGHT);
     }
 }

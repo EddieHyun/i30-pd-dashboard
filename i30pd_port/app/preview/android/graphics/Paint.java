@@ -21,6 +21,7 @@ public class Paint {
     public void setAlpha(int a){color=(color&0xffffff)|((a&255)<<24);}
     public void setStyle(Style s){style=s;}
     public void setStrokeWidth(float w){width=w;}
+    public float getStrokeWidth(){return width;}
     public void setStrokeCap(Cap c){cap=c;}
     public Cap getStrokeCap(){return cap;}
     public enum Join{MITER,ROUND,BEVEL}

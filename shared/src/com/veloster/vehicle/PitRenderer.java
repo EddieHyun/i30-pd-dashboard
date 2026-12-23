@@ -59,7 +59,7 @@ public final class PitRenderer {
     private final GaugeRenderer gaugeRenderer=new GaugeRenderer();
     private final GraphRenderer graphRenderer=new GraphRenderer();
     private final PerformanceRenderer performanceRenderer=new PerformanceRenderer();
-    private final RaceRenderer raceRenderer=new RaceRenderer();
+    private final RaceRenderer raceRenderer=new RaceRenderer();private final RecordsRenderer recordsRenderer=new RecordsRenderer();
     private final NumText.Memo widths=new NumText.Memo();   // fitted(): card titles
     private final NumText.Memo peakW=new NumText.Memo();   // peakTag(): apart, so 13 peaks do not push the titles out
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();   // fittedNumber: digit widths per size
@@ -95,6 +95,8 @@ public final class PitRenderer {
      *  l, r, b scene px to fill the phone's area; off: the car's picture. The car never calls it. */
     /** The phone's RPM 세로 배치: the 타코 dial without its arc cells (TachoCluster.bare), set round the recording. */
     public static void tachoBare(boolean on){TachoCluster.bare=on;}
+    /** 폰 세로 (Board, Pages.tall): 퍼포먼스 and 기록 in their own arrangement, taller than the car's screen. */
+    public static void tall(boolean on){PlateKit.port=on;}
     /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.overlay), not drawn; on starts empty. */
     public static void lookOverlay(boolean on){ClusterKit.overlay=on;if(on){ClusterKit.ovDot=-1;ClusterKit.ovDots=0;ClusterKit.ovBand=null;}}
     /** What the last noted frame had: {look, count} (count 0: none), the band's line or null. */
@@ -261,7 +263,7 @@ public final class PitRenderer {
     public DriveStats stats(){return stats;}
     private boolean symmetric;
     private int page;
-    private LapTimer lap=new LapTimer();
+    private LapTimer lap;   // the car's (VehicleDash); none on the phone and in previews
     private GraphLayout graphLayout;
     private GaugeLayout gaugeLayout;
     private OverviewLayout overviewLayout=new OverviewLayout();
@@ -471,17 +473,20 @@ public final class PitRenderer {
     public static volatile boolean stillOn=true;
     private boolean cluster;   // the last draw's
     private int stillPage(boolean media){
-        if(!stillOn||graphLayout!=null||gaugeLayout!=null)return 0;
+        if(!stillOn||graphLayout!=null||PlateKit.port)return 0;
+        if(gaugeLayout!=null)return 4;
         if(!symmetric)return media||cluster?0:3;   // 전체 조망 (drawDashboard)
         if(page==PAGE_RACE&&!media)return 1;
         if(page==PAGE_CLASSIC)return 2;   // 클래식 (ClusterRenderer layout 0)
+        if(page==PAGE_PERFORMANCE)return 5;
+        if(page==PAGE_RECORDS)return 6;
         return 0;
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
         if(which==3&&!ovEdit)keepPeaks(now);
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
         int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
-        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):overviewKey());
+        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):which==3?overviewKey():which==4?gaugeRenderer.stillKey(gaugeLayout,profile):performanceRenderer.stillKey(profile));   // 5, 6: 퍼포먼스 and 기록 by the profile and the language alone
         if(k==0)k=1;
         if(stillBmp==null||k!=stillKey){
             stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
@@ -511,7 +516,7 @@ public final class PitRenderer {
     private boolean lpP(){return stillLayer!=RaceRenderer.STILL;}
     /** The pass under way (RaceRenderer.ALL / STILL / LIVE), for every renderer that keeps layers. */
     private int stillLayer;
-    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;}
+    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;gaugeRenderer.layer=l;performanceRenderer.layer=l;recordsRenderer.layer=l;}
     /** The page on show (no header): the body of draw(), and of the settings' still backdrop. */
     private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         int scr=page+ClusterPicker.F1;
@@ -526,7 +531,7 @@ public final class PitRenderer {
         else if(symmetric&&page==PAGE_PERFORMANCE)performanceRenderer.draw(c,samples,lap,now,profile);
         else if(symmetric&&page==PAGE_SHOW)showRenderer.draw(c,samples,frameTime,profile);
         else if(symmetric&&page==PAGE_RACE)raceRenderer.draw(c,samples,cue,frameTime,stats,profile,media,music,artwork);
-        else if(symmetric&&page==PAGE_RECORDS)raceRenderer.drawRecords(c,stats,frameTime);
+        else if(symmetric&&page==PAGE_RECORDS)recordsRenderer.draw(c,samples,stats,frameTime,profile);
         else if(symmetric&&page==PAGE_MANUAL){mtSport.shiftTarget=shiftTarget;mtSport.frame(c,samples,model,stats,profile,frameTime,null);}
         else if(symmetric&&page==PAGE_ECO)eco.frame(c,samples,model,stats,profile,frameTime,null);
         else if(symmetric&&page==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,profile,frameTime,null);}
@@ -536,7 +541,7 @@ public final class PitRenderer {
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
         // Pages without their own shift light (performance, show, every cluster layout) get the race tab's cue from the same
         // shift target: the page edge blinks red (100 ms, as on the race tab).
-        if(stillLayer!=RaceRenderer.STILL&&graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page))
+        if(stillLayer!=RaceRenderer.STILL&&!PlateKit.port&&graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page))
             &&(frameTime/100)%2==0){
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3-PixelCluster.extL*4,55,797+PixelCluster.extR*4,478+PixelCluster.extB*4,paint);   // the phone's widened 8비트 · 아케이드: its edge (else 0)
             paint.setStyle(Paint.Style.FILL);
@@ -580,7 +585,7 @@ public final class PitRenderer {
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){restyle();EcoCluster.drop();}
     /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
-    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
     /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
     private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
@@ -1407,7 +1412,7 @@ public final class PitRenderer {
             if(pg==PAGE_PERFORMANCE)performanceRenderer.draw(c,samples,null,frameTime,profile);
             else if(pg==PAGE_SHOW)showRenderer.draw(c,samples,frameTime,profile);
             else if(pg==PAGE_RACE)raceRenderer.draw(c,samples,cue,frameTime,stats,profile,false,null,null);
-            else if(pg==PAGE_RECORDS)raceRenderer.drawRecords(c,stats,frameTime);
+            else if(pg==PAGE_RECORDS)recordsRenderer.draw(c,samples,stats,frameTime,profile);
             else if(pg==PAGE_MANUAL)mtSport.frame(c,samples,thModel,stats,profile,frameTime,null);
             else if(pg==PAGE_ECO)eco.frame(c,samples,thModel,stats,profile,frameTime,null);
             else if(pg==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,thModel,stats,profile,frameTime,null);}

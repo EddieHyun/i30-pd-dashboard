@@ -2544,7 +2544,7 @@ public final class VehicleDash extends View implements Runnable {
     // 게이지 grid, 그래프 1분 · 5분, 기록's runs ----
     static final float[] F1_MEDIA_SMALL={18,436,70,480},F1_MEDIA_BIG={518,72,758,312},F1_PREV={494,436,580,480},
         RACE_MEDIA={500,104,788,184},RACE_PREV={508,410,594,440},
-        GAUGE_GRID={650,52,788,GaugeRenderer.GRID_B+2},GRAPH_1M={628,52,702,GaugeRenderer.GRID_B+2},GRAPH_5M={708,52,782,GaugeRenderer.GRID_B+2},RECORDS_RUNS={0,60,800,250};
+        GAUGE_GRID={650,52,788,GaugeRenderer.GRID_B+2},GRAPH_1M={628,52,702,GaugeRenderer.GRID_B+2},GRAPH_5M={708,52,782,GaugeRenderer.GRID_B+2},RECORDS_RUNS=RecordsRenderer.TAP;
     /** F1's shift target − (plus false) or + (true), beside the media keys when they show. */
     static float[] f1Step(boolean media,boolean plus){float l=plus?(media?440:740):(media?210:548);return new float[]{l,436,l+42,480};}
     private static boolean on(float[] b,float x,float y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}

@@ -20,15 +20,23 @@ public final class PhoneCards {
     private void ground(Canvas c,int w,int h){p.setColor(Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);}
     /** cols x rows gauges over w x h: sig[i] the value, look[i] 0 원형 1 막대 2 숫자. */
     public void gauges(Canvas c,int w,int h,int cols,int rows,int[] sig,int[] look,Telemetry model,long now){
-        ground(c,w,h);
+        ground(c,w,h);begin(model,now);
+        float cw=w/(float)cols,ch=h/(float)rows,k=Math.min(cw/CELL_W,ch/CELL_H);int n=cols*rows;
+        for(int i=0;i<n;i++){float x=(i%cols)*cw,y=(i/cols)*ch;   // each card fills its place: the same gap on every phone
+            c.save();c.translate(x+4*k,y+4*k);c.scale(k,k);gauges.card(c,i,sig[i],look[i],cw/k-8,ch/k-8);c.restore();
+            float[] r=rect(i);r[0]=x;r[1]=y;r[2]=x+cw;r[3]=y+ch;}
+        while(rects.size()>n)rects.remove(rects.size()-1);
+    }
+    private void begin(Telemetry model,long now){
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] s=st!=null?st.samples.clone():model.snapshot(now);
         Glide.rpm(s,st!=null?st.at:now,now);Glide.bars(s,st!=null?st.at:now,now);   // as PitRenderer.draw: needles and bars glide, numbers do not
         ColdRpm.shown=st!=null?st.cold:0;   // 냉간 한계 on the rpm card, as PitRenderer.draw
-        float cw=w/(float)cols,ch=h/(float)rows,k=Math.min(cw/CELL_W,ch/CELL_H);int n=cols*rows;
-        for(int i=0;i<n;i++){float x=(i%cols)*cw+(cw-GaugeRenderer.CARD_W*k)/2,y=(i/cols)*ch+(ch-GaugeRenderer.CARD_H*k)/2;
-            c.save();c.translate(x,y);c.scale(k,k);gauges.card(c,sig[i],look[i],s[sig[i]]);c.restore();
-            float[] r=rect(i);r[0]=(i%cols)*cw;r[1]=(i/cols)*ch;r[2]=r[0]+cw;r[3]=r[1]+ch;}
-        while(rects.size()>n)rects.remove(rects.size()-1);
+        gauges.begin(s,model,now,st!=null?st.profile:model.profile());
+    }
+    /** n gauge cards filling {x, y, w, h} each (퍼포먼스 · 기록 가로's side band, Pages.sideFaces): the first round, the others their last minute. */
+    public void side(Canvas c,java.util.List<float[]> at,int[] sig,int n,Telemetry model,long now){
+        begin(model,now);
+        for(int i=0;i<n;i++){float[] o=at.get(i);float k=Math.min(o[2]/GaugeRenderer.CARD_W,o[3]/GaugeRenderer.CARD_H);c.save();c.translate(o[0],o[1]);c.scale(k,k);gauges.card(c,i,sig[i],i==0?0:2,o[2]/k,o[3]/k);c.restore();}
     }
     private final TimeStack stack=new TimeStack();
     /** Phone px per dp (Board sets it): the portrait stack's text. */

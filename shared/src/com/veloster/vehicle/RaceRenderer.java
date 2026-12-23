@@ -12,7 +12,7 @@ import java.util.Locale;
  * bar on top; RPM, boost (with session peak) and a 2x2 temperature/pedal grid on the left; gear and G in the middle;
  * speed, a TPMS corner grid and a steering cell on the right (a 6MT adds a clutch cell left of the brake bar, a
  * diesel shows DPF in the SPARK slot); a trip line at the bottom (an acceleration-run banner while one runs).
- * drawRecords() is the second page of the same tab: acceleration runs and session peaks (DriveStats). Brake pressure has its own bar cell under RPM and the
+ * Brake pressure has its own bar cell under RPM and the
  * accelerator pedal its own bar cell under speed; fuel flow is text only (it follows pedal, load and rpm, so a second bar adds little). Only received samples; missing ones show a dash. */
 public final class RaceRenderer {
     /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
@@ -56,12 +56,8 @@ public final class RaceRenderer {
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
 
-    /** 기록 page (drawRecords): B's thin numbers from 26 px. The race page keeps the regular face (owner 12-19 item 366: race as before B). */
-    private boolean thin;
-    private Typeface num(float size,Typeface base){return thin?ThemeShapes.num(size,base):base;}
     /** cue/target come from the F1 tab's shift target (ShiftGuide); now drives the blink and the upshift pop. */
     public void draw(Canvas c,Telemetry.Sample[] samples,ShiftGuide.Cue shiftCue,long frameTime,DriveStats stats,VehicleProfile profile,boolean media,MediaState.Snapshot track,Bitmap cover){
-        thin=false;
         s=samples;cue=shiftCue;now=frameTime;st=stats;prof=profile;mediaOn=media;music=track;artwork=cover;
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
         if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
@@ -142,8 +138,6 @@ public final class RaceRenderer {
         text(c,t,x,y,size,color,Paint.Align.LEFT);
     }
     private void box(Canvas c,float l,float t,float rr,float b,int fill){
-        // 기록 page: B round faces, no frame, like the other B screens; a warning tints the face (owner 12-20 remnants 1)
-        if(thin){p.setStyle(Paint.Style.FILL);p.setColor(fill==D()?Look.mix(Look.S2,D(),.25f):Look.map(fill));r.set(l,t,rr,b);c.drawRoundRect(r,Look.R_CARD,Look.R_CARD,p);return;}
         // square cells with their frame as before B: the screen is full of numbers (owner 12-19 item 356)
         if(ThemeShapes.cell(c,p,cellPath,cellRect,l,t,rr,b,T(fill),T(LINE)))return;
         p.setStyle(Paint.Style.FILL);p.setColor(T(fill));c.drawRect(l,t,rr,b,p);
@@ -176,7 +170,7 @@ public final class RaceRenderer {
         p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);float uw=p.measureText(unit);   // the face text() drew the unit in: in LIVE the unit was not drawn and the paint still held the last value's face
         float room=rr-14-uw-(l+8),w=rwidth(value,size);   // six record cells are ~123 px: 6242 or +1.52 at 38 px ran into the next cell
         rnumber(c,value,rr-14-uw,b-10,w>room?size*room/w:size,color);
-        if(color==D()&&!thin)ThemeShapes.ring(c,p,l,t,rr,b);
+        if(color==D())ThemeShapes.ring(c,p,l,t,rr,b);
     }
     /** Bar cell (188..228) under RPM/speed: caption left, reading right, a 30-block bar (F1 pedal style).
      * fromRight fills right to left (brake), mirroring the accelerator across the gear column. */
@@ -407,7 +401,7 @@ public final class RaceRenderer {
     }
     /** Text size at most size that keeps s within width (a 4-digit -1016 °/s or +12.7 Nm in the steer cells). */
     private float fit(String s,float size,float width){
-        p.setTypeface(num(size,Typeface.DEFAULT));p.setTextSize(size);float w=p.measureText(s);return w>width?size*width/w:size;
+        p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);float w=p.measureText(s);return w>width?size*width/w:size;
     }
     /** Filled shape from wheel units (x right, y down, rim radius 1) scaled to radius r about the origin. */
     private static Path shape(float[] xy,float r){
@@ -478,54 +472,8 @@ public final class RaceRenderer {
             "CAR AVG "+fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L","ODO "+fmt("%.0f",v(Telemetry.ODOMETER))+"km"};
         for(int i=0;i<item.length;i++)text(c,item[i],L+w*i+w/2,469,13,i==0&&v(Telemetry.BAT_VOLTAGE)<12?AMBER:WHITE,Paint.Align.CENTER);
     }
-    /** Records page: the three acceleration runs on top, session peaks below. */
-    public void drawRecords(Canvas c,DriveStats stats,long frameTime){
-        thin=true;
-        st=stats;now=frameTime;
-        // Five runs in a row: the three acceleration runs, 100-0 braking (metres) and 400 m from a stop.
-        float w=(R-L-32)/5;
-        for(int i=0;i<5;i++){
-            float l=L+i*(w+8),rr=l+w;boolean live;String title,best,all,big,unit,sub,hint;
-            if(i<3){live=st.running[i];title=run(i);best=fmt("%.2f",st.best[i]);all=fmt("%.2f",Records.best(Records.runKey(i)));
-                big=fmt(live?"%.1f":"%.2f",live?(now-st.runStart[i])/1000f:st.last[i]);unit="s";sub="";hint=com.veloster.i18n.UiText.t(i==0?"정지에서 출발":"달리면서 가속");}
-            else if(i==3){live=st.brakeRunning;title="100→0";best=fmt("%.1f",st.brakeBestM);all=fmt("%.1f",Records.best(Records.BRAKE));
-                big=live?fmt("%.1f",(now-st.brakeStart)/1000f):fmt("%.1f",st.brakeLastM);unit=live?"s":"m";
-                sub=live||Float.isNaN(st.brakeLastS)?"":fmt("%.2f",st.brakeLastS)+" s";hint=com.veloster.i18n.UiText.t("100에서 급제동");}
-            else{live=st.quarterRunning;title="400 m";best=fmt("%.2f",st.quarterBestS);all=fmt("%.2f",Records.best(Records.QUARTER));
-                big=fmt(live?"%.1f":"%.2f",live?(now-st.quarterStart)/1000f:st.quarterLastS);unit="s";
-                sub=live?fmt("%.0f",st.quarterDist)+" m":Float.isNaN(st.quarterTrap)?"":fmt("%.0f",st.quarterTrap)+" km/h";hint=com.veloster.i18n.UiText.t("정지에서 출발");}
-            boolean has=!best.equals("—");
-            box(c,l,60,rr,250,PANEL);
-            text(c,title+(i<4?" km/h":""),l+10,82,14,MUTED,Paint.Align.LEFT);
-            text(c,"BEST "+best,rr-10,104,13,has?GREEN:MUTED,Paint.Align.RIGHT);
-            text(c,"ALL-TIME "+all,rr-10,122,11,MUTED,Paint.Align.RIGHT);   // 기록실: kept across drives
-            text(c,unit,rr-10,200,14,MUTED,Paint.Align.RIGHT);
-            text(c,big,rr-26,200,fit(big,50,w-46),live?AMBER:WHITE,Paint.Align.RIGHT);
-            if(!sub.isEmpty())text(c,sub,rr-10,222,13,live?AMBER:MUTED,Paint.Align.RIGHT);
-            text(c,live?com.veloster.i18n.UiText.t("측정하는 중"):hint,l+10,242,11,live?AMBER:MUTED,Paint.Align.LEFT);
-        }
-        String[] name={"MAX LAT G","MAX DECEL","MAX BOOST","MAX RPM","MAX SPEED"};
-        String[] val={fmt("%.2f",st.maxLat),fmt("%.2f",st.maxDecel),fmt("%+.2f",st.maxBoost),fmt("%.0f",RpmText.step(st.maxRpm)),fmt("%.0f",st.maxSpeed)};
-        String[] unit={"g","g","bar","rpm","km/h"};
-        // 7DCT: a sixth cell with the session's hottest odd / even clutch, once the TCU has answered (5 cells otherwise)
-        boolean ct=!Float.isNaN(st.maxClutchOdd)||!Float.isNaN(st.maxClutchEven);int n=ct?6:5;
-        float w5=(R-L-8*(n-1))/n;
-        for(int i=0;i<5;i++)cell(c,name[i],val[i],unit[i],L+i*(w5+8),258,L+i*(w5+8)+w5,458,n==6?38:44,WHITE);
-        if(ct){float l=L+5*(w5+8),rr=l+w5;
-            boolean hot=Telemetry.clutchLevel(st.maxClutchOdd)==2||Telemetry.clutchLevel(st.maxClutchEven)==2;
-            box(c,l,258,rr,458,hot?D():PANEL);
-            text(c,"MAX CLUTCH",l+12,282,13,hot?D():MUTED,Paint.Align.LEFT);
-            maxClutch(c,"ODD",st.maxClutchOdd,l,rr,384);maxClutch(c,"EVEN",st.maxClutchEven,l,rr,438);}
-        text(c,com.veloster.i18n.UiText.t("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실"),R,473,12,MUTED,Paint.Align.RIGHT);   // off the screen's edge (was 478 of 480)
-    }
-    private void maxClutch(Canvas c,String name,float t,float l,float rr,float y){
-        int lv=Telemetry.clutchLevel(t),ink=Float.isNaN(t)?MUTED:lv==2?D():lv==1?AMBER:WHITE;   // B: the tinted face keeps the ink, red where hot
-        text(c,name,l+12,y-38,12,lv>0?ink:MUTED,Paint.Align.LEFT);
-        text(c,"°C",rr-10,y,13,MUTED,Paint.Align.RIGHT);
-        text(c,fmt("%.0f",t),rr-32,y,36,ink,Paint.Align.RIGHT);
-    }
     private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(num(size,Typeface.DEFAULT));p.setTextSize(size);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);
         p.setTextAlign(align);NumText.draw(c,t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
     /** Right-aligned numeric readout with a fixed digit cell, so a narrow 1 does not make the reading jitter as it updates. */
@@ -536,7 +484,7 @@ public final class RaceRenderer {
         return total;
     }
     private final Digits digitW=new Digits();
-    private float[] digits(float size){return digitW.of(p,size,num(size,Theme.current().digitWeight==2?Typeface.DEFAULT_BOLD:Typeface.DEFAULT));}   // 기록: thin from 26 px
+    private float[] digits(float size){return digitW.of(p,size,Theme.current().digitWeight==2);}
     /** Digit widths per text size: each number measured its ten digits up to three times a frame (~270 measureText a
      *  frame on the race page, ~250 on 전체 조망, 2026-11-26 car trace). One per Paint (PitRenderer uses it too).
      *  ponytail: 16 sizes round-robin; the cells use a handful, shrunk ones evict. */

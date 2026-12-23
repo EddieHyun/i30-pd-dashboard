@@ -19,6 +19,8 @@ public final class Records {
     public static String runKey(int run){return "run_"+run;}
     /** 100-0 braking distance (m) and its time (s), and the 400 m time (s): each a list of its own, smaller is better. */
     public static final String BRAKE="brake_100",BRAKE_TIME="brake_100_s",QUARTER="quarter_400";
+    /** 기록's five kinds, in its order (RecordsRenderer; CarSums sends their best). */
+    static final String[] SHOWN={runKey(0),runKey(1),runKey(2),BRAKE,QUARTER};
     /** 201 m (1/8 mile) from a stop, seconds (owner 12-18: the 드래그 screen's distance, timed by DriveStats). */
     public static final String EIGHTH="eighth_201";
     /** 다운시프트 맞춤 (owner 12-19 C3): a drive's average |REV| (rpm), smaller is better, with "맞춤 / 다운시프트" after its date. */
@@ -48,6 +50,13 @@ public final class Records {
             if(e==null){Store s=store;String l=s==null?null:s.get(key);e=l==null||l.length()==0?new String[0]:l.split(",");CACHE.put(key,e);}
             return e;
         }
+    }
+    /** Lists are kept here (the car; the phone has no store). */
+    static boolean kept(){return store!=null;}
+    /** The phone: the car's best of a kind (CarSums) as its one entry, without a date. */
+    static void fromCar(String key,double v){
+        synchronized(CACHE){if(store!=null||Float.compare((float)v,best(key))==0)return;
+            CACHE.put(key,Double.isNaN(v)?new String[0]:new String[]{String.format(Locale.US,"%.3f@",v)});}
     }
     public static float best(String key){String[] e=entries(key);return e.length==0?Float.NaN:value(e[0]);}
     /** A finished run or lap, seconds; saved only when it makes the list. */

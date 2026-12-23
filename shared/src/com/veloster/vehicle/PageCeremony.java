@@ -25,19 +25,23 @@ final class PageCeremony {
      *  or 26 px to the left (그래프 · 기록 · 택시), back in place by t .46. 드래그 · 카세트 · 레트로 9종 move on their own. Ends in finish(). */
     void begin(Canvas c,int screen,float t){
         c.save();
-        c.clipRect(0,52,800,480);
+        boolean tall=PlateKit.port;c.clipRect(0,52,800,tall?2000:480);
         if(screen==DRAG||screen==CASSETTE||screen==RETRO||screen==ClusterPicker.TRIPLE)return;
         float travel=DashMotion.remaining(t,0,.46f);
         if(screen==ClusterPicker.GRAPHS||screen==ClusterPicker.TAXI||screen==6)c.translate(-26*travel,0);   // 6: 기록
-        else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),266*(1-z));c.scale(z,z);}   // 21: 워프
+        else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),(tall?730:266)*(1-z));c.scale(z,z);}   // 21: 워프
     }
 
+    /** 폰 세로 (PlateKit.port): each card's top edge {left, right, y}, in the order the phone has them. */
+    private static final float[][] PORT_PERF={{26,774,58},{26,774,546},{26,774,858},{26,774,1126}},
+        PORT_RECORDS={{26,774,58},{26,380,388},{420,774,388},{26,380,690},{420,774,690},{26,774,992}};
     /** The lights over the face begin() moved, then the face's own transform undone. */
     void finish(Canvas c,int screen,float t,int retro,GaugeLayout gauges,OverviewLayout overview,int apex){
         accent=Theme.current().accent|0xff000000;{int m=Theme.modeAccent();if(m!=0)accent=0xff000000|m;}
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
-        if(t<.3f&&screen!=DRAG)box(c,0,52,800,480,Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
+        if(t<.3f&&screen!=DRAG)box(c,0,52,800,PlateKit.port?2000:480,Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
+        if(PlateKit.port){float[][] e=screen==4?PORT_PERF:PORT_RECORDS;for(int i=0;i<e.length;i++)rails(c,e[i][0],e[i][1],e[i][2],delay(t,.05f*i),accent);c.restore();return;}
         int look=PitRenderer.look(screen);
         switch(screen){
             // ---- ours (12-14): each screen's own frame, dial rims and glass, in its 800 x 480 coordinates (look 0 where it has
@@ -63,9 +67,9 @@ final class PageCeremony {
                 rail(c,18,276,276,delay(t,.3f),accent);rail(c,782,524,276,delay(t,.3f),accent);
                 break;
             case 4:   // 퍼포먼스
-                rim(c,694,203,76,127,286,t,accent);
-                rails(c,212,588,64,t,accent);
-                scan(c,212,66,588,328,delay(t,.18f),accent);
+                rim(c,718,227,52,127,286,t,accent);
+                rails(c,26,774,64,t,accent);
+                scan(c,28,112,772,154,delay(t,.18f),accent);
                 break;
             case 5:   // 레이스
                 rails(c,12,788,82,t,accent);
@@ -73,7 +77,7 @@ final class PageCeremony {
                 glint(c,307,103,493,327,delay(t,.22f));
                 break;
             case 6:   // 기록
-                for(int i=0;i<5;i++){float l=16+i*154.4f;rail(c,l+4,l+142,60,delay(t,i*.048f),accent);rail(c,l+4,l+142,257,delay(t,.2f+i*.048f),accent);}
+                for(int i=0;i<5;i++){float l=12+i*156.8f;rail(c,l+14,l+135,60,delay(t,i*.048f),accent);rail(c,l+14,l+135,300,delay(t,.2f+i*.048f),accent);}
                 break;
             case 7:   // 쇼
                 rim(c,400,252,103,140,260,t,accent);
@@ -215,12 +219,12 @@ final class PageCeremony {
     /** The body's top and bottom edge, from the middle out: for faces that change with their look. */
     private void frame(Canvas c,float t){rails(c,14,786,56,t,accent);rails(c,14,786,476,delay(t,.12f),accent);}
     private void gauges(Canvas c,float t,GaugeLayout g){
-        float size=g.dense()?124f/190:1;
+        boolean d=g.dense();
         for(int i=0;i<g.count();i++){
             float x=g.left(i)+g.width()/2,y=g.top(i);
             float f=delay(t,.02f*i);
-            if(g.style(i)==0)rim(c,x,y+107*size,70*size,140,260,f,accent);
-            else rails(c,g.left(i)+14,g.left(i)+g.width()-14,y+42*size,f,accent);
+            if(g.style(i)==0&&Telemetry.label(g.signal(i),0)==null)rim(c,x,y+(d?75:119),d?46:82,180,180,f,accent);
+            else rails(c,g.left(i)+14,g.left(i)+g.width()-14,y+(d?30:38),f,accent);
         }
     }
     private void echo(Canvas c,float x,float y,float radius,float t,int ink){

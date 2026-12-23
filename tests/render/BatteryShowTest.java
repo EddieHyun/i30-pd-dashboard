@@ -42,7 +42,7 @@ public final class BatteryShowTest {
                     final Telemetry m=new Telemetry();t+=5000;final long at=t;feed(m,v[0],v[1],v[2],ref,at);
                     BufferedImage i=at(800,480,58,c->{PitRenderer p=new PitRenderer();p.setOverviewLayout(o);p.draw(c,800,480,false,m,at,0,false,null);},who+"overview "+OverviewLayout.SIZE_NAMES[z]+" style "+st);
                     if(v[0]==64)save(i,"overview_"+lang+(ref?"_ref_":"_")+z+st);n++;}
-                for(int st=0;st<3;st++){final int style=st;for(final int s:ALL)at(252,190,0,c->new GaugeRenderer().card(c,s,style,s(v[s==SOC?0:s==A?1:2])),who+"gauge "+s+" "+st);}
+                for(int st=0;st<3;st++){final int style=st;for(final int s:ALL)at(252,190,0,c->{GaugeRenderer g=new GaugeRenderer();Telemetry.Sample[] q=new Telemetry().snapshot(0);q[s]=s(v[s==SOC?0:s==A?1:2]);g.begin(q,null,0,VehicleProfile.PETROL_DCT);g.card(c,0,s,style,252,190);},who+"gauge "+s+" "+st);}
                 for(final int s:ALL){final Telemetry m=new Telemetry();for(int k=0;k<40;k++)feed(m,v[0],v[1]+(k%7),v[2],ref,t+k*500);final long at=t+20000;
                     at(800,480,53,c->{GraphLayout g=new GraphLayout();for(int k=0;k<GraphLayout.SLOTS;k++)g.signal(k,s);new GraphRenderer().draw(c,m,at,g);},who+"graph "+s);
                     for(final float ml:new float[]{0,18})at(147,98,0,c->{SpareCell k=new SpareCell();k.minLabel=ml;k.draw(c,s,v[s==SOC?0:s==A?1:2]);},who+"phone card "+s);}

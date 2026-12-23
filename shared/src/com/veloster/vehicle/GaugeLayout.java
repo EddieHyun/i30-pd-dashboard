@@ -14,10 +14,10 @@ public final class GaugeLayout {
     public int columns(){return dense?4:3;}
     public boolean dense(){return dense;}
     public void dense(boolean value){dense=value;}
-    public float left(int i){slot(i);return 12+(i%columns())*(dense?196:262);}
-    public float top(int i){slot(i);return 96+(i/columns())*(dense?128:190);}   // 96: under the 40 tall 보기 button (owner 12-14, M8)
-    public float width(){return dense?188:252;}
-    public float height(){return dense?124:186;}
+    public float left(int i){slot(i);return Math.round(12+(i%columns())*(dense?196:261.34f));}   // 8 apart, 12 from the edges
+    public float top(int i){slot(i);return 98+(i/columns())*(dense?126:189);}   // 98: under the 40 tall 보기 button (owner 12-14, M8)
+    public float width(){return dense?188:253;}
+    public float height(){return dense?118:181;}
     public void set(int i,int signal,int style){
         slot(i);
         if(signal<0||signal>=Telemetry.LABELS.length||Telemetry.noSource(signal)||style<0||style>2)throw new IllegalArgumentException("gauge selection");

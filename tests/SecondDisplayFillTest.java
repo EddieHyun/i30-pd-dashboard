@@ -29,7 +29,12 @@ public final class SecondDisplayFillTest {
         float side=0;java.util.List<float[]> spare=Pages.spare(ps,w,spareMin);
         float tile=Float.MAX_VALUE,wide=0;int lay=Pages.spareLayout(screen,spare,d);float[] ts=Pages.tileSize(lay);   // as Board.spareTiles
         for(float[] q:spare){l=Math.min(l,q[0]);r=Math.max(r,q[0]+q[2]);b=Math.max(b,q[1]+q[3]);   // a spare band holds value tiles: it reaches the edge
-            for(float[] o:Pages.spareGrid(q,ts[0],ts[1],Pages.TILE_MIN_DP*d,lay<0&&screen!=ClusterPicker.TAXI)){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
+            if(!Pages.faced(screen))for(float[] o:Pages.spareGrid(q,ts[0],ts[1],Pages.TILE_MIN_DP*d,lay<0&&screen!=ClusterPicker.TAXI)){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
+        if(Pages.faced(screen)&&!spare.isEmpty()){List<float[]> fs=Pages.sideFaces(screen,spare,d);check(!fs.isEmpty(),screen+": faces in its bands");   // 퍼포먼스 · 기록: more of their own cards
+            for(float[] o:fs){boolean dial=Pages.dial(o,d);tile=Math.min(tile,o[2]/d);k=Math.min(k,Math.min(o[2]/(dial?252:Pages.CARD_W),o[3]/(dial?190:Pages.CARD_H)));
+                check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=w&&o[1]+o[3]<=h,screen+": a face inside the phone "+java.util.Arrays.toString(o));
+                for(float[] q:fs)check(q==o||q[0]>=o[0]+o[2]||o[0]>=q[0]+q[2]||q[1]>=o[1]+o[3]||o[1]>=q[1]+q[3],screen+": two faces overlap");
+                for(float[] q:ps)check(q[8]==0||q[4]+q[6]-8*o[4]<=o[0]||o[0]+o[2]<=q[4]+8*o[4]||q[5]+q[7]<=o[1]+8*o[4]||o[1]+o[3]<=q[5]+8*o[4],screen+": a face over the page's own");}}
         for(float[] o:ps)if(o[8]>0)wide=Math.max(wide,100*((o[6]/o[2])/(o[7]/o[3])-1));
         for(java.util.List<float[]> row:byRow.values()){java.util.List<float[]> rr=new java.util.ArrayList<float[]>(row);
             java.util.Collections.sort(rr,new java.util.Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[4],q[4]);}});
@@ -44,9 +49,9 @@ public final class SecondDisplayFillTest {
     static java.util.List<Pages.Page> concat(java.util.List<Pages.Page> a,java.util.List<Pages.Page> b){java.util.List<Pages.Page> l=new java.util.ArrayList<Pages.Page>(a);l.addAll(b);return l;}
     public static void main(String[] a){
         Pages p=Pages.defaults();boolean all=Boolean.getBoolean("fill.table");int n=0,bad=0;StringBuilder out=new StringBuilder();
-        java.util.List<Pages.Page> whole=new java.util.ArrayList<Pages.Page>();for(int s:Pages.dashScreens())if(Pages.rowsFor(s,true)==null){Pages.Page q=new Pages.Page();q.type=Pages.DASH;q.screen=s;whole.add(q);}
+        java.util.List<Pages.Page> whole=new java.util.ArrayList<Pages.Page>();for(int s:Pages.dashScreens())if(Pages.rowsFor(s,true)==null||Pages.faced(s)){Pages.Page q=new Pages.Page();q.type=Pages.DASH;q.screen=s;whole.add(q);}
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:concat(p.of(port),whole)){
-            if(pg.type!=Pages.DASH)continue;   // 주행 · 성능 · 상태 (PhonePage) fill by their own layout: their gutter is checked on the shots
+            if(pg.type!=Pages.DASH||port&&pg.rows==null&&Pages.faced(pg.screen))continue;   // 퍼포먼스 · 기록 가로: whole, with their own faces beside it; 주행 · 성능 · 상태 (PhonePage) fill by their own layout: their gutter is checked on the shots
             if(Pages.cards(pg)||pg.screen==ClusterPicker.CAR3D)continue;   // 게이지 · 그래프: the phone's own card grid (PhoneCardsRenderTest); 내 차: its 3D view over the whole page
             for(float[] s:SHAPES)for(boolean hide:new boolean[]{false,true}){float w=port?s[0]:s[1],h=port?s[1]:s[0];if(!hide)h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(pg,Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the 상단바, and 상단바 숨기기
                 String why=(m[0]>EDGE?"L ":"")+(m[1]>EDGE?"R ":"")+(m[2]>EDGE?"T ":"")+(m[3]>EDGE?"B ":"")+(m[4]>GAP?"gapX ":"")+(m[5]>GAP?"gapY ":"")+(m[6]<MIN_DP?"text ":"")+(m[8]>=Pages.SPARE_MIN_DP?"side ":"")+(m[9]>0&&m[9]<TILE_DP?"narrow ":"")+(m[10]>STRETCH?"wide ":"");   // an empty band a value tile fits in and none was put

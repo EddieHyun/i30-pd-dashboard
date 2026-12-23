@@ -269,17 +269,23 @@ public final class Telemetry {
         Series snapshot(long now,long window){
             int n=0;long left=now-window;
             for(int i=0;i<count;i++){int at=(start+i)%CAPACITY;if(times[at]>=left&&times[at]<=now)n++;}
-            Series result=new Series(n);n=0;
-            for(int i=0;i<count;i++){int at=(start+i)%CAPACITY;if(times[at]<left||times[at]>now)continue;
+            Series result=new Series(n);into(result,now,window);return result;
+        }
+        /** The window's samples into result, as many as it holds; how many. */
+        int into(Series result,long now,long window){
+            int n=0;long left=now-window;
+            for(int i=0;i<count&&n<result.size();i++){int at=(start+i)%CAPACITY;if(times[at]<left||times[at]>now)continue;
                 result.times[n]=times[at];result.values[n]=values[at];result.valid[n]=valid[at];result.breakBefore[n]=breakBefore[at];n++;
             }
-            return result;
+            return n;
         }
     }
     public synchronized Series history(int signal,long now,long window){
         if(signal<0||signal>=LABELS.length||window<=0||window>HISTORY_MS)throw new IllegalArgumentException("history range");
         return history[signal]==null?new Series(0):history[signal].snapshot(now,window);
     }
+    /** The same into a Series the caller keeps (no garbage in a frame): how many samples. */
+    public synchronized int history(int signal,long now,long window,Series into){return history[signal]==null?0:history[signal].into(into,now,window);}
     private int speedUnit=-1, rearView, rawSpeed;
     /** Set once hscan CLU11 speed arrives (i30 PD); OEM speed events then no longer touch signal 7. */
     private boolean hscanSpeed;

@@ -14,7 +14,7 @@ public final class SpareCell {
     private static final float W=com.i30pd.seconddisplay.Pages.CARD_W,H=com.i30pd.seconddisplay.Pages.CARD_H;
     private static final int PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,MUTED=PitRenderer.MUTED;
     private final Paint p=new Paint(3);private final Path path=new Path();private final RectF r=new RectF();
-    private static int T(int c){return Look.map(c);}
+    private boolean info;private int T(int c){return info?Look.info(c):Look.map(c);}
     /** B's thin digits (the car's TachoCluster.light). */
     public static Typeface light(){return TachoCluster.light();}
 
@@ -23,10 +23,12 @@ public final class SpareCell {
     public float minLabel;
     /** RPM's card with a bar under the number (부스트 세로, owner 12-15): rpm over the redline, as the car's column. */
     public boolean rpmBar;
-    public void draw(Canvas c,int sig,float value){
-        panel(c,p,path,r,0,0,W,H,T(PANEL),T(LINE),1);
+    public void draw(Canvas c,int sig,float value){info=false;panel(c,p,path,r,0,0,W,H,T(PANEL),T(LINE),1);text(c,sig,value,W,MUTED,Typeface.DEFAULT);}
+    /** The same card as one of 퍼포먼스 · 기록's faces (owner 12-23): w x h (W x H at least), corners rad, their shade, inks and accent name. */
+    public void face(Canvas c,int sig,float value,float w,float h,float rad){info=true;PlateKit.plate(c,p,r,0,0,w,h,rad);c.translate(0,(h-H)/2);text(c,sig,value,w,BLUE,Typeface.DEFAULT_BOLD);}
+    private void text(Canvas c,int sig,float value,float W,int name,Typeface face){
         float ls=Math.max(13,minLabel);   // a caption grown to its least size sits under the strip, not through it (12-17)
-        fit(c,UiText.t(Telemetry.name(sig)),10,Math.max(22,4+ls),ls,W-20,MUTED,Typeface.DEFAULT);
+        fit(c,UiText.t(Telemetry.name(sig)),10,Math.max(22,4+ls),ls,W-20,name,face);
         fit(c,Tiles.text(sig,value),10,63,32,W-20,PitRenderer.WHITE,light());   // B: the number thin, in text colour
         fit(c,Telemetry.UNITS[sig],10,85,Math.max(11,minLabel*9/11),W-20,MUTED,Typeface.DEFAULT);   // the unit 9 dp at least (12-17: 7 px on a K88)
         if(rpmBar&&sig==0){float f=Tiles.fraction(0,value);p.setStyle(Paint.Style.FILL);p.setColor(Look.S3);r.set(10,71,W-10,74);c.drawRoundRect(r,1.5f,1.5f,p);

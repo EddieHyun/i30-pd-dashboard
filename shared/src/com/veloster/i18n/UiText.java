@@ -32,6 +32,7 @@ public final class UiText {
         EN.put(" 화면 없음 또는 실행 불가"," unavailable or cannot be opened");
         EN.put("%,d원","%,d won");
         EN.put("%d개 전송됨 · 정차 시 적용","%d sent · applied when stopped");
+        EN.put("%d랩","Lap %d");
         EN.put("%d번 칸","Cell %d");
         EN.put("%d번 칸 값","Cell %d value");
         EN.put("%d번 칸에 띄울 값","Cell %d shows");
@@ -59,7 +60,7 @@ public final class UiText {
         EN.put("1 MB 왕복","1 MB both ways");
         EN.put("1.3 로터리","1.3 Rotary");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
-        EN.put("100에서 급제동","Brake hard from 100");
+        EN.put("100에서 급제동","Brake hard");
         EN.put("12시간","12 h");
         EN.put("1년","1 year");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
@@ -168,7 +169,6 @@ public final class UiText {
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
         EN.put("B 끄기 · 복구","B off · restore");
         EN.put("B 켜기","B on");
-        EN.put("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실","BEST and MAX are this drive's · tap a run for the kept records");
         EN.put("BT 이름","BT name");
         EN.put("BT 주소","BT address");
         EN.put("CAN 수신 없음","No CAN data");
@@ -204,12 +204,13 @@ public final class UiText {
         EN.put("DPF 막힘 (재 축적)","DPF clogged (ash accumulation)");
         EN.put("DPF 온도","DPF temperature");
         EN.put("DPF 재생","DPF regeneration");
+        EN.put("DPF 재생 간격","DPF regen interval");
         EN.put("DPF 재생 너무 잦음","DPF regenerating too often");
         EN.put("DPF 재생 시간 초과","DPF regeneration time exceeded");
         EN.put("DPF 재생 알림","DPF regeneration chime");
         EN.put("DPF 재생 중","DPF regenerating");
         EN.put("DPF 재생 트리거","DPF regeneration trigger");
-        EN.put("DPF 재생 후 거리","DPF km since regeneration");
+        EN.put("DPF 재생 후 거리","DPF km since regen");
         EN.put("DPF 차압","DPF delta pressure");
         EN.put("DPF 차압 센서 범위·성능 이상","DPF differential pressure sensor range/performance");
         EN.put("DPF 차압 센서 회로 낮음","DPF differential pressure sensor circuit low");
@@ -237,7 +238,6 @@ public final class UiText {
         EN.put("F1 스타일 계기판","F1-style cluster");
         EN.put("G 원","G circle");
         EN.put("G-볼 1.2g","G-ball 1.2g");
-        EN.put("G-포스","G-force");
         EN.put("GPS 끊김","GPS lost");
         EN.put("GPS 랩 타이머","GPS lap timer");
         EN.put("GPS 신호를 기다리는 중","Waiting for GPS");
@@ -419,6 +419,7 @@ public final class UiText {
         EN.put("각도","Angle");
         EN.put("각진","Square");
         EN.put("갈림길","Fork");
+        EN.put("감속","Decel");
         EN.put("감시 회로(워치독) 오류","Monitoring circuit (watchdog) error");
         EN.put("값","Value");
         EN.put("값 고르기","Pick a value");
@@ -1016,10 +1017,10 @@ public final class UiText {
         EN.put("둥글게","Round");
         EN.put("뒤","Rear");
         EN.put("뒤 오른쪽 공기압","Rear-right pressure");
-        EN.put("뒤 오른쪽 타이어 온도","Rear-right tyre temperature");
+        EN.put("뒤 오른쪽 타이어 온도","Rear-right tyre temp");
         EN.put("뒤 오른쪽 휠","Rear-right wheel");
         EN.put("뒤 왼쪽 공기압","Rear-left pressure");
-        EN.put("뒤 왼쪽 타이어 온도","Rear-left tyre temperature");
+        EN.put("뒤 왼쪽 타이어 온도","Rear-left tyre temp");
         EN.put("뒤 왼쪽 휠","Rear-left wheel");
         EN.put("뒤로","Back");
         EN.put("뒤로 이동 (→)","Move back (→)");
@@ -1550,6 +1551,7 @@ public final class UiText {
         EN.put("새 결과","New results");
         EN.put("새 결과 없음","No new results");
         EN.put("새 기기","New device");
+        EN.put("새 기록","New best");
         EN.put("새 버전","New version");
         EN.put("새 버전 받기","Download update");
         EN.put("새 버전 자동 확인","Auto-check for updates");
@@ -1884,10 +1886,10 @@ public final class UiText {
         EN.put("알림음 종류","Beep sound");
         EN.put("앞","Front");
         EN.put("앞 오른쪽 공기압","Front-right pressure");
-        EN.put("앞 오른쪽 타이어 온도","Front-right tyre temperature");
+        EN.put("앞 오른쪽 타이어 온도","Front-right tyre temp");
         EN.put("앞 오른쪽 휠","Front-right wheel");
         EN.put("앞 왼쪽 공기압","Front-left pressure");
-        EN.put("앞 왼쪽 타이어 온도","Front-left tyre temperature");
+        EN.put("앞 왼쪽 타이어 온도","Front-left tyre temp");
         EN.put("앞 왼쪽 휠","Front-left wheel");
         EN.put("앞길 지도","Road map");
         EN.put("앞바퀴","Front wheels");
@@ -2009,6 +2011,7 @@ public final class UiText {
         EN.put("엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐","Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C");
         EN.put("여러 실린더 / 무작위 실화 감지","Multiple cylinder / random misfire detected");
         EN.put("역대","All-time");
+        EN.put("역대 최고","All-time");
         EN.put("연결","Connection");
         EN.put("연결 · 주행 기록","Connection · Drive log");
         EN.put("연결 끊김","Disconnected");
@@ -2350,6 +2353,7 @@ public final class UiText {
         EN.put("이번 주행 연료비","Trip fuel cost");
         EN.put("이번 주행 초기화","Trip reset");
         EN.put("이번 주행 최고","Drive peak");
+        EN.put("이번 주행 최고값","Peaks this drive");
         EN.put("이벤트 후 신호 이상","Signal incorrect after event");
         EN.put("이서윤체","LeeSeoyun");
         EN.put("이전","Previous");
@@ -2670,6 +2674,7 @@ public final class UiText {
         EN.put("주행 중 연료 계통 희박","Fuel system lean off idle");
         EN.put("주행 중에는 설치할 수 없음 · 정차 후","Not while driving · stop first");
         EN.put("주행 중이라 미룸","moving, postponed");
+        EN.put("주행 최고","This drive");
         EN.put("주행·자세","Motion");
         EN.put("주행가능 ","Range ");
         EN.put("주행가능거리","Range");
@@ -2909,6 +2914,7 @@ public final class UiText {
         EN.put("촉매 뒤 연료 보정 희박","Post-catalyst fuel trim too lean");
         EN.put("촉매 예열 효율 저하","Warm-up catalyst efficiency low");
         EN.put("촉매 온도","Catalyst temp");
+        EN.put("촉매 전 배기 온도","Exhaust, pre-cat");
         EN.put("촉매 효율 저하 (기준 미달)","Catalyst efficiency low (below threshold)");
         EN.put("최고","Best");
         EN.put("최고 ","Peak ");
@@ -2997,7 +3003,8 @@ public final class UiText {
         EN.put("측정 준비를 눌러 시작","Tap Arm to start");
         EN.put("측정 중","timing");
         EN.put("측정 중 · 버튼","Timing");
-        EN.put("측정하는 중","MEASURING");
+        EN.put("측정 칸을 누르면 기록실","Tap a run for the records");
+        EN.put("측정하는 중","Measuring");
         EN.put("카드","Card");
         EN.put("카세트","Cassette");
         EN.put("카세트 VU","Cassette VU");
@@ -3125,6 +3132,7 @@ public final class UiText {
         EN.put("클러치 홀","Clutch odd");
         EN.put("클러치 홀 %s° · 짝 %s°","Clutch odd %s° · even %s°");
         EN.put("클러치 홀수","Clutch odd");
+        EN.put("클러치 홀수 · 짝수","Clutch odd · even");
         EN.put("클립보드","Clipboard");
         EN.put("키","Keys");
         EN.put("타이어","Tyres");

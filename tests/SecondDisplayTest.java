@@ -282,7 +282,7 @@ public final class SecondDisplayTest {
                   if(o[8]>0&&Pages.strip(o)){int[] q=new int[3];int k=Pages.stripSigs(o,q);boolean ok=k>=2&&o[2]==3*Pages.CARD_PW&&Pages.stripWindow(o)>=10000&&Pages.stripWindow(o)<=com.veloster.vehicle.Telemetry.HISTORY_MS;
                     for(int j=0;j<k;j++)ok&=q[j]>=0&&q[j]<com.veloster.vehicle.Telemetry.LABELS.length;check(ok,at+": a time strip piece "+java.util.Arrays.toString(o));}
                   else if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&(o[1]<0?Pages.cardSig2(o)<com.veloster.vehicle.Telemetry.LABELS.length&&Math.abs(o[2]/o[3]-Pages.CARD_PW/(2*Pages.CARD_PH))<1e-3:o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH),at+": a whole value card (or two, a stack) "+java.util.Arrays.toString(o));
-                  else check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
+                  else check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=Pages.tall(s),at+": inside the car screen (퍼포먼스 · 기록: their own drawing) "+java.util.Arrays.toString(o));
                   check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
                   if(o[8]==0)continue;check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");if(firstH==0){firstH=o[7];t=o[5];}if(o[5]==t)first+=o[6];
                   l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
