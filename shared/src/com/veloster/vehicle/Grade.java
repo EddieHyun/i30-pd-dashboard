@@ -8,8 +8,11 @@ package com.veloster.vehicle;
  * An observer, not a difference: the speed is followed by integrating (ax - g x slope), and what it then misses by corrects
  * the slope. That is ax - dv/dt through a second-order low-pass (W rad/s, no overshoot) without ever differentiating the
  * speed, whose 0.125 - 0.5 km/h steps and bursts would jump by several %. A change of slope is 90 % in after about 2 s.
- *  - K: a road speed change shows as K x as much in ax (drive logs of two cars: 0.90 - 1.0, 0.96 typical): the speedometer
- *    reads high, the body's pitch (squat, dive) adds a little back. Left out, 0.3 g of acceleration would read 1 % of slope.
+ *  - road(): the speed sent is the speedometer's. Up to BEND km/h it climbs faster than the car does, by 1/K_LOW, then about as
+ *    fast (drive logs of two cars, pulling away and braking alike, so not the body's squat and dive, which would turn round
+ *    between the two). One figure for all speeds read 2 - 4 % too far downhill in a brisk start.
+ *  - Late blocks: hscan sends one about every 81 ms, but a busy head unit gets some late, the next ones in a bunch, some never.
+ *    By the clock one old speed would answer for the whole wait, up to 10 % of slope: it holds until they come in step again.
  *  - LAG: the speed comes about 0.24 s after ax; ax waits as long.
  *  - A shift, or more than HARD g of the car's own: the slope moves at SOFT of its pace. Under LOW km/h, the first SETTLE s of
  *    a stop (the body rocks) and the pedal down at 0 km/h (moving off, before the speed says so): it holds.
@@ -20,9 +23,10 @@ package com.veloster.vehicle;
  * Left / right lean is not worked out. No objects, no Android. One thread feeds it (Telemetry's lock).
  */
 public final class Grade {
-    static final float G=VirtualDyno.G,W=2,K=.96f,LAG=.24f,HARD=.2f,SOFT=.35f,SHIFT_S=.7f,LOW=3,SETTLE=.8f,WARM_S=2,STEP_AT=.7f,MOST=40;
+    static final float G=VirtualDyno.G,W=2,K_LOW=.8f,K=1.03f,BEND=25,LAG=.24f,HARD=.2f,SOFT=.35f,SHIFT_S=.7f,LOW=3,IN_STEP=.4f,SETTLE=.8f,WARM_S=2,STEP_AT=.7f,MOST=40;
     /** A gap this long: the speed starts over from what it is; over GAP_RESET the slope too. */
-    static final long GAP_MS=500,GAP_RESET_MS=Telemetry.FAST_STALE_MS;
+    /** A block over LATE_MS after the last came late; IN_STEP s of them at least STEP_MS apart are in step again (ax and the later speed pair up). */
+    static final long LATE_MS=130,STEP_MS=60,GAP_MS=500,GAP_RESET_MS=Telemetry.FAST_STALE_MS;
     /** 영점: the largest offset taken (%), how long the car must have stood still and how little ax may have moved (%). */
     public static final float ZERO_MAX=2;static final float STILL_S=3,STILL_PCT=.5f;
     /** Set from the saved setting (grade_zero, 0.01 %) and the button. */
@@ -31,20 +35,23 @@ public final class Grade {
     /** Whether the button may take the zero now, and the figure it would take (%, without the zero). */
     public static volatile int zeroState=MOVING;public static volatile float zeroRaw;
 
-    private boolean on;private long at;private float slope,speed,ax,own,warm,sinceShift,still,lo,hi,shown=Float.NaN;private int gear;
+    private boolean on;private long at;private float slope,speed,ax,own,warm,sinceShift,still,lo,hi,shown=Float.NaN;private int gear;private float inStep;
 
     public void reset(){on=false;slope=warm=still=0;shown=Float.NaN;zeroState=MOVING;}
+    /** The car's own speed (m/s, but for a constant) from the speedometer's. */
+    static float road(float kmh){return (kmh<BEND?K_LOW*kmh:K_LOW*BEND+K*(kmh-BEND))/3.6f;}
     /** One new block (ms on the hscan clock). kmh and axG must be valid; the slope to show (whole %), NaN while it starts. */
     public float feed(long ms,float kmh,float axG,int g,float pedal,boolean reverse){
-        long gap=ms-at;at=ms;float v=K*kmh/3.6f*(reverse?-1:1),x=axG*G;
-        if(!on||gap<=0||gap>GAP_RESET_MS){reset();on=true;speed=v;ax=x;own=0;gear=g;sinceShift=SHIFT_S;return shown;}
-        if(gap>GAP_MS){speed=v;ax=x;still=0;return shown;}
+        long gap=ms-at;at=ms;float v=road(kmh)*(reverse?-1:1),x=axG*G;
+        if(!on||gap<=0||gap>GAP_RESET_MS){reset();on=true;inStep=IN_STEP;speed=v;ax=x;own=0;gear=g;sinceShift=SHIFT_S;return shown;}
+        if(gap>LATE_MS||inStep==0&&gap<STEP_MS){inStep=0;speed=v;ax=x;if(gap>GAP_MS)still=0;return shown;}
         float dt=gap/1000f;
         ax+=(x-ax)*Math.min(1,dt/LAG);
         if(g!=gear){gear=g;sinceShift=0;}else sinceShift+=dt;
         own+=(ax-G*slope-own)*Math.min(1,dt/.3f);
         still(kmh,dt);
-        float w=kmh<=0?(still<SETTLE||pedal>2?0:1):kmh<LOW?0:sinceShift<SHIFT_S||Math.abs(own)>HARD*G?SOFT:1;
+        inStep+=dt;
+        float w=inStep<IN_STEP?0:kmh<=0?(still<SETTLE||pedal>2?0:1):kmh<LOW?0:sinceShift<SHIFT_S||Math.abs(own)>HARD*G?SOFT:1;
         if(w==0){speed=v;return shown;}
         float miss=v-speed;
         speed+=dt*(ax-G*slope+2*W*miss);slope-=dt*w*W*W*miss/G;
