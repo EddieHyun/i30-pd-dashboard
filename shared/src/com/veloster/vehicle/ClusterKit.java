@@ -118,8 +118,10 @@ abstract class ClusterKit {
      *  themeLook() once a frame before drawing (and before a face bitmap is built: put thAcc and ownPal in its key). */
     protected boolean ownPal=true;protected int thAcc=0xffa4d9ef;
     /** This screen wears the theme's accent in N too (owner 12-24: NORMAL in the chosen theme's colour, as 클래식): th and tint
-     *  stop keeping its own palette there. The one switch: 람다 · RPM's looks 1-4 · N 에이펙스. */
+     *  stop keeping its own palette there. The one switch: 람다 · RPM's looks 1-4. */
     protected boolean follow;
+    /** This screen's tint goes to the accent on show, the drive mode's too (Theme.map, as 클래식): N 에이펙스 (owner 12-24). */
+    protected boolean modeTint;
     /** N with no drive-mode colour on show (NORMAL, or no mode yet): where the screens kept their own palette. */
     protected static boolean plainN(){return Theme.modeAccent()==0&&"n".equals(Theme.current().id);}
     protected void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=!follow&&plainN();thAcc=m!=0?0xff000000|m:t.accent;}
@@ -172,7 +174,7 @@ abstract class ClusterKit {
         Theme t=Theme.current();int rgb=c|0xff000000;
         if(rgb==(t.danger|0xff000000)||rgb==(t.accent|0xff000000)||rgb==(Theme.modeAccent()|0xff000000))return c;
         for(int k:keep)if((k|0xff000000)==rgb)return c;
-        return follow&&plainN()?t.wear(c,tintKey):t.tint(c,tintKey);
+        return modeTint?Theme.wear(c,tintKey,t.map(0xffa4d9ef)):follow&&plainN()?Theme.wear(c,tintKey,t.accent):t.tint(c,tintKey);
     }
     private boolean kept(int c){for(int k:keep)if((k|0xff000000)==(c|0xff000000))return true;return false;}
     protected static int danger(){return Theme.current().danger;}

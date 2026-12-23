@@ -100,13 +100,20 @@ final class TachoCluster extends ClusterKit {
     private static String target(float t){return Fmt.f("%,d",Math.round(t/50)*50);}
     /** The gear's colour: green on a match, blue flashing at the shift target. */
     /** A slot of the target list (looks 1-4): a target in its gear's colour (green on a match), a DCT's gear up in cyan. */
-    private int slotInk(int i){return i>=n?wear(UPC):tok[i]?GRN:INK[tg[i]];}
+    private int slotInk(int i){return i>=n?upInk:tok[i]?GRN:INK[tg[i]];}
     private String slotText(int i){return (i>=n?"↑ ":"")+target(tr[i]);}
     private static final int UPC=0xff64d2ff;
-    /** An accent the looks keep fixed in the other themes (the gear up, N's rpm plate): the accent in N (owner 12-24). */
-    private int wear(int own){return plainN()?thAcc:own;}
-    /** The gear up's ring on the lit arc: in N both are the accent, so the ring's inside is dark (as 글래스's). */
-    private void upRing(Canvas c,float x,float y,float rad,float w,int own){if(plainN())dot(c,x,y,rad,0xff000000);ring(c,x,y,rad,w,wear(own));}
+    /** The accents too close to a gear down's ink, the match's green or the redline for the gear up to wear (owner 12-24): 레드 and
+     *  SPORT by 3's orange, 에메랄드 and ECO by the match, 퍼플 by 2, EV by 5, LB by 4. There it stays light blue (NormalThemeTest measures it). */
+    static final int[] UP_HELD={0xffff3b30,0xffff5a36,0xff12c48a,0xff6fe39a,0xffb072ff,0xff00e0c6,0xffffc21a};
+    private boolean upHeld;private int upInk;
+    /** The gear up's mark, once a frame: the accent, lighter where its number would not read on N 퍼포먼스's card (와인). */
+    private void upLook(){
+        upHeld=false;for(int k:UP_HELD)upHeld|=k==thAcc;
+        upInk=upHeld?UPC:Theme.readable(thAcc,th(N_CARD,th(N_G0,N_G0)),4.5);
+    }
+    /** Its ring on the lit arc, the accent too: dark inside, as 글래스's. */
+    private void upRing(Canvas c,float x,float y,float rad,float w,int held){if(!upHeld)dot(c,x,y,rad,0xff000000);ring(c,x,y,rad,w,upHeld?held:upInk);}
     // looks 1-4 in the colour theme: ClusterKit.th (themeLook once a frame)
     /** Target slots each look keeps: three on a 6MT, the gear down and the gear up on a DCT. */
     private int slots(){return mt?3:2;}
@@ -126,7 +133,7 @@ final class TachoCluster extends ClusterKit {
         style=validStyle(style);tintKey=style==0?CYAN:0;follow=style!=0;   // 기본 is in the accent already
         c.save();c.translate(0,52);
         int acc=accent();
-        themeLook();
+        themeLook();if(style!=0)upLook();
         shade=style==0?PowerBand.active(prof.redline):null;   // RPM 바에 토크 농담 (look 0)
         state();
         String key=style+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+mt+"/"+bare+"/"+overlay+"/"+Look.key();
@@ -356,7 +363,7 @@ final class TachoCluster extends ClusterKit {
 
     // ==== look 1: 미니멀 링 ====
     private static final float RX=214,RY=206,RR=150;
-    private static final int M_W=0xfff2f2f2,M_TRACK=0xff1c1c1c,M_TICK=0xff444444,M_GRY=0xffaaaaaa,M_DIM=0xff666666,M_RED=0xffff453a,M_CY=0xff64d2ff,M_LINE=0xff222222,M_OR=0xffff9f0a;
+    private static final int M_W=0xfff2f2f2,M_TRACK=0xff1c1c1c,M_TICK=0xff444444,M_GRY=0xffaaaaaa,M_DIM=0xff666666,M_RED=0xffff453a,M_LINE=0xff222222,M_OR=0xffff9f0a;
     private static final int[] M_PED={M_OR,M_RED,0xff30d158};
     private void faceRing(Canvas c){
         ox=RX;oy=RY;fill(c,0,0,W,H,0xff000000);
@@ -377,7 +384,7 @@ final class TachoCluster extends ClusterKit {
         if(peak>0)tickAt(c,peak,RR-7,RR+7,2,0xff888888);
         for(int i=0;i<n;i++){float d=ang(tr[i]);int col=tok[i]?GRN:INK[tg[i]];p.setStrokeCap(Paint.Cap.ROUND);tickAt(c,tr[i],RR-10,RR+10,4,col);p.setStrokeCap(Paint.Cap.BUTT);
             bold(c,String.valueOf(tg[i]),qx(d,RR-28),qy(d,RR-28)+6,18,col,Paint.Align.CENTER);}
-        if(!Float.isNaN(up)){float d=ang(up);upRing(c,qx(d,RR),qy(d,RR),6,2,M_CY);}
+        if(!Float.isNaN(up)){float d=ang(up);upRing(c,qx(d,RR),qy(d,RR),6,2,UPC);}
         if(mt)bold(c,"C",RX,RY-66,15,clutch?M_OR:0xff2a2a2a,Paint.Align.CENTER);
         text(c,gs,RX,RY+34,108,gearInk(0xffffffff),Paint.Align.CENTER,light());
         text(c,rpmText()+" rpm",RX,RY+68,20,!Float.isNaN(rpm)&&rpm>=prof.redline?M_RED:M_GRY,Paint.Align.CENTER,light());
@@ -386,7 +393,7 @@ final class TachoCluster extends ClusterKit {
         if(n==0)text(c,"—",448,92,36,M_DIM,Paint.Align.LEFT,light());
         for(int i=0;i<ns&&i<3;i++){float x=448+i*112;int col=slotInk(i);
             dot(c,x+9,46,9,col);bold(c,String.valueOf(tg[i]),x+9,51,13,0xff000000,Paint.Align.CENTER);
-            text(c,slotText(i),x,94,34,i<n&&tok[i]?GRN:i>=n?wear(UPC):M_W,Paint.Align.LEFT,light());}
+            text(c,slotText(i),x,94,34,i<n&&tok[i]?GRN:i>=n?upInk:M_W,Paint.Align.LEFT,light());}
         if(mt)blip(c,448,152,240,M_W,M_DIM,light());else dctTemps(c,448,180,130,30,M_W,M_DIM,light());
         pedals(c,712,126,188,72,M_PED);
         for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],448+(j%4)*86,282+(j/4)*84,24,M_W,M_DIM,light(),72);
@@ -424,7 +431,7 @@ final class TachoCluster extends ClusterKit {
         if(peak>0){float x=bx(peak);fill(c,x-1,BB-56,x+1,BB,B_GRY);}
         for(int i=0;i<n;i++){float x=bx(tr[i]);int col=tok[i]?GRN:INK[tg[i]];fill(c,x-1.5f,52,x+1.5f,BB+2,col);round(c,x-12,30,x+12,50,3,col);
             text(c,String.valueOf(tg[i]),x,46,17,0xff000000,Paint.Align.CENTER,num());}
-        if(!Float.isNaN(up))dot(c,bx(up),BB+18,5,wear(UPC));
+        if(!Float.isNaN(up))dot(c,bx(up),BB+18,5,upInk);
         // the gear block
         if(mt)text(c,"CLU",40,196,19,clutch?B_OR:0xff2a2f35,Paint.Align.LEFT,num());
         firm=true;italic(true);text(c,gs,168,322,170,gearInk(0xffffffff),Paint.Align.CENTER,num());italic(false);firm=false;   // B: the gear (and its blip green) stays bold
@@ -433,7 +440,7 @@ final class TachoCluster extends ClusterKit {
         // targets
         if(n==0)text(c,"—",336,198,26,B_GRY,Paint.Align.LEFT,num());
         for(int i=0;i<ns&&i<3;i++){float y=166+i*44;int col=slotInk(i);fill(c,316,y,321,y+40,col);
-            text(c,tg[i]+t("단"),332,y+29,22,col,Paint.Align.LEFT,num());firm=true;text(c,slotText(i),546,y+31,28,i<n&&tok[i]?GRN:i>=n?wear(UPC):0xffffffff,Paint.Align.RIGHT,num());firm=false;}   // B: the target stays bold
+            text(c,tg[i]+t("단"),332,y+29,22,col,Paint.Align.LEFT,num());firm=true;text(c,slotText(i),546,y+31,28,i<n&&tok[i]?GRN:i>=n?upInk:0xffffffff,Paint.Align.RIGHT,num());firm=false;}   // B: the target stays bold
         // pedals, across
         float ph=mt?30:44;
         for(int i=0;i<np;i++){float y=172+i*(ph+12),w=172*clamp(lv[i],0,1);if(w>.5f)fill(c,604,y,604+w,y+ph,B_PED[mt?i:i+1]);}
@@ -461,7 +468,7 @@ final class TachoCluster extends ClusterKit {
         arcAt(c,NR,ang(prof.redline),ang(prof.maxRpm)-ang(prof.redline),5,N_RED,false);
         shiftMark(c,NR+22,10,th(N_TXT,N_G0));
         path.reset();path.moveTo(NX-58,NY+40);path.lineTo(NX+58,NY+40);path.lineTo(NX+52,NY+72);path.lineTo(NX-52,NY+72);path.close();poly(c,th(0xff0a1a2b,N_G0));
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(wear(N_G0));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(thAcc);c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
         // left: targets, blip, speed; right: pedals, values
         bold(c,t("다운시프트"),18,24,13,th(N_NUM,th(N_G0,N_G0)),Paint.Align.LEFT);
         for(int i=0;i<slots();i++){cutCard(18,34+i*70,178,62);poly(c,th(N_CARD,th(N_G0,N_G0)));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(plainN()?th(N_EDGE,N_G0):N_EDGE);c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);}
@@ -492,7 +499,7 @@ final class TachoCluster extends ClusterKit {
         for(int i=0;i<ns&&i<3;i++){float y=34+i*70;int col=slotInk(i);
             cutCard(18,y,178,62);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(col);c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
             flag(c,40,y+18,tg[i],col,9);text(c,t("목표"),56,y+23,13,col,Paint.Align.LEFT,num());
-            italic(true);firm=true;text(c,slotText(i),30,y+54,28,i<n&&tok[i]?GRN:i>=n?wear(UPC):0xffffffff,Paint.Align.LEFT,num());firm=false;italic(false);}   // B: the target stays bold
+            italic(true);firm=true;text(c,slotText(i),30,y+54,28,i<n&&tok[i]?GRN:i>=n?upInk:0xffffffff,Paint.Align.LEFT,num());firm=false;italic(false);}   // B: the target stays bold
         if(mt)blip(c,24,262,166,th(N_TXT,N_G0),th(N_NUM,th(N_G0,N_G0)),num());else dctTemps(c,24,232,86,30,th(N_TXT,N_G0),th(N_NUM,th(N_G0,N_G0)),num());
         nPed[2]=th(N_G0,N_G0);pedals(c,620,22,128,150,nPed);
         for(int j=0;j<8;j++){float x=606+(j%2)*92,y=156+(j/2)*66;valUnit(c,info(j),INFO_U[j],x+8,y+46,20,0xffffffff,th(N_NUM,th(N_G0,N_G0)),num(),74);}
@@ -541,7 +548,7 @@ final class TachoCluster extends ClusterKit {
         if(n==0)text(c,"—",440,86,30,G_LBL,Paint.Align.LEFT,light());
         for(int i=0;i<ns&&i<3;i++){float x=440+i*114;int col=slotInk(i);
             dot(c,x+12,72,12,col);bold(c,String.valueOf(tg[i]),x+12,77,13,0xff000000,Paint.Align.CENTER);
-            text(c,slotText(i),x+30,82,26,i<n&&tok[i]?GRN:i>=n?wear(UPC):0xffffffff,Paint.Align.LEFT,light());}
+            text(c,slotText(i),x+30,82,26,i<n&&tok[i]?GRN:i>=n?upInk:0xffffffff,Paint.Align.LEFT,light());}
         if(mt)blip(c,440,156,220,0xffffffff,G_LBL,light());else dctTemps(c,440,182,110,28,0xffffffff,G_LBL,light());
         gPed[2]=th(G_C0,G_C0);pedals(c,690,132,180,76,gPed);
         for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],440+(j%4)*86,286+(j/4)*86,24,0xffffffff,G_LBL,light(),72);
