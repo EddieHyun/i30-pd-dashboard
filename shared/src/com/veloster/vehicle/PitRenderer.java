@@ -2230,7 +2230,7 @@ public final class PitRenderer {
     }
     /** 최고값's yellow (dash-design), as 부스트 · 출력·토크 draw theirs. */
     private static final int PEAK=0xffffd23f;
-    /** This drive's highest reading of sig (Peaks, the floating window's own figure), right-aligned at r. left: what is already on
+    /** This drive's highest reading of sig (Peaks, the floating window's own figure), right-aligned at r (20 px: left, at l). left: what is already on
      *  that line (13 px, from l), null for nothing; no room beside it, no peak. */
     private void peakTag(Canvas c,int sig,String left,float l,float r,float y,float size,int color){
         String kept=stillLayer!=RaceRenderer.ALL&&sig<ovPeak.length?ovPeak[sig]:null,s=stillLayer==RaceRenderer.STILL?kept:Peaks.text(sig);
@@ -2238,8 +2238,9 @@ public final class PitRenderer {
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
         float w=s==null?0:peakW.width(s,paint),k=stillLayer!=RaceRenderer.LIVE||kept==null?0:peakW.width(kept,paint);
         if(left!=null){paint.setTextSize(13);l+=widths.width(left,paint)+6;}
-        if(k>0&&k<=r-l)box(c,r-k-1,y-size,r+1,y+3,PANEL);   // the kept one, no longer true: the card's face over it
-        if(s!=null&&w<=r-l)text(c,s,r-w,y,size,color,false);
+        boolean atL=size==20;   // 2 x 2: under the unit, from the left
+        if(k>0&&k<=r-l)box(c,(atL?l:r-k)-1,y-size,(atL?l+k:r)+1,y+3,PANEL);   // the kept one, no longer true: the card's face over it
+        if(s!=null&&w<=r-l)text(c,s,atL?l:r-w,y,size,color,false);
     }
     /** The peaks in the still layer (index = signal): one still rising is drawn live over it, and all go in once none has
      *  changed for PEAK_REST_MS, so a pull makes the layer again once, not at each new figure, and at rest no peak costs a frame. */
