@@ -167,7 +167,8 @@ static void core_render(Core *c,int n,double rpmA,double rpmB,double load,double
                 double p=PH[t]-of;if(p<0)p+=1;
                 double add=PH[t]-of<0?1:0;int u=t+1,stop=at[i]>t?at[i]:m;
                 static const double EDGE[8]={P_BDC,P_IVO,P_TDC,W_EX,P_IVO+W_IN,1-EVO,1-EVO+W_FIRE,2};int g=0;while(p>=EDGE[g])g++;
-                if(p+inc*1.01*(m-t)<EDGE[g])u=stop;else while(u<stop&&PH[u]-of+(PH[u]-of<0?1:0)<EDGE[g])u++;
+                if(p+fmax(IN[0],inc)*1.01*(m-t)<EDGE[g])u=stop;   /* the stretch's fastest sample: its last while the rpm rises, its first while it falls */
+                else while(u<stop&&PH[u]-of+(PH[u]-of<0?1:0)<EDGE[g])u++;
                 if(PH[u-1]<PH[t]){u=t+1;while(u<stop&&PH[u]>PH[u-1])u++;}      /* the crank's own turn: another 'add' */
                 if(g<4){                                     /* open */
                     double dgm=dg[i]*mv;float Pi=P[i];int push=g==1||g==2;

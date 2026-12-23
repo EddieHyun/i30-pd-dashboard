@@ -82,7 +82,19 @@ static int rig_check(void){
     double sum=0;for(int m=0;m<2;m++){o.cut=m?300:0;run(0,p,0,0,.5,o,0);sum=m?20*log10(rms(3,10)/sum):rms(3,10);}printf("low cut 300 Hz at idle %+.1f dB\n",sum);CHECK(sum<-3,"low cut");
     printf(fails?"FAILED %d\n":"RIG OK\n",fails);return fails?1:0;
 }
+/* B's rpm falling a long way inside one block: 회전수 맞춤 off, or another engine, on the V10 (fitted: 4200 at the car's idle). Built
+ * with the sanitizers (test_native.py) it stops at the first read outside a table. */
+static int fall(void){
+    static float L[2048],R[2048];Out o={1,1,1,0,1,1,1,0,0};double p[P_N],q[P_N];
+    for(int to=5;to<=6;to++)for(double rpm=750;rpm<6500;rpm+=125)for(int pre=0;pre<4;pre++){
+        Rig *r=rig_new(1,44100,2048);if(!r)return 3;
+        defaults(1,6,p);defaults(1,to,q);q[P_FIT]=0;p[P_SPACE]=q[P_SPACE]=0;rig_param(r,p);
+        for(int i=0;i<10+pre;i++){if(i==4+pre)rig_param(r,q);Car c={rpm+i%2,.5,1,60,6500,.08,3,1};rig_car(r,&c);rig_render(r,2048,&o,0,L,R);}
+        rig_free(r);}
+    printf("FALL OK\n");return 0;
+}
 int main(int argc,char **v){
+    if(argc>1&&!strcmp(v[1],"fall"))return fall();
     if(argc>1&&!strcmp(v[1],"rig")){report=argc>2;return rig_check();}
     if(argc>8&&!strcmp(v[1],"fx"))return graph(v);
     if(argc>2&&!strcmp(v[1],"bench")){bench(atof(v[2]),argc>3?atof(v[3]):1,argc>4?v[4]:0);return 0;}
