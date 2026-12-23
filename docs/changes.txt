@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223j] 2026-12-23
+유온·클러치: 시동을 껐다 켠 뒤 '—'로 남던 것 고침, 플로팅 첫 값 빨리 | Oil, clutch: no '—' after a restart; float fills in sooner
+
 [car test-1223i] 2026-12-23
 배터리 충전율·전류·온도: 조망·플로팅에서 선택 | Battery charge, current, temp: overview, float
 배터리 전압: 배터리 센서 값으로, 0.3 V쯤 높게 표시 | Battery voltage: from its sensor, ~0.3 V higher

@@ -95,12 +95,15 @@ public final class FloatService extends Service implements Runnable {
         alive=true;
         long hold=BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime());
         if(hold==0||VehicleDataClient.held(FloatService.class))settle.run();   // handed over by the dashboard (startIfOn): no gap, values kept
-        else{rush=true;handler.post(slow);handler.postDelayed(settle,hold);android.util.Log.i("VehicleDash","Float: boot rush, OBD in "+hold/1000+" s");}
+        else{rush=firstDue=true;handler.post(slow);handler.postDelayed(settle,hold);if(bootHscan())VehicleDataClient.early(this);android.util.Log.i("VehicleDash","Float: boot rush, OBD in "+hold/1000+" s");}
         registerReceiver(hubFront,new android.content.IntentFilter(HUB_FRONT));
         VehicleDash.maintAttach(this);VehicleDash.recordsAttach(this);   // 기록실: circuit laps are kept with the window alone (GPS from settle)
     }
-    /** The boot rush (BootQuiet): one tick a second, the window up with blanks, OBD not started yet. */
+    /** The boot rush (BootQuiet): one tick a second, OBD not started yet; rpm, speed and coolant come already (boot_hscan). */
     private boolean rush;
+    /** The hidden boot_hscan (TEST set boot_hscan false): the same boots with and without them, to compare the stock start-up in the car. */
+    private boolean bootHscan(){try{return prefs().getBoolean("boot_hscan",true);}catch(ClassCastException e){return true;}}
+    private boolean firstDue;private long upAt;   // one log line a boot: when the window came up, and when its rpm did
     private final Runnable slow=new Runnable(){public void run(){if(!alive)return;FloatService.this.run();handler.postDelayed(this,BootQuiet.SLOW_TICK_MS);}};
     private final Runnable settle=new Runnable(){public void run(){
         if(!alive)return;rush=false;handler.removeCallbacks(slow);android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);VehicleDataClient.hold(FloatService.this,FloatService.class,true);Choreographer.getInstance().postFrameCallback(frame);}};   // the car data, the engine tick and GPS after the boot rush
@@ -125,6 +128,8 @@ public final class FloatService extends Service implements Runnable {
         boolean flipped=lookChanged(now0);   // dusk, headlamps, the stock screen mode, 모드 색: the old look over the new one for 0.5 s (Crossfade)
         boolean changed=flipped|(FloatPanel.shape!=FloatPanel.OFF&&FloatPanel.tick(FloatPanel.count,FloatPanel.size,VehicleDash.floatSamples(FloatPanel.count),VehicleDash.profileNow(),android.os.SystemClock.elapsedRealtime()));
         String ds=FloatPanel.dnSource;if(ds!=null&&!ds.equals(mDnSource)){mDnSource=ds;android.util.Log.i("NDashboard","Float day/night source: "+ds+" night="+com.veloster.vehicle.DayNight.HOLD.night);}
+        if(firstDue&&panel!=null){if(upAt==0)upAt=now0;
+            if(!Float.isNaN(VehicleDash.now(0))){firstDue=false;android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"Float: first value %.1f s after boot (window %.1f s, boot_hscan %s)",now0/1000f,upAt/1000f,bootHscan()?"on":"off"));}}
         VehicleDash.floatUp=panel!=null;   // the sounds, 정비 and 출력·토크 are CarEngine's tick (VehicleDash.engine), started with the client after the boot rush
         {String mt=VehicleDash.maintReminder();if(mt!=null&&!DashboardActivity.resumed)maintPendingText=mt;   // 정비: the reminder over the navi,
          if(maintPendingText!=null&&!DashboardActivity.resumed&&!VehicleDash.rearCamera()){maintBanner(maintPendingText);maintPendingText=null;com.veloster.vehicle.PitRenderer.maintBanner=null;}}   // never over the camera

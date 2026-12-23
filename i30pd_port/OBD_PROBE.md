@@ -12,9 +12,13 @@ Collecting it: the log ring is small and the per-frame diagnostics line floods i
 adb logcat -v time -s VehicleDash:I | grep --line-buffered "OBD " >> obd.txt
 ```
 
-Round 1 fires 20 s after the ignition gate opens, then a round every 5 minutes (up to 24). Every
-round after the first re-logs round 1 ("OBD probe round 1 again ..."), so one capture that spans a
-drive holds both the cold values and the warm/under-load values.
+**Since 2026-12-23 the probe no longer runs by itself**: `TEST obd probe` (docs/TEST_SHORTCUTS.md) asks every
+identifier once and logs it as `OBD probe ecu ...`. It took the channel for about 10 s at every start, just when the
+values on screen were due. Before that:
+
+Round 1 fired 20 s after the ignition gate opens, then a round every 5 minutes (up to 24). Every
+round after the first re-logged round 1 ("OBD probe round 1 again ..."), so one capture that spans a
+drive held both the cold values and the warm/under-load values.
 
 ## Round 1 — cold, idle, ~20 s after start (2026-11-04)
 
@@ -193,7 +197,7 @@ Budget: at most `BUDGET` = 4 requests a second, one in flight at a time, `GAP_MS
 them plus 15 ms per extra CAN frame of a multi-frame reply (01A4's 37 bytes = 6 frames; E003's 104 B =
 15). The table above is ~2.4 requests a second on a diesel and ~1.8 on a petrol, about 4–10 frames a
 second — well under 1 % of a 500 kbit/s bus. A late request is sent once and then waits a full
-period (no catch-up burst). The 5-minute probe rounds keep the same gap. `ObdScheduleTest` checks the
+period (no catch-up burst). The probe keeps the same gap. `ObdScheduleTest` checks the
 table fits the budget, the pacing, and the drop rule.
 
 ### Update — budget 10 a second (2026-11-04)

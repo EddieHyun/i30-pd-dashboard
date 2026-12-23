@@ -1,7 +1,7 @@
 # 데이터 엔진 · 화면 원칙 (이 레포를 고칠 때 지킬 것)
 
 사람이든 에이전트든 **코드를 고치기 전에 이 문서를 읽고 따른다.** 원칙을 바꾸려면 owner 승인을 먼저 받고 **이 문서부터** 고친 뒤 코드를 고친다.
-설계 상세와 단계별 이력은 [ARCH_SPLIT.md](ARCH_SPLIT.md)에 있다. 기준: `beta` 2026-12-05.
+설계 상세와 단계별 이력은 [ARCH_SPLIT.md](ARCH_SPLIT.md)에 있다. 기준: `beta` 2026-12-05, OBD 요청 규칙(2-2)은 2026-12-23.
 
 각 원칙: **규칙** · 왜(근거) · 어기면 · 확인.
 
@@ -63,11 +63,19 @@
 - 확인: 1분 진단 줄 `0:N` 증가 ≈ 740/분.
 
 **2-2. OBD는 응답 대기가 상한. 간격(`ObdSchedule.GAP_MS`) 단축·요청 수 증가 금지. 빠르게 할 건 우선순위로.**
-- 왜: 한 번에 하나씩 묻고 답을 기다려 실제 2~3 req/s(예산 10 req/s). 마이컴 채널은 블루링크·진단과 공유. 12-05 무응답 연속(`SILENT_MAX`) 재등록 사례, HUD·다그 등 진단기와 충돌(12-03 7F 오인).
+- 왜: 한 번에 하나씩 묻고 답을 기다려 실제 2~3 req/s(예산 10 req/s). 마이컴 채널은 블루링크·진단과 공유. HUD·다그 등 진단기와 충돌(12-03 7F 오인).
 - 하는 법: 게이지 값(0x43 부하, 01A4 클러치)은 `FIRST_MS` 우선, 휘발유에서 불필요한 것은 `petrolEvery`로 늦춤(12-05).
-- 보이는 칸 먼저(12-20): 화면이 바뀌면(앱 첫 화면 포함) 그 순간 '—'인 느린 표시 값(유온 E001·촉매 3C·외기 46·연료 2F·MIL 01·타이어 C00B, 디젤은 DPF 값)을 한 번만 `FIRST_MS` 값 바로 뒤로(`ObdSchedule.show`·`missing`). 주기·요청 수는 그대로, 쉬는 중·지원 안 함은 안 당김. 호스트 흉내(휘발유 시동): 유온 13.1 → 2.0초, 외기 13.3 → 2.2초, 연료 14.0 → 2.9초(`ObdScheduleTest`).
+- **시동(ACC) 뒤 12초는 아무것도 묻지 않는다**(owner 12-23, `ObdSchedule.AccHold.WAIT_MS` 한 곳). ACC가 꺼져 있을 때도.
+  - 왜: 시동을 켠 직후에 물으면 마이컴이 그 요청을 외부 진단기로 보고, 헤드유닛이 다시 켜질 때까지 우리 요청에 답을 하나도 넘겨주지 않는다. 기록의 시동 117번에서 ACC 켬 +6.6초까지 물은 것은 모두 막혔고 +7.4초부터는 모두 정상. 요청 길이와는 상관없고, 막힌 뒤에는 다시 등록해도 앱을 다시 켜도 풀리지 않는다.
+  - 문은 하나(`ObdLive.held`): 요청을 보내는 두 곳(`ObdLive.askRaw`·`DtcReader.ask`)이 보내기 바로 앞에서 본다. 새로 묻는 길을 만들면 이 둘 중 하나를 지나게 한다. 시동 상황(껐다 켬·먼저 깬 시동·진단기·원격 시동)을 가짜 마이컴으로 재생하는 `tests/test_obd_start.py`가 지킨다.
+  - 켠 시각은 순정 ACC 방송으로 안다. 수신기는 앱이 뜨자마자(`BootReceiver`) 붙이고, 방송을 못 본 채 이미 켜져 있으면: 시동으로 켜진 부팅(순정 `getMicomBootMode` 1)은 늦어도 부팅 35초에 켜진 것으로 본다(`BOOT_ON_MS`, 기록의 방송은 부팅 18~34초). 90초에 시작하는 플로팅은 안 기다리고, 화면이 뜨자마자 계기판을 열면 부팅 47초까지 기다린다. 문 열림·원격으로 먼저 깬 부팅이나 모를 때는 처음 본 때부터 12초.
+  - 숨은 값 `obd_acc_wait`(초, 기본 12)로 차에서 바꿔 본다([TEST_SHORTCUTS](TEST_SHORTCUTS.md)).
+- 보이는 칸 먼저(12-20, 플로팅·재시동 12-23): 화면이 바뀌거나(앱 첫 화면 포함) 묻기를 시작하거나(부팅 뒤 플로팅) 시동을 다시 켜면 그 순간 '—'인 느린 표시 값(유온 E001·촉매 3C·외기 46·연료 2F·MIL 01·타이어 C00B, 디젤은 DPF 값)을 한 번만 `FIRST_MS` 값 바로 뒤로(`ObdSchedule.show`·`missing`). 주기·요청 수는 그대로, 쉬는 중·지원 안 함은 안 당김. 호스트 흉내(휘발유 시동): 유온 13.1 → 2.0초, 외기 13.3 → 2.2초, 연료 14.0 → 2.9초(`ObdScheduleTest`).
 - 한 번도 답이 없던 값은 3회 실패 뒤 60초, 그다음 2분마다(`ObdSchedule.restMs`, 상한 `RETRY_MAX_MS`) 다시 묻고, 첫 응답에 원래 주기로 돌아온다. 아예 끄지 않는다(HUD·다그를 뽑으면 다시 보여야 함, owner 12-06). 답하던 값은 3초~1분 재시도 그대로.
-- ECU가 "지원 안 함"으로 거절한 값(NRC 11·12·31, 한 번도 답 없음, 다른 진단기 안 들림, 연속 4회 = 3회+1분 뒤 1회)은 그 시동(앱 실행) 동안 더 묻지 않는다. 파일에 저장하지 않고 다음 시동에 다시 확인. 무응답·21·78은 위 재시도 그대로. status에 `unsupported 31`(owner 12-06).
+- ECU가 "지원 안 함"으로 거절한 값(NRC 11·12·31, 한 번도 답 없음, 다른 진단기 안 들림, 연속 4회 = 3회+1분 뒤 1회)은 그 시동(앱 실행) 동안 더 묻지 않는다. 파일에 저장하지 않고 다음 시동에 다시 확인. 무응답·21·78은 위 재시도 그대로. status에 `unsupported 31`(owner 12-06). 예외(owner 12-23): 유온 `E001`·클러치 `01A4`·타이어 온도 `C00B`는 거절돼도 끄지 않고 2분마다 다시 묻는다(원격 시동 직후처럼 한동안 거절하는 때가 있음).
+- 남의 진단기(HUD·다그·스캐너)가 엔진에 묻는 것이 들려도 우리도 그대로 묻는다. **3번 연속 답이 없을 때만 10초 쉬고**, 그 뒤 `01 00` 하나로 다시 확인한다(`ObdSchedule.shared`, owner 12-23). 엔진을 독점하는 진단기 옆에서는 10초에 한 번만 묻는 셈이고 진단기가 받는 답을 같이 쓴다. 급가속 때 몰아 묻기(burst)는 진단기가 들리는 동안 하지 않는다.
+  - 우리 요청이 진단기의 여러 조각 답을 끊을 수 있나(12-23 확인): 모두 같은 주소(7E0·7E8)를 써서 엔진은 누가 물었는지 모르지만, 규격(ISO 15765-2)에서 보내는 중인 답은 새 한 프레임 요청으로 끊기지 않는다. 우리가 엔진에 계속 묻던 때의 기록에서도 진단기의 80바이트 답이 온전히 들어왔다. 남의 답은 다 온 뒤에야 보이므로 때를 골라 피할 수는 없다. 그래서 독점하는 진단기 옆에서는 한 프레임짜리 하나만 드물게 보낸다.
+- 안 쓰는 번호를 훑는 탐색 요청(19개)은 평소에 보내지 않는다. `TEST obd probe`로 한 번만(owner 12-23).
 - 새 OBD 항목은 **예산 안에서**: 느린 주기(≥5 s)로 넣고, 넣은 만큼 다른 것을 늦춘다. `ObdScheduleTest` 예산 시험 통과.
 - 예외(owner 12-11 승인): `22 01A5`(축마다 물린 단 = 대기 단 실제 값)는 차의 파워트레인 화면·플로팅 대기 단/클러치 슬립 칸이 보이거나(`ObdSchedule.wantGears`, 그리면 3초 유지) 폰이 앞에서 파워트레인 화면을 보는 동안(폰 명령 `{"cmd":"gears","on":..}`, 바뀔 때만, 연결이 끊기면 자동 해제) `01A4` 응답 바로 뒤에 1초마다, 아니면 60초 그대로. 물린 단 값은 2.5초 지나면 버리고(폰에는 null) 축 회전수 추정으로. 보일 때만 TCU 요청 초당 +1(총 예산 10 req/s 안, `ObdScheduleTest`).
 - 확인: `| obd` 항목별 `ok/sent` 5분 차이로 실제 주기, `OBD 15 requests unanswered: listener ...` 줄 0.
@@ -137,6 +145,7 @@
 ## 4. 순정 우선
 
 **4-1. 부팅 때 순정 CarPlay(Dipo)보다 앞서지 않는다.** 부팅 수신기 우선순위 올리기 금지, 무거운 시작은 `BootQuiet`·FloatService 부팅 러시 뒤로. 엔진 스레드도 첫 hold 때(러시 뒤) 만든다.
+- 예외는 hscan 받기 하나(owner 12-23, `VehicleDataClient.early`): 플로팅이 뜨면 회전수·속도·냉각수는 90초를 기다리지 않고 바로 연결한다. 해석 스레드는 배경 우선순위, 창은 그대로 1초에 한 번, OBD·엔진 틱·GPS·소리는 90초 뒤 그대로. 순정 CarPlay·블루투스 시작이 늦어지면 되돌린다. 숨은 값 `boot_hscan`(기본 `true`)으로 켬/끔을 차에서 비교한다.
 - 계기판을 열 때(부팅 아님)만: 설정 파일·번역표 미리 읽기(`VehicleDash.startWarm`), 엔진 시작 중 첫 화면에 필요 없는 것(폰 업데이트 결과·폰 설정·곡 줄·내비 목적지·음원팩·단속 카메라·터널 수신기)은 첫 프레임 뒤(`afterFirstFrame`, 최대 3초). 값 받기(hold)·GPS·ACC·출구는 그대로 바로(speed_start 12-20).
 - 왜: owner 결정(11-30). 12-04·12-05 부팅 로그에서 Dipo가 계기판보다 먼저 = 정상.
 - 확인: `BootOrderTest`, 실차 부팅 로그 수신기 pid 순서.
@@ -157,7 +166,7 @@
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
 **5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1).
-**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
+**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작. 부팅·시동 직후에 읽는 것은 그때 `/sdcard`가 아직 안 붙어 있을 수 있어 앱 설정의 숨은 값으로(`obd_acc_wait`·`boot_hscan`, `TEST set …`).
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).
 - 어기면: `release.py stable`(맨 위가 그 버전이 아님) · `release.py test`(맨 위가 지금 `test`의 APK와 같음, 사용자에게 바뀐 게 없는 재빌드는 `--same-changes`) · `build.py seconddisplay`(맨 위가 매니페스트 versionName이 아님)가 빌드 전에 멈춘다.
@@ -190,7 +199,11 @@
 | `... \| pair mil O/H fuel O/H` (obd 요약 맨 끝, 12-20) | 5 s status·1분 진단 줄 | OBD 값과 같은 신호일 수 있는 hscan 바이트 나란히: MIL = 01 01 A bit7 / EMS14(0x0a) b0 bit1(opendbc L_MIL), 연료 = 01 2F A / 슬롯 0x0f b5(정체 미확정). 기록으로 같다고 확인되기 전엔 화면은 OBD 그대로(`Telemetry.pair*`). -1 = 아직 없음 | 주행 기록에서 두 값이 늘 같은지(MIL 켜짐 포함) |
 | `LINK state bin on` (폰, tag `SecondDisplay`, 12-20) | 폰 MainActivity.linkLoop | 차가 주행값을 바뀐 값만 바이너리로 보내기 시작(연결 때 폰 `{"cmd":"sbin","on":1}`, `StateBin`). 연결마다 첫 프레임은 전체, 폰은 차의 JSON 줄로 되살려 기록·재생 그대로. 옛 차는 명령을 무시하고 JSON | 연결마다 1번 |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
-| `OBD acc <상태>: paused` / `OBD acc 0: ask again in 5 s` / `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s`, obd 요약 끝 ` \| acc hold A` | ObdLive (`ObdSchedule.AccHold`) | ACC 꺼진 동안(DELAYMODE) OBD 멈춤, ACCON·마이컴 0x2F 상태 패킷 뒤 5초 쉼(12-11, 시동 껐다 켠 뒤 마이컴 무응답 대책). 무응답이 풀리면 몇 초 만인지 | 시동 껐다 켤 때만, 처음 켤 땐 안 쉼 |
+| `OBD acc <상태>: paused` / `OBD acc 0: ask in N s[ (on since boot)]`, obd 요약 끝 ` \| acc hold A` | ObdLive (`ObdSchedule.AccHold`) | ACC 꺼진 동안과 켠 뒤 12초(2-2, 12-23) 묻지 않음. `on since boot` = 시동으로 켜진 부팅(보통 `ask in 0 s`) | ACC가 바뀔 때마다 1번 |
+| `OBD first ask N.N s after acc on\|boot: <번호> answered\|none` | ObdLive | 시동 뒤 첫 요청이 몇 초에 나갔고 답이 왔는지 | 시동마다 1번, N ≥ 12(boot는 90 안팎), `answered` |
+| `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s` | ObdLive | 마이컴이 외부 진단기로 봤다는 상태 패킷(시동 직후에 물었을 때만 나옴, 뒤로 답이 끊김) · 무응답이 풀리면 몇 초 만인지 | 0이어야 함 |
+| `... \| obd ... \| listen[ A/S]` | 5 s status·1분 진단 줄 | 남의 진단기가 엔진에 묻는 중. S = 그동안 우리가 엔진에 보낸 요청, A = 답 | 진단기를 꽂았을 때만 |
+| `Float: first value N.N s after boot (window M.M s, boot_hscan on\|off)` | FloatService | 플로팅 창이 뜬 때와 첫 회전수가 보인 때(부팅 뒤 초). 줄이 찍힌 시각 − N = 부팅 시각 | 부팅마다 1번 |
 | `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
 | `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex> \| tcu 01A9: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7`·`01A9` 마지막 응답 전체(우리 요청이든 진단기 것이든). 01A9 = DCT 클러치 잔량 원시값 2바이트(12-22 확정, `100 − 바이트 × 100 ÷ 108`) | 01A7 30 s, 01A5 60 s, 01A6·01A9 300 s마다 갱신 |
 | `NAVI out on: {"navi":1,..}` / `NAVI out off` | VehicleDash.naviOut (폰이 출구를 읽을 때) | 폰 HUD로 내비 안내 줄을 보내기 시작·끝(첫 줄 전체: 회전 `t`·거리 `m`·남은 `dk`/`min`·카메라 `lim`/`cam`) | 안내 시작·끝, 카메라 구간 들고 날 때 |

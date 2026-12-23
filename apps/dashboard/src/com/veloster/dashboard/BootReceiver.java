@@ -29,6 +29,7 @@ public final class BootReceiver extends BroadcastReceiver {
             new android.os.Handler().post(new Runnable(){public void run(){   // after this slot is handed back; VehicleDash's class set-up was 3.1 s of it
                 // SYSTEM_READY, Bluetooth and navi start right behind this queue: our set-up yields the CPU to them (the emulator: in step with stock receivers it doubled their time)
                 if(BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime())>0)android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                com.veloster.vehicle.ObdLive.watch(app);   // from now on ACC on is heard, well before OBD starts (its first 12 s: no request)
                 if(floatOn)FloatService.startIfOn(app);   // FloatService puts the priority back when the rush is over
                 if(REPLACED.equals(a))reportWayBack(app);   // 돌아갈 길 after an update
                 if(boot)wakeHub(app);

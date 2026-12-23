@@ -52,7 +52,20 @@ final class VehicleDataClient implements Runnable {
     static boolean held(Object who){return HOLDERS.contains(who);}
     /** Retry delay for services that are missing; doubles up to 30 s (the BCM service may not exist on the PD). */
     private long retryMs=2000;
-    synchronized void start(){if(active)return;active=true;generation++;ignition=false;VehicleDash.ignition(false);retryMs=2000;run();VehicleDash.engine(context,true);}   // CarEngine's tick runs with the client, no sooner
+    /** hscan alone, ahead of the rest (owner 12-23): rpm, speed and coolant for the floating window during the boot rush. OBD, the
+     *  engine's tick, GPS and the framework listeners wait for hold as before (BootQuiet), which goes on with this connection and
+     *  its values. Its decoding yields to the stock start-up meanwhile. Main thread. */
+    static void early(Context c){VehicleDataClient v=shared(c);synchronized(v){if(v.active||v.hscan!=null)return;HscanDataClient.yields=true;v.makeHscan();if(v.hscan!=null)v.hscan.start();}}
+    private void makeHscan(){
+        try{hscan=new HscanDataClient(new HscanDataClient.Gate(){public boolean accepts(){return !active||ignition||ignitionUnknown;}});}   // not active: early's (a stopped client's is closed)
+        catch(RuntimeException e){hscan=null;log("HSCAN",e);}catch(LinkageError e){hscan=null;log("HSCAN",e);}
+    }
+    synchronized void start(){
+        if(active)return;
+        HscanDataClient.yields=false;if(hscan==null)VehicleDash.ignition(false);   // values from blank, but not early's
+        active=true;generation++;ignition=false;retryMs=2000;
+        com.veloster.vehicle.ObdLive.watch(context);   // before anything can ask the micom (the boot receiver came first, unless the dashboard was opened sooner)
+        run();VehicleDash.engine(context,true);}   // CarEngine's tick runs with the client, no sooner
     private boolean accepts(int token){return active&&token==generation&&(ignition||ignitionUnknown);}
     /** i30 PD has no BCM service: after the first miss, stop asking (the lookup runs on the UI thread). */
     private boolean bcmAbsent(){return ignitionUnknown&&com.veloster.vehicle.CarModel.of(android.os.Build.PRODUCT).decodes();}   // ad_kr: the same image (CarModel)
@@ -111,9 +124,7 @@ final class VehicleDataClient implements Runnable {
             video.addListener(dlistener);
             com.veloster.vehicle.DayNight.oemDim=video.getDim();com.veloster.vehicle.DayNight.oemIllum=video.getIlluminateStatus()?1:0;
         }catch(RuntimeException e){releaseVideo();log("video setup",e);}catch(LinkageError e){releaseVideo();log("video setup",e);}
-        if(hscan==null)try{
-            hscan=new HscanDataClient(new HscanDataClient.Gate(){public boolean accepts(){return VehicleDataClient.this.accepts(token);}});
-        }catch(RuntimeException e){hscan=null;log("HSCAN",e);}catch(LinkageError e){hscan=null;log("HSCAN",e);}
+        if(hscan==null)makeHscan();
         if(hscan!=null&&(ignition||ignitionUnknown))hscan.start();
         if(obd==null)try{obd=new com.veloster.vehicle.ObdLive();}catch(RuntimeException e){obd=null;log("OBD",e);}catch(LinkageError e){obd=null;log("OBD",e);}
         if(tm==null)try{tm=new com.veloster.vehicle.TmHscan();}catch(RuntimeException e){tm=null;log("tm_hscan",e);}catch(LinkageError e){tm=null;log("tm_hscan",e);}
@@ -136,8 +147,8 @@ final class VehicleDataClient implements Runnable {
     }
     boolean running(){return active;}
     synchronized void stop(){
+        if(hscan!=null){hscan.stop();hscan=null;}   // early's too: the window went during the boot rush
         if(!active)return;active=false;generation++;handler.removeCallbacks(this);
-        if(hscan!=null){hscan.stop();hscan=null;}
         if(obd!=null){obd.stop();obd=null;}
         if(tm!=null){tm.stop();tm=null;}
         releaseNmode();releaseVehicle();releasePower();releaseRear();releaseVideo();retryMs=2000;

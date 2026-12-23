@@ -31,6 +31,11 @@ public final class BootOrderTest {
         String fs=read("apps/dashboard/src/com/veloster/dashboard/FloatService.java");int guard=fs.indexOf("if(rush)");
         check(guard>0&&fs.indexOf("hide(true)",guard)>guard&&fs.indexOf("hide(true)",guard)-guard<400,"no edge-button signal (it would start 내 앱 in the boot queue) during the rush");
 
+        // owner 12-23: rpm, speed and coolant do not wait for the end of the rush, and only they (tests/test_obd_start.py runs it)
+        {String create=fs.substring(fs.indexOf("public void onCreate()"),fs.indexOf("private boolean rush;"));int b=create.indexOf("else{rush=");
+         check(b>0&&create.indexOf("if(bootHscan())VehicleDataClient.early(this)")>b&&create.indexOf("VehicleDataClient.",b)==create.indexOf("VehicleDataClient.early(this)"),"hscan first, while boot_hscan is on; the rest at settle");
+         check(fs.contains("getBoolean(\"boot_hscan\",true)"),"on unless the car says otherwise");}
+
         // the floating window's beeps from boot, before the dashboard is ever opened (2026-11-30): no dashboard view needed
         String vd=read("shared/src/com/veloster/vehicle/VehicleDash.java");
         {int i=vd.indexOf("private static void engineTick(");check(i>0,"engineTick");String tick=vd.substring(i,vd.indexOf("soundTick(engineCtx);",i));   // 데이터 엔진 1단계: the one tick plays them

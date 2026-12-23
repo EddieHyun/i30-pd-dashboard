@@ -1356,7 +1356,6 @@ public final class VehicleDash extends View implements Runnable {
         }};}
     // ---- 시동 끈 뒤 주행 요약 (TripSummary, owner 12-11): summed in engineMain, ended at ACC off, kept and sent to the phone ----
     static final TripSummary TRIP=new TripSummary();private static long sumsAt=Long.MIN_VALUE/2,peaksAt=Long.MIN_VALUE/2;
-    static final String ACC_ACTION="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED",ACC_EXTRA="android.ibox.mode.EXTRA_ACC_STATUS";
     private static android.content.BroadcastReceiver accRx;
     /** The stock ACC status (sticky, from the system: 0 ACCON, 6 DELAYMODE = ACC off, 7 PRESYSTEMOFF, 255 OFF; the power
      *  goes 3 min + 6 s after 6, logs 2026-08..11; the stock BT drops the phone ~5 s after 6). Registered once, for the
@@ -1365,12 +1364,10 @@ public final class VehicleDash extends View implements Runnable {
         if(accRx!=null)return;
         CarOutlet.trips(TripSummary.outLine(c.getSharedPreferences("trip_sum",0).getString("kept",null)));
         accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
-            Object v=i.getExtras()==null?null:i.getExtras().get(ACC_EXTRA);int st=v instanceof Number?((Number)v).intValue():-1;if(v instanceof String)try{st=Integer.parseInt((String)v);}catch(NumberFormatException e){/* not a number */}
-            ObdLive.acc(st,isInitialStickyBroadcast());   // OBD waits out an ACC off and on again (12-11)
-            if(isInitialStickyBroadcast())return;
+            if(isInitialStickyBroadcast())return;int st=ObdLive.accOf(i);
             android.util.Log.i("VehicleDash","TRIP acc "+st+(TRIP.active()?" (driving)":""));
             if(st==6||st==7||st==255)tripEnd(TRIP.end(System.currentTimeMillis()),"acc off");}};
-        try{c.registerReceiver(accRx,new android.content.IntentFilter(ACC_ACTION));}catch(RuntimeException e){android.util.Log.w("VehicleDash","TRIP acc: "+e);}
+        try{c.registerReceiver(accRx,new android.content.IntentFilter(ObdLive.ACC_ACTION));}catch(RuntimeException e){android.util.Log.w("VehicleDash","TRIP acc: "+e);}
     }
     // ---- 터널 내기 알림 (TunnelAlert, item 291) ----
     static final String TUNNEL_ACTION="com.mnsoft.navi.notify.tunnel.enter_state",NAVI_RAW="com.veloster.navi.RAW";
@@ -1717,7 +1714,7 @@ public final class VehicleDash extends View implements Runnable {
             float re=DATA.dpfRegenEnd();
             if(Float.compare(re,regenEnd)!=0){regenEnd=re;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("dpf_regen_end_odo",re).apply();}
             // every 5 s the short line; the per-signal dump (about 3 KB) once a minute: at 5 s it filled the head unit's small
-            // log buffer in seconds and pushed the OBD probe rounds out of a diagnostic record (a diesel PD, 2026-11-06)
+            // log buffer in seconds and pushed the OBD replies out of a diagnostic record (a diesel PD, 2026-11-06)
             if(now-lastDiagnostic>=5000) { lastDiagnostic=now;boolean full=now-lastFullDiagnostic>=60000;if(full)lastFullDiagnostic=now;
                 android.util.Log.i("VehicleDash",(full?DATA.diagnostics(now):"status")+drawStats()+DATA.boostFit()+DATA.egt()+CarEngine.dpf.status()+ObdLive.summary());
                 traceCheck(now); }
@@ -2034,7 +2031,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
-        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | gps ID [KMH] | bt cut 10 | btup bench 30 | bright bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | obd probe | gps ID [KMH] | bt cut 10 | btup bench 30 | bright bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
         final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
         Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
@@ -2076,6 +2073,10 @@ public final class VehicleDash extends View implements Runnable {
                 String l=w.length>1?w[1]:"";if(!l.equals("ko")&&!l.equals("en")&&!l.equals("auto")){testLog("TEST lang ko | en | auto");return;}
                 String was=LanguageSettings.selection(c);LanguageSettings.save(c,l);testLog("TEST lang "+was+" -> "+l+" (restart to show)");return;}
             if(verb.equals("btup")){testLog(BtInstall.test(c,w));return;}   // 시험 창구 (item 363): a bench unit takes the phone's update, any speed (nothing to the screen until a stop)
+            if(verb.equals("obd")){   // the identifiers no screen shows (ObdLive.PROBE), once each, read only: any speed, as the poller's own requests
+                if(w.length<2||!w[1].equals("probe")){testLog("TEST obd probe");return;}
+                if(!engineOn){testLog("TEST obd probe: the car data is not held (open the dashboard or the floating window)");return;}
+                ObdLive.probeNow=true;testLog("TEST obd probe: asked"+(ObdLive.held()?" once the start-up wait is over":"")+", see OBD probe in the log");return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
                 if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}
