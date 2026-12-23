@@ -986,6 +986,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.23] 2026-12-23
+엔진음 영어 화면: 상태 글자가 이름과 붙던 것 고침 | Engine sound: status no longer touches the name
+
 [phone 2.22] 2026-12-23
 드래그: 입체 신호등 그림, 꺼진 등은 더 어둡게 | Drag: 3D start tree, dark lamps darker
 드래그 세로: 신호등 더 크게, km/h 잘림 고침 | Drag portrait: larger tree, km/h no longer cut

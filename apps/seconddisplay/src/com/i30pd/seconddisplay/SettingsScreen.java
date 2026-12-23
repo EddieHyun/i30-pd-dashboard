@@ -82,7 +82,7 @@ final class SettingsScreen extends FrameLayout {
     /** Shows group g (portrait: inside it), or the list in portrait when g < 0. */
     void show(int g){
         keep();
-        if(g>=0){group=g;list=false;}else list=true;
+        if(g==ENGINE)a.engine.ready();if(g>=0){group=g;list=false;}else list=true;
         setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
     }
     /** Group g's rows are on the screen. */

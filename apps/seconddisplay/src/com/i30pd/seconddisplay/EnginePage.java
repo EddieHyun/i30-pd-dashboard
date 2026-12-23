@@ -32,6 +32,8 @@ final class EnginePage {
     SoundSheet sheet(){return phone?a.engineSet:a.sound;}
     /** The page on the sound in use and its engine. */
     void open(){opened=true;phone=a.phoneSound.on();tab=0;look();a.settings(SettingsScreen.ENGINE);}
+    /** Shown without open() (a test's settings:9): 폰 | 차 settled before the page is built, since its bar is only the car's. */
+    void ready(){if(!opened){opened=true;phone=a.phoneSound.on();look();}}
     private void look(){fine=0;fam=SynthSet.read(sheet().draftMap())[SynthSet.KIND.at];}
     private void stop(){a.engineSet.stop();a.sound.stop();}
     private void put(SoundSettings.Row r,int v){sheet().put(r,v);a.screen.refresh();}
@@ -46,7 +48,6 @@ final class EnginePage {
         return new String[]{!p?"끔":a.link!=null&&a.phoneSound.state().startsWith("재생 중")?"나는 중":"대기",!c?"끔":p?"쉼":"켬"};}
 
     void rows(List<String> it,List<Runnable> ac){
-        if(!opened){opened=true;phone=a.phoneSound.on();look();}
         final SoundSheet s=sheet();Map<String,Object> d=s.draftMap();final int[] v=SynthSet.read(d);final int kind=v[SynthSet.KIND.at];
         final SoundSettings.Row old=SoundSettings.row("engine_sound_engine");int en=SoundSettings.get(d,old);
         add(it,ac,new Who(phone?0:1,tags(),new MainActivity.Pick(){public void picked(int i){stop();phone=i==0;look();a.screen.show(SettingsScreen.ENGINE);}}));
@@ -140,12 +141,18 @@ final class EnginePage {
     private static final class Who extends SettingsScreen.Chips {
         final String[] tag;
         Who(int sel,String[] tag,MainActivity.Pick p){super("누구 소리",new String[]{"폰 소리","차 소리"},sel,false,p);this.tag=tag;zone=SettingsScreen.HEAD;}
+        private static final int GAP=6;
+        private boolean live(int i){return tag[i].equals("나는 중")||tag[i].equals("켬");}
+        private static int wide(View v){v.measure(0,0);return v.getMeasuredWidth();}
+        private TextView tag(Sheet look,int i){boolean live=live(i);TextView t=one(look,tag[i],10,live?Sheet.DARK_INK:Sheet.MUTED,true);t.setPadding(look.px(7),look.px(3),look.px(7),look.px(3));
+            t.setBackgroundDrawable(look.new Box(live?Sheet.col(Sheet.BLUE):com.veloster.vehicle.Look.S3,0,false,false));return t;}
         @Override String key(){return super.key()+tag[0]+tag[1];}
-        @Override View view(Sheet look){LinearLayout l=line(look);android.util.DisplayMetrics m=look.activity().getResources().getDisplayMetrics();boolean land=m.widthPixels>m.heightPixels;   // landscape: a narrow column, the word under the name
-            for(int i=0;i<2;i++){final int k=i;boolean on=i==sel,live=tag[i].equals("나는 중")||tag[i].equals("켬");LinearLayout c=new LinearLayout(look.activity());c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),look.px(8),look.px(10),look.px(8));
+        @Override View view(Sheet look){LinearLayout l=line(look);android.util.DisplayMetrics m=look.activity().getResources().getDisplayMetrics();boolean under=m.widthPixels>m.heightPixels;   // the word under the name: landscape (a narrow column), or a name and word that would touch
+            for(int i=0;i<2;i++)under|=wide(tag(look,i))+wide(one(look,names[i],14,Sheet.WHITE,true))+look.px(GAP)>(m.widthPixels-look.px(28+8))/2-look.px(12+10);
+            for(int i=0;i<2;i++){final int k=i;boolean on=i==sel,live=live(i);LinearLayout c=new LinearLayout(look.activity());c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),look.px(8),look.px(10),look.px(8));
                 LinearLayout h=new LinearLayout(look.activity());h.setGravity(Gravity.CENTER_VERTICAL);h.addView(one(look,names[i],14,Sheet.WHITE,on),new LinearLayout.LayoutParams(0,-2,1));
-                TextView t=one(look,tag[i],10,live?Sheet.DARK_INK:Sheet.MUTED,true);t.setPadding(look.px(7),look.px(3),look.px(7),look.px(3));t.setBackgroundDrawable(look.new Box(live?Sheet.col(Sheet.BLUE):com.veloster.vehicle.Look.S3,0,false,false));if(!land)h.addView(t);c.addView(h);
-                TextView s=one(look,land?tag[i]:i==0?"블루투스로 차에서":"차 앱이 직접",12,land&&live?Sheet.BLUE:Sheet.MUTED,false);s.setPadding(0,look.px(3),0,0);c.addView(s);face(look,c,on);
+                if(!under){LinearLayout.LayoutParams g=new LinearLayout.LayoutParams(-2,-2);g.leftMargin=look.px(GAP);h.addView(tag(look,i),g);}c.addView(h);
+                TextView s=one(look,under?tag[i]:i==0?"블루투스로 차에서":"차 앱이 직접",12,under&&live?Sheet.BLUE:Sheet.MUTED,false);s.setPadding(0,look.px(3),0,0);c.addView(s);face(look,c,on);
                 if(!on)c.setOnClickListener(new View.OnClickListener(){public void onClick(View x){pick.picked(k);}});
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,look.px(60),1);if(i>0)p.leftMargin=look.px(8);l.addView(c,p);}
             return l;}
