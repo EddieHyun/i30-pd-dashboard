@@ -519,7 +519,7 @@ public final class Pages {
     /** Round dials of a 세로 배치, {cx, cy, r} car px, or null: a piece holding one's centre shows that dial alone (clipped
      *  round, no neighbour's edge in its corners), another piece leaves them out (no dial's sliver at its side). */
     public static float[][] rounds(int s,int sub){
-        if(s==ClusterPicker.ANALOG&&sub!=ANALOG_RACE)return new float[][]{{180,266,168},{620,266,168}};   // 레이스: its carbon square around the one dial
+        if(s==ClusterPicker.ANALOG&&sub!=ANALOG_RACE)return sub==0?new float[][]{{180,266,176},{620,266,176}}:new float[][]{{180,266,168},{620,266,168}};   // 레이스: its carbon square around the one dial
         if(s==ClusterPicker.RETRO8&&sub==7)return new float[][]{{205,282,163},{595,282,163}};
         return null;
     }
@@ -634,6 +634,7 @@ public final class Pages {
                         env=cards(1,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.BAT_VOLTAGE);
                     return new float[][][]{{row(.9f,dial),side,more,env},   // 16:9
                         {row(.9f,dial),side,more,env,cards(1,com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.RANGE)}};}   // 20:9
+                if(sub==0)return new float[][][]{{{.8f,444,90,352,352},{.8f,4,90,352,352,298,82,170,370}}};   // 클래식 (owner 12-24): its dials are 7 px larger
                 return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
                 {{.8f,450,95,340,340},{.8f,10,95,340,340,300,82,162,358}}};   // the dials round (rounds): the small gauges, gear and lamp between them whole
             case 9:return new float[][][]{   // 레트로: the shift bar, speed · gear, the boost and TPMS panels, its four cells in two rows

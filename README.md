@@ -42,7 +42,7 @@
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9a_cluster_classic.png" alt="클래식"><br><b>클래식</b> — 계단 회전 곡선, 길게 눌러 칸 바꾸기, 모습 4종</td>
-<td><img src="i30pd_port/app/screens/9t_cluster_analog.png" alt="아날로그"><br><b>아날로그</b> — 크롬 원형 바늘, 눌러서 5가지 모습</td>
+<td><img src="i30pd_port/app/screens/9t_cluster_analog.png" alt="아날로그"><br><b>아날로그</b> — 원형 바늘, 눌러서 5가지 모습</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9r_tacho_cruise.png" alt="RPM"><br><b>RPM</b> — 다운시프트 목표 타코미터, 모습 5종(좌우 절반 탭)</td>

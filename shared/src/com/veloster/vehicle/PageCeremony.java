@@ -146,7 +146,7 @@ final class PageCeremony {
                 else frame(c,t);
                 break;
             case ClusterPicker.ANALOG:
-                if(look==0){rim(c,180,266,150,135,270,t,accent);rim(c,620,266,150,135,270,delay(t,.08f),accent);}
+                if(look==0){rim(c,180,266,AnalogCluster.C_FACE,135,270,t,accent);rim(c,620,266,AnalogCluster.C_FACE,135,270,delay(t,.08f),accent);}
                 else frame(c,t);
                 break;
             case ClusterPicker.NEON:   // 신스웨이브: under the bar, over the cells
