@@ -1,7 +1,7 @@
 package com.veloster.dashboard;
 
-/** The boot rush: the floating window comes up at the end of the boot queue (~70-90 s), while the stock CarPlay,
- *  Bluetooth and navi are still starting: SYSTEM_READY, BTCM_INIT_COMPLETED and the navi start wait behind that queue, which
+/** The boot rush: the floating window comes up at the end of the boot queue (~70-90 s; about 38 s in our car since its boots became
+ *  faster on 12-03), while the stock CarPlay, Bluetooth and navi are still starting: SYSTEM_READY, BTCM_INIT_COMPLETED and the navi start wait behind that queue, which
  *  ended at 73-92 s uptime in the car (BOOT_TIME.md). Until UNTIL_MS of uptime the
  *  window ticks once a second and OBD does not start, so our ~3.7 requests a second and 20 frames a second are not added to it.
  *  hscan does (owner 12-23, VehicleDataClient.early): it is pushed to us, ~12 blocks a second, decoded at background priority. */
