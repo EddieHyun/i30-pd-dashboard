@@ -21,16 +21,18 @@ final class HudCluster extends ClusterKit {
         fill(c,0,52,800,480,0xff020604);
         double roll=-la*0.55;float pitch=lo*170;
         // ladder (rotated by hand: no canvas rotation in this code base)
+        ca=(float)Math.cos(roll);sa=(float)Math.sin(roll);
         c.save();c.clipRect(262,98,538,402);   // above the YAW label (top ~404) and pointer: the -0.6 row at 426 ran into them (car 12-06)
-        segR(c,-200,pitch,-40,pitch,roll,2);segR(c,40,pitch,200,pitch,roll,2);
+        rung(c,-1,pitch,200);rung(c,1,pitch,200);
         for(int k=-4;k<=4;k++){if(k==0)continue;float y=pitch-k*52,tick=k<0?-8:8;
-            if(k>0){segR(c,-88,y,-40,y,roll,2);segR(c,40,y,88,y,roll,2);}
-            else for(float x=-88;x<-40;x+=12){segR(c,x,y,Math.min(x+7,-40),y,roll,2);segR(c,Math.max(40,-x-7),y,-x,y,roll,2);}   // dashed below the horizon
-            segR(c,-88,y+tick,-88,y,roll,2);segR(c,88,y,88,y+tick,roll,2);
+            boolean le=!underArc(-88,y),re=!underArc(88,y);   // the rung reaches its end: the end tick and the label with it
+            if(k>0){le=rung(c,-1,y,88);re=rung(c,1,y,88);}
+            else for(float x=-88;x<-40;x+=12){float e=Math.min(x+7,-40);if(!underArc(x,y))segR(c,x,y,e,y,roll,2);if(!underArc(-x,y))segR(c,-e,y,-x,y,roll,2);}   // dashed below the horizon
+            if(le)segR(c,-88,y+tick,-88,y,roll,2);if(re)segR(c,88,y,88,y+tick,roll,2);
             String lbl=(k>0?"+":"-")+Fmt.f("%.1f",Math.abs(k)*0.2f);
             float lx=rx(-96,y,roll),rxx=rx(96,y,roll);   // a label the clip would cut in half (banked) is left out, not shown as ".8"
             float lw=width(lbl,14,android.graphics.Typeface.MONOSPACE),ly=ry(-96,y,roll),ryy=ry(96,y,roll);   // and one the top/bottom edge would cut (car 12-06: a "-0.6" sliver at 402)
-            if(lx-lw>=260&&ly-6>=98&&ly+8<=402)mono(c,lbl,lx,ly+5,14,G,Paint.Align.RIGHT);if(rxx+lw<=540&&ryy-6>=98&&ryy+8<=402)mono(c,lbl,rxx,ryy+5,14,G,Paint.Align.LEFT);
+            if(le&&!inArc(lx-lw,ly-6,160)&&!inArc(lx,ly-6,160)&&lx-lw>=260&&ly-6>=98&&ly+8<=402)mono(c,lbl,lx,ly+5,14,G,Paint.Align.RIGHT);if(re&&!inArc(rxx,ryy-6,160)&&!inArc(rxx+lw,ryy-6,160)&&rxx+lw<=540&&ryy-6>=98&&ryy+8<=402)mono(c,lbl,rxx,ryy+5,14,G,Paint.Align.LEFT);
         }
         c.restore();
         // bank arc and pointer
@@ -72,6 +74,16 @@ final class HudCluster extends ClusterKit {
     private void rightPair(Canvas c,String label,String value,float y){
         float lw=width(label,14,android.graphics.Typeface.MONOSPACE),vw=width(value,16,android.graphics.Typeface.MONOSPACE),room=636-6-542-lw,vs=vw>room?16*room/vw:16;
         mono(c,label,Math.min(576,636-width(value,vs,android.graphics.Typeface.MONOSPACE)-6),y,14,GD,Paint.Align.RIGHT);mono(c,value,636,y,vs,G,Paint.Align.RIGHT);}
+    /** The ladder's clear zone ends here: the bank arc is 170 from the centre, its pointer from 150, over 45 degrees each side. */
+    private static final float ARC_CLEAR=145;private float ca=1,sa;   // the bank's cos and sin, this frame
+    private static boolean inArc(float x,float y,float clear){float dx=x-CX,dy=CY-y;return dy>0&&Math.abs(dx)<dy+10&&dx*dx+dy*dy>clear*clear;}
+    private boolean underArc(float x,float y){return inArc(CX+x*ca-y*sa,CY+x*sa+y*ca,ARC_CLEAR);}
+    /** One side of a solid rung, 40 to far out (the horizon 200), its outer end cut back where the bank arc begins; whether it reached far. */
+    private boolean rung(Canvas c,int side,float y,float far){
+        float e=40;while(e<far&&!underArc(side*e,y))e+=4;boolean cut=underArc(side*e,y);if(cut)e-=4;
+        if(e>40)segR(c,Math.min(side*40,side*e),y,Math.max(side*40,side*e),y,Math.asin(sa),2);
+        return !cut;
+    }
     private static float rx(float x,float y,double a){return CX+(float)(x*Math.cos(a)-y*Math.sin(a));}
     private static float ry(float x,float y,double a){return CY+(float)(x*Math.sin(a)+y*Math.cos(a));}
     private void segR(Canvas c,float x1,float y1,float x2,float y2,double a,float w){line(c,rx(x1,y1,a),ry(x1,y1,a),rx(x2,y2,a),ry(x2,y2,a),w,G);}

@@ -182,8 +182,8 @@ final class PowerCluster extends ClusterKit {
             float kk=rpm/kmh,f=force(nm,kk);float x=TL+kmh/vmax*(TR-TL),y=TB-clamp(f/fmax,0,1.02f)*(TB-TT);
             int g=(int)(Float.isNaN(raw(8))?0:raw(8));int col=g>=1&&g<=7?INK[g]:FG;
             line(c,x,TT,x,TB,1.5f,mix(FG,BG,.6f));dot(c,x,y,9,col);ring(c,x,y,9,2,BG);
-            String s2=Telemetry.format("%.1f",f)+" kN",ln=PowerBand.learning(prof.redline);float tx=Math.min(x+14,TR-60),ty=Math.max(y-12,TT+16);
-            if(ln!=null&&ty<TT+36&&tx+width(s2,16,num())>TR-14-width(ln,13,Typeface.DEFAULT))ty=Math.max(y+28,TT+44);   // top right is the 학습 % line: go under the dot (12-16)
+            String s2=Telemetry.format("%.1f",f)+" kN",ln=PowerBand.learning(prof.redline);float tx=Math.min(x+8,TR-60),ty=TT+17;   // at the top of the speed line, over the curves (beside the dot its gear's curve ran through it)
+            if(ln!=null&&tx+width(s2,16,num())>TR-14-width(ln,13,Typeface.DEFAULT))ty=TT+38;   // top right is the 학습 % line: under it
             text(c,s2,tx,ty,16,col,Paint.Align.LEFT,num());}
         String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,TR-8,TT+17,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
@@ -196,13 +196,14 @@ final class PowerCluster extends ClusterKit {
         float vmax=tractionVmax(),fmax=tractionFmax(tq);
         for(int i=0;i<=5;i++){float y=TB-(TB-TT)*i/5f;line(c,TL,y,TR,y,1,GRID);text(c,Telemetry.format("%.0f",fmax*i/5f),TL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);}
         for(float v2=0;v2<=vmax;v2+=20){float x=TL+v2/vmax*(TR-TL);line(c,x,TT,x,TB,1,GRID);text(c,String.valueOf((int)v2),x,TB+20,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
-        text(c,"km/h",TR,TB+36,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,t("구동력 kN"),TL-44,TT-6,13,acc,Paint.Align.LEFT,Typeface.DEFAULT);   // from the card's left edge: right-aligned at TL-8 it ran off the screen in English
+        text(c,"km/h",TR,TB+36,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,t("구동력 kN"),TL+2,TT-2,13,acc,Paint.Align.LEFT,Typeface.DEFAULT);   // right of the axis, clear of its top number (over it, from the card's left edge, the two ran together)
         int top=prof.topGear;
         for(int g=1;g<=top;g++){float kk=k(g);if(kk==0)continue;
+            c.save();c.clipRect(TL,TT-2,TR,TB);   // a top gear reaches past the axis: not over the card's edge
             Path pa=new Path();boolean on=false;
             for(int i=0;i<PowerCurve.N;i++){float r=PowerCurve.rpmOf(i);if(tq[i]<=0||r<1500||r>prof.redline)continue;
                 float x=TL+(r/kk)/vmax*(TR-TL),y=TB-clamp(force(tq[i],kk)/fmax,0,1)*(TB-TT);if(!on){pa.moveTo(x,y);on=true;}else pa.lineTo(x,y);}
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(col(INK[g]));c.drawPath(pa,p);p.setStyle(Paint.Style.FILL);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(col(INK[g]));c.drawPath(pa,p);p.setStyle(Paint.Style.FILL);c.restore();
             // gear number at the curve's first point
             for(int i=0;i<PowerCurve.N;i++){float r=PowerCurve.rpmOf(i);if(tq[i]<=0||r<1500||r>prof.redline)continue;
                 float x0=TL+(r/kk)/vmax*(TR-TL),y0=TB-clamp(force(tq[i],kk)/fmax,0,1)*(TB-TT);dot(c,x0,y0,10,INK[g]);bold(c,String.valueOf(g),x0,y0+5,14,BG,Paint.Align.CENTER);break;}}
@@ -213,7 +214,7 @@ final class PowerCluster extends ClusterKit {
                 float fa2=forceAtV(tq,ka,v2+1),fb2=forceAtV(tq,kb,v2+1);if(Float.isNaN(fa2)||Float.isNaN(fb2))continue;
                 if(fa>=fb&&fa2<fb2){shiftMark(c,g,v2,fa,vmax,fmax,true);found=true;break;}}
             if(!found){float vr=prof.redline/ka;float fr=forceAtV(tq,ka,vr-1);if(!Float.isNaN(fr)&&vr<vmax)shiftMark(c,g,vr,fr,vmax,fmax,false);}}   // the next gear never pulls harder: shift at the redline
-        text(c,t("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)"),TL-30+width(t("구동력 kN"),13,Typeface.DEFAULT),TT-2,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)"),TL+16+width(t("구동력 kN"),13,Typeface.DEFAULT),TT-2,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
         return b;
     }
     private void shiftMark(Canvas c,int g,float v2,float f,float vmax,float fmax,boolean cross){
@@ -303,7 +304,8 @@ final class PowerCluster extends ClusterKit {
         text(c,Telemetry.format("%.0f",r.peakPs),x+12,y+70,44,FG,Paint.Align.LEFT,num());text(c,"PS @"+Math.round(RpmText.step(r.peakPsRpm)),x+14+width(Telemetry.format("%.0f",r.peakPs),44,num()),y+70,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         text(c,tqText(r.peakNm)+" "+tqUnit()+" @"+Math.round(RpmText.step(r.peakNmRpm)),x+12,y+94,15,FG,Paint.Align.LEFT,num());
         String t1=Float.isNaN(r.t0100)?"—":Telemetry.format("%.2f",r.t0100),t2=Float.isNaN(r.t60120)?"—":Telemetry.format("%.2f",r.t60120);   // 2 places as 기록 (owner 12-18)
-        text(c,"0-100  "+t1+" s",x+12,y+118,15,Float.isNaN(r.t0100)?MUT:FG,Paint.Align.LEFT,num());text(c,"60-120  "+t2+" s",x+236,y+118,15,Float.isNaN(r.t60120)?MUT:FG,Paint.Align.RIGHT,num());
+        float ts=Math.min(15,15*204/(width("0-100  00.00 s",15,num())+width("60-120  00.00 s",15,num())));   // both fit the card with 10 s runs (they met), one size whatever the times
+        text(c,"0-100  "+t1+" s",x+12,y+118,ts,Float.isNaN(r.t0100)?MUT:FG,Paint.Align.LEFT,num());text(c,"60-120  "+t2+" s",x+228,y+118,ts,Float.isNaN(r.t60120)?MUT:FG,Paint.Align.RIGHT,num());
     }
     private Bitmap buildRun(int acc,PowerCurve.Run a){
         Bitmap b=target(3);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);

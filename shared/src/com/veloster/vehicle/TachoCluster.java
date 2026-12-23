@@ -385,7 +385,7 @@ final class TachoCluster extends ClusterKit {
             text(c,slotText(i),x,94,34,i<n&&tok[i]?GRN:i>=n?UPC:M_W,Paint.Align.LEFT,light());}
         if(mt)blip(c,448,152,240,M_W,M_DIM,light());else dctTemps(c,448,180,130,30,M_W,M_DIM,light());
         pedals(c,712,126,188,72,M_PED);
-        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],448+(j%4)*86,282+(j/4)*84,24,M_W,M_DIM,light(),78);
+        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],448+(j%4)*86,282+(j/4)*84,24,M_W,M_DIM,light(),72);
     }
 
     // ==== look 2: 레이스 바 ====
@@ -540,6 +540,6 @@ final class TachoCluster extends ClusterKit {
             text(c,slotText(i),x+30,82,26,i<n&&tok[i]?GRN:i>=n?UPC:0xffffffff,Paint.Align.LEFT,light());}
         if(mt)blip(c,440,156,220,0xffffffff,G_LBL,light());else dctTemps(c,440,182,110,28,0xffffffff,G_LBL,light());
         gPed[2]=th(G_C0,G_C0);pedals(c,690,132,180,76,gPed);
-        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],440+(j%4)*86,286+(j/4)*86,24,0xffffffff,G_LBL,light(),78);
+        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],440+(j%4)*86,286+(j/4)*86,24,0xffffffff,G_LBL,light(),72);
     }
 }

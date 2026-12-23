@@ -247,8 +247,7 @@ public final class ClusterRenderer {
             for(int k=0;k<=prof.maxRpm;k+=500){float a=ang(k);boolean major=k%1000==0;
                 line(c,ax(a,DR-(major?22:14)),ay(a,DR-(major?22:14)),ax(a,DR-6),ay(a,DR-6),major?3:1.5f,k>=prof.redline?REDLINE:WHITE);
                 if(major)text(c,String.valueOf(k/1000),ax(a,DR-36),ay(a,DR-36)+6,16,k>=prof.redline?REDLINE:WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);}
-            text(c,"x1000 r/min",DCX,DCY-66,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
-            text(c,"km/h",DCX,DCY+104,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
+            text(c,"km/h",DCX,DCY+94,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         }
         if(!lp())return;
         r.set(DCX-DR+9,DCY-DR+9,DCX+DR-9,DCY+DR-9);ColdRpm.arc(c,r,A0,SWEEP,prof.maxRpm,prof.redline,7,4);
@@ -257,8 +256,10 @@ public final class ClusterRenderer {
         p.setStyle(Paint.Style.FILL);p.setColor(col(0xff15191d));c.drawCircle(DCX,DCY,34,p);stroke(2,CHROME);c.drawCircle(DCX,DCY,34,p);p.setStyle(Paint.Style.FILL);
         String g=Telemetry.gearText(v(8),v(Telemetry.GEAR_SELECTOR),prof);
         text(c,g,DCX,DCY+15,g.length()>1?28:42,hero,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
-        val(c,fmt("%.0f",v(7)),DCX,DCY+88,44,WHITE,Paint.Align.CENTER);
-        val(c,fmt("%,.0f",RpmText.step(rpm)),DCX,DCY-44,15,!Float.isNaN(rpm)&&rpm>=prof.redline?REDLINE:ColdRpm.over(rpm)?ColdRpm.AMBER:MUTED,Paint.Align.CENTER);
+        // the rpm, the speed and the scale's name in the dial's open bottom, where the needle never goes (above the hub it crossed them)
+        val(c,fmt("%.0f",v(7)),DCX,DCY+82,40,WHITE,Paint.Align.CENTER);
+        if(ColdRpm.shown<=0)text(c,"x1000 r/min",DCX,DCY+107,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);   // the cold limit's place while it shows
+        val(c,fmt("%,.0f",RpmText.step(rpm)),DCX,DCY+47,14,!Float.isNaN(rpm)&&rpm>=prof.redline?REDLINE:ColdRpm.over(rpm)?ColdRpm.AMBER:MUTED,Paint.Align.CENTER);
         ColdRpm.label(c,DCX,DCY+118,11,Paint.Align.CENTER);   // under km/h, in the dial's open bottom (at +62 it covered the speed)
     }
     /** The accent on show: the theme's, 모드 색's while on (Theme.map: 모드 테마 > 모드 색 > 고른 테마). */
@@ -279,6 +280,7 @@ public final class ClusterRenderer {
         text(c,name,l+10,t+20,12,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);
         text(c,unit,rr-10,t+20,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);
         if(layer==STILL){fill(c,l+10,b-16,rr-10,b-11,TRACK);return;}
+        if(value.length()==0)return;   // a tile of several values (tyres, clutches, exhaust): no bar, its lower row stands there (it ran through the digits and the tyre temperatures)
         val(c,value,rr-10,b-30,value.length()>4?30:38,valueCol,Paint.Align.RIGHT);
         fill(c,l+10,b-16,rr-10,b-11,TRACK);
         if(!Float.isNaN(frac))fill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);

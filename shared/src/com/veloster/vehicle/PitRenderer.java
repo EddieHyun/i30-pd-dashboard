@@ -378,11 +378,11 @@ public final class PitRenderer {
     // Accelerator pedal (signal 9, PV_AV_CAN) is how deep the pedal is pressed; the throttle plate
     // (THROTTLE_POS, TPS) is the actual valve opening. Both are shown; the bar tracks the pedal.
     private void accelThrottle(Canvas c,int x,int width){
-        text(c,UiText.t("가속 · 스로틀"),x,420,11,MUTED,true);
-        fitted(c,valueAt(9)+" / "+valueAt(Telemetry.THROTTLE_POS)+" %",x+66,422,18,width-66,WHITE);
-        box(c,x,432,x+width,438,LINE);
+        String lab=UiText.t("가속 · 스로틀");text(c,lab,x,415,11,MUTED,true);float lx=Math.max(66,widths.width(lab,paint)+8);   // the bar clear of the keys under it (y 436), the value of its name
+        fitted(c,valueAt(9)+" / "+valueAt(Telemetry.THROTTLE_POS)+" %",x+lx,417,18,width-lx,WHITE);
+        box(c,x,426,x+width,432,LINE);
         float fraction=Math.max(0,Math.min(1,Glide.bar(9,numericAt(9))/100));
-        if(fraction>0)box(c,x,432,x+width*fraction,438,BLUE);
+        if(fraction>0)box(c,x,426,x+width*fraction,432,BLUE);
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now){
         draw(c,width,height,cluster,model,now,0);
@@ -1757,8 +1757,8 @@ public final class PitRenderer {
         }
     }
     private void drawArtworkToggle(Canvas c){
-        square=true;try{panel(c,18,436,52,44,mediaPage?0xff233b46:PANEL,mediaPage?BLUE:LINE);}finally{square=false;}   // square as the F1 cards (owner 12-19 item 368)
-        cover(c,24,438,40);
+        square=true;try{panel(c,18,436,52,42,mediaPage?0xff233b46:PANEL,mediaPage?BLUE:LINE);}finally{square=false;}   // square as the F1 cards (owner 12-19 item 368)
+        cover(c,25,438,38);
         text(c,music==null||music.source.length()==0?UiText.t("음악"):music.source,80,451,11,BLUE,true);
         ellipsis(c,music==null||music.title.length()==0?UiText.t("재생 중인 곡 없음"):music.title,80,472,13,120,MUTED);   // no track: say so (a lone ♪ read as a title, 12-12)
     }
@@ -1808,11 +1808,11 @@ public final class PitRenderer {
     /** F1 미디어's 이전 ▶/Ⅱ 다음 (x edges; VehicleDash.F1_PREV.. taps them). */
     static final float[] F1_KEY_L={494,588,694},F1_KEY_R={580,686,782};
     private void compactPedal(Canvas c,String label,String prefix,String unit,int x,int width,int color,float maximum){
-        text(c,label,x,420,11,MUTED,true);
-        fitted(c,value(prefix)+" "+unit,x+66,422,18,width-66,WHITE);
-        box(c,x,432,x+width,438,LINE);
+        text(c,label,x,415,11,MUTED,true);
+        fitted(c,value(prefix)+" "+unit,x+66,417,18,width-66,WHITE);
+        box(c,x,426,x+width,432,LINE);
         float fraction=Math.max(0,Math.min(1,numeric(prefix)/maximum));
-        if(fraction>0)box(c,x,432,x+width*fraction,438,color);
+        if(fraction>0)box(c,x,426,x+width*fraction,432,color);
     }
     /** A settings − / + button: wide, the sign large and centred in the accent (the small grey sign was easy to miss). */
     /** The sound sheet's title, by SettingsLayout.spick. */

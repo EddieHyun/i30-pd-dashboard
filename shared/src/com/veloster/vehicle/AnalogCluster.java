@@ -283,7 +283,7 @@ final class AnalogCluster extends ClusterKit {
         for(int k=0;k<=rpmTop();k+=250){float d=-RSPAN+2*RSPAN*k/rpmTop();boolean maj=k%1000==0,half=k%500==0;
             tick(c,RX,RY,RR-3,maj?20:half?12:7,d,maj?4:half?2:1.2f,k>=prof.redline?0xffffffff:0xffe8e8e8);
             if(maj)text(c,String.valueOf(k/1000),px(RX,RR-48,d),py(RY,RR-48,d)+11,30,k>=prof.redline?RED_ZONE:0xffffffff,Paint.Align.CENTER,num());}
-        text(c,"x1000 r/min",RX,RY-64,12,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        text(c,"x1000 r/min",RX,RY+43,12,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         text(c,"km/h",RX,RY+168,11,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         // the side bars' frames
         for(float l:new float[]{BOOST_L,COOL_L}){round(c,l,BAR_T,l+BAR_W,BAR_B,4,0xff2a2d31);round(c,l+2,BAR_T+2,l+BAR_W-2,BAR_B-2,3,0xff060708);}
@@ -301,14 +301,14 @@ final class AnalogCluster extends ClusterKit {
         // speed: 10 km/h ticks, numbers every 20
         for(int k=0;k<=KMH_MAX;k+=10){float d=-SPAN+2*SPAN*k/KMH_MAX;boolean maj=k%20==0;tick(c,SX,BY,BR-4,maj?16:9,d,maj?3:1.5f,TICK);
             if(maj)text(c,String.valueOf(k),px(SX,BR-34,d),py(BY,BR-34,d)+7,k>=100?17:19,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-        bold(c,"km/h",SX,BY-50,15,NUM,Paint.Align.CENTER);
+        bold(c,"km/h",SX,BY+122,15,NUM,Paint.Align.CENTER);
         drum(c,SX-56,BY+68,SX+56,BY+98);
         // rpm: red zone, 500 rpm ticks, numbers every 1,000
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(RED_ZONE);float rr=BR-9;r.set(TX-rr,BY-rr,TX+rr,BY+rr);
         float a0=-SPAN+2*SPAN*prof.redline/rpmTop(),a1=SPAN;c.drawArc(r,a0-90,a1-a0,false,p);p.setStyle(Paint.Style.FILL);
         for(int k=0;k<=rpmTop();k+=500){float d=-SPAN+2*SPAN*k/rpmTop();boolean maj=k%1000==0;tick(c,TX,BY,BR-4,maj?16:9,d,maj?3:1.5f,k>=prof.redline?RED_ZONE:TICK);
             if(maj)text(c,String.valueOf(k/1000),px(TX,BR-36,d),py(BY,BR-36,d)+8,22,k>=prof.redline?RED_ZONE:NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-        bold(c,"x1000 r/min",TX,BY-50,13,NUM,Paint.Align.CENTER);
+        bold(c,"x1000 r/min",TX,BY+122,13,NUM,Paint.Align.CENTER);   // in the open bottom, as km/h: above the hub the needle crossed it
         // gear drum between the dials
         round(c,SMX-40,BY-26,SMX+40,BY+30,6,0xff8c8c8c);round(c,SMX-36,BY-22,SMX+36,BY+26,4,DRUM);
         // boost: -0.2 .. top, a dim tick at the -0.2 end, then every 0.5 bar from 0 (numbers 0, 1, 2)
