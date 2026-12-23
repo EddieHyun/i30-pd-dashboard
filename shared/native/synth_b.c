@@ -398,7 +398,7 @@ static void grain_render(GrainP *g,const Bank *b,double c0,double inc,double rpm
             const Grain *r=v&2?&g->A:&g->B;int off=v&1;double w0=off?of0:on0,w1=off?of1:on1;if(w0<1e-4&&w1<1e-4)continue;
             const Ramp *R=off?&b->off:&b->on;const float *cs=R->cs;int last=R->nc-2;double q0=(off?r->off:r->on)+c0-r->base,dw=(w1-w0)/n;
             for(int s=i;s<m;s++){
-                double x=win[s],amp=(v&2?1-x:x)*(w0+dw*s)*3.0518e-5,q=q0+inc*s;if(q>last)q=last;
+                double x=win[s],amp=(v&2?1-x:x)*(w0+dw*s)*3.0518e-5,q=q0+inc*s;if(q>last)q=last;if(q<0)q=0;
                 int qi=(int)q;double a0=cs[qi],p=a0+(cs[qi+1]-a0)*(q-qi);int j=(int)p;double f=p-j,a=amp*(1-f),bb=amp*f;
                 for(int c=0;c<4;c++)out[c][s]=(float)(out[c][s]+(R->d[c][j]*a+R->d[c][j+1]*bb));
             }

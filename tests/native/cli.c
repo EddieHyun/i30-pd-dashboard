@@ -91,6 +91,13 @@ static int fall(void){
         defaults(1,6,p);defaults(1,to,q);q[P_FIT]=0;p[P_SPACE]=q[P_SPACE]=0;rig_param(r,p);
         for(int i=0;i<10+pre;i++){if(i==4+pre)rig_param(r,q);Car c={rpm+i%2,.5,1,60,6500,.08,3,1};rig_car(r,&c);rig_render(r,2048,&o,0,L,R);}
         rig_free(r);}
+    for(int k=0;k<3;k++){   /* the same switches on the loops, the grains and A */
+        Rig *r=rig_new(k<2,44100,2048);if(!r)return 3;
+        defaults(k<2,k<2?6:5,p);p[P_SPACE]=0;
+        if(k<2){p[P_MODE]=k;rig_param(r,p);Bank *b=bank_make(6,44100,.35,1,k+1,1,0,0);if(!b)return 3;rig_bank(r,b,p);}else rig_param(r,p);
+        for(int i=0;i<400;i++){if(i%4==3){p[P_FIT]=!p[P_FIT];if(k==2)p[P_ENGINE]=i/4%A_ENGINES;rig_param(r,p);}
+            Car c={750+i*37%5700,i%3*.5,1,60,6500,.08,3,1};rig_car(r,&c);rig_render(r,2048,&o,0,L,R);}
+        rig_free(r);}
     printf("FALL OK\n");return 0;
 }
 int main(int argc,char **v){
