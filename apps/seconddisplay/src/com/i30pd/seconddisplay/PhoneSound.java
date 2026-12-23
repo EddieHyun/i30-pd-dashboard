@@ -101,7 +101,7 @@ final class PhoneSound {
 
     private void play(Thread me){
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
-        AudioManager am=(AudioManager)a.getSystemService(Context.AUDIO_SERVICE);PhoneEngine en=null;AudioTrack t=null;short[] pcm=null;java.io.OutputStream file=null;
+        AudioManager am=(AudioManager)a.getSystemService(Context.AUDIO_SERVICE);PhoneEngine en=null;AudioTrack t=null;short[] pcm=null;java.io.OutputStream file=null;Map<String,Object> use=null;
         float gain=0,duck=0;long look=0,told=-10000,asked0=0,oldAt=SystemClock.uptimeMillis(),stats=oldAt,cpu=0,frames=0;boolean claimed=false,to=false,both=true;int dry=0,tail=0;
         try{while(player==me||(t!=null||fake&&en!=null)&&tail<4){   // stopped (the link went, 차 chosen): faded out first, then what the track holds
             boolean go=player==me;if(!go&&gain<=0)tail++;
@@ -117,13 +117,14 @@ final class PhoneSound {
                 if(!out||old||now-oldAt>5000||measuring){   // nothing to play: the track goes, so the phone's Bluetooth audio may sleep
                     if(t!=null){track=null;hush(t);t.release();t=null;}gain=0;SystemClock.sleep(200);continue;}
             }else if(go&&t==null&&!fake){SystemClock.sleep(20);continue;}
-            if(en==null||en.other(set)){if(en!=null)en.close();if(t!=null){track=null;hush(t);t.release();t=null;}
-                en=PhoneEngine.open(set);pcm=new short[en.block*en.channels];gain=0;Log.i(MainActivity.TAG,"phone sound: "+(en.synth()?"synthesizer, level "+PhoneEngine.level:"old sound")+" "+en.rate+" Hz x"+en.channels);}
+            boolean swap=en!=null&&en.other(set);   // the other synthesizer: this one faded out first, the track kept
+            if(en==null||swap&&gain<=0){int was=en==null?0:en.rate*en.channels;if(en!=null)en.close();swap=false;
+                en=PhoneEngine.open(set);if(t!=null&&en.rate*en.channels!=was){track=null;hush(t);t.release();t=null;}pcm=new short[en.block*en.channels];gain=0;Log.i(MainActivity.TAG,"phone sound: "+(en.synth()?"synthesizer, level "+PhoneEngine.level:"old sound")+" "+en.rate+" Hz x"+en.channels);}
             if(fake){if(file==null)file=new java.io.BufferedOutputStream(new java.io.FileOutputStream(new java.io.File(a.getFilesDir(),"phonesound.pcm")));}
             else if(t==null){t=open(en.rate,en.channels);track=t;t.addOnRoutingChangedListener(moved,a.ui);t.play();dry=0;to=false;}   // silence until the track says it plays to the car
-            VehicleProfile prof=a.remote.model.profile();long c0=android.os.Debug.threadCpuTimeNanos();
-            en.render(set,age<PhoneSoundRule.GONE_MS?rpm:Double.NaN,val(v,9,0)/100,val(v,Telemetry.BOOST,Double.NaN),val(v,7,0),(int)Math.round(val(v,8,-1)),prof.redline,prof.trans==VehicleProfile.Trans.DCT,pcm);
-            float want=go&&to&&!both&&!a.sound.previewing()&&!a.engineSet.previewing()?PhoneSoundRule.fresh(age)*duck*volume()/100f:0,g=gain;gain=PhoneSoundRule.step(gain,want,en.block,en.rate);
+            if(!swap)use=set;VehicleProfile prof=a.remote.model.profile();long c0=android.os.Debug.threadCpuTimeNanos();
+            en.render(use,age<PhoneSoundRule.GONE_MS?rpm:Double.NaN,val(v,9,0)/100,val(v,Telemetry.BOOST,Double.NaN),val(v,7,0),(int)Math.round(val(v,8,-1)),prof.redline,prof.trans==VehicleProfile.Trans.DCT,pcm);
+            float want=go&&!swap&&to&&!both&&!a.sound.previewing()&&!a.engineSet.previewing()?PhoneSoundRule.fresh(age)*duck*volume()/100f:0,g=gain;gain=PhoneSoundRule.step(gain,want,en.block,en.rate);
             for(int i=0,ch=en.channels;i<en.block;i++){float k=g+(gain-g)*i/en.block;for(int c=0;c<ch;c++)pcm[i*ch+c]=(short)(pcm[i*ch+c]*k);}
             cpu+=android.os.Debug.threadCpuTimeNanos()-c0;frames+=en.block;
             if(fake){byte[] b=new byte[pcm.length*2];for(int i=0;i<pcm.length;i++){b[2*i]=(byte)pcm[i];b[2*i+1]=(byte)(pcm[i]>>8);}file.write(b);SystemClock.sleep(Math.max(0,en.block*1000L/en.rate-(SystemClock.uptimeMillis()-now)));}
