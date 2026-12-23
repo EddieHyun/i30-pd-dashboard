@@ -3,7 +3,7 @@ package com.veloster.vehicle;
 /**
  * One of the owner's synthesizers (SynthSet) as it plays: shared/native/rig.c behind JNI, stereo at the output's rate. The audio
  * thread's alone, but for the bake: 루프 and 그래뉼러 play from recordings the engine model makes of itself (seconds of CPU), so a
- * background thread makes them while 물리 합성 (or the set before) goes on. No library (another CPU, a broken install): there()
+ * background thread makes them while 물리 합성 (or the set before) goes on. No library (another CPU, one without NEON, a broken install): there()
  * is false and EngineSound plays 기존 소리.
  */
 final class SynthRig {
@@ -21,7 +21,7 @@ final class SynthRig {
 
     private static int lib;   // 0 not tried, 1 there, -1 not
     static synchronized boolean there(){
-        if(lib==0)try{System.loadLibrary("i30synth");lib=1;}
+        if(lib==0)try{System.loadLibrary("i30synth");lib=neon()?1:-1;}
             catch(LinkageError e){lib=-1;android.util.Log.w("VehicleDash","Engine synth: no library, the old sounds play: "+e);}
         return lib>0;
     }

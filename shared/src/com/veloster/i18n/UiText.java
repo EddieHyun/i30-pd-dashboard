@@ -1099,6 +1099,7 @@ public final class UiText {
         EN.put("막대","Bar");
         EN.put("만드는 방식","Method");
         EN.put("많음","More");
+        EN.put("많이 줄임","Much less");
         EN.put("말티재","Maltijae");
         EN.put("말티재전망대","Maltijae lookout");
         EN.put("맑은 낮","Clear day");
@@ -1735,7 +1736,7 @@ public final class UiText {
         EN.put("스펙트럼·다음 곡·차량 값","Spectrum · next tracks · car values");
         EN.put("스포츠 머플러","Sport muffler");
         EN.put("스피커","Speakers");
-        EN.put("슬라이더 · 방식 · 자리 · 공간","Sliders, method, spot, space");
+        EN.put("슬라이더 · 방식 · 자리 · 공간 · 저음","Sliders, method, spot, space, bass");
         EN.put("슬립","Slip");
         EN.put("승차감","Ride comfort");
         EN.put("시간","time");
@@ -2228,6 +2229,7 @@ public final class UiText {
         EN.put("원래대로","Restore factory");
         EN.put("원래대로 되돌리는 중","Restoring factory");
         EN.put("원래대로 되돌림","Restored");
+        EN.put("원본 그대로","As made");
         EN.put("원상복구 확인 · AP 설정 · Wi-Fi 상태","Restore verified · AP settings, Wi-Fi state");
         EN.put("원작","Original");
         EN.put("원형","Dial");
@@ -2274,7 +2276,7 @@ public final class UiText {
         EN.put("이 빌드에 내비 패치 파일 없음","No navi patch files in this build");
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
         EN.put("이 앱 켜 두기","Keep this app open");
-        EN.put("이 엔진 슬라이더 · 회전수","This engine's sliders and rpm");
+        EN.put("이 엔진 슬라이더 · 회전수 · 저음","This engine's sliders, rpm, bass");
         EN.put("이 엔진에는 안 쓰임","Not used by this engine");
         EN.put("이 엔진은 차에서만 · 폰은 기본 소리","Car only · default sound here");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
@@ -2547,6 +2549,7 @@ public final class UiText {
         EN.put("제조","Made");
         EN.put("제주","Jeju");
         EN.put("제한속도 · 카메라","Limits · cameras");
+        EN.put("조금 줄임","A bit less");
         EN.put("조망 모양","Overview style");
         EN.put("조망 배치","Overview layout");
         EN.put("조망 편집","Edit overview");
@@ -2641,6 +2644,7 @@ public final class UiText {
         EN.put("주황 LCD","Orange LCD");
         EN.put("줄","Lines");
         EN.put("줄 공유","Share lines");
+        EN.put("줄이면 덜 붕붕","Less = less boom");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
         EN.put("중미산","Jungmisan");
         EN.put("중미산삼거리","Jungmisan fork");

@@ -23,7 +23,7 @@ Rig *rig_new(int kind,double sr,int unit){
     r->sr=sr;r->kind=kind;r->unit=unit;r->engine=-1;r->raw=NAN;r->duck=1;r->armed=1;r->interval=.08;r->redline=6500;
     int ok=1;for(int i=0;i<2;i++){
         float *l=0,*q=0;int n=ir_make(kind==0?(i?IR_ECHO_A:IR_TUNNEL_A):(i?IR_TUNNEL_B:IR_CIRCUIT),sr,0x2545f49+i,&l,&q);
-        r->cv[i]=n?conv_new(l,q,n,unit):0;free(l);free(q);ok=ok&&r->cv[i];}
+        r->cv[i]=n?conv_new(l,q,n,unit,sr):0;free(l);free(q);ok=ok&&r->cv[i];}
     if(kind==0){r->a=a_new(sr);r->cp[0]=comp_new(sr,-16,30,4,.004,.18);r->cp[1]=comp_new(sr,-7,6,14,.002,.11);ok=ok&&r->a&&r->cp[0]&&r->cp[1];if(ok)comp_rest(r->cp[1]);bq_high(&r->f4,sr,140,1);}
     else{r->b=b_new(sr);r->cp[0]=comp_new(sr,-7,6,14,.002,.11);ok=ok&&r->b&&r->cp[0];bq_high(&r->f4,sr,140,1);}
     if(!ok){rig_free(r);return 0;}
@@ -123,7 +123,9 @@ static void tone_set(Tone *t,double sr,double cut){
  * (owner 12-23: the synthesizers without the old sounds' correction). */
 static void tone_run(Tone *t,double sr,float *L,float *R,int n,double ceil){
     if(t->cut>0){bq_run(&t->hp[0],L,R,n);bq_run(&t->hp[1],L,R,n);}
-    double rel=exp(-1/(sr*.05)),env=t->env,g=ceil;
+    double env=t->env,g=ceil,pk=0;for(int i=0;i<n;i++){float a=fabsf(L[i]),b=fabsf(R[i]);if(b>a)a=b;if(a>pk)pk=a;}
+    if(pk<=1&&env<=ceil){if(g<1)for(int i=0;i<n;i++){L[i]=(float)(L[i]*g);R[i]=(float)(R[i]*g);}t->env=0;return;}   /* nothing to hold down: only the gain (an envelope under the ceiling never acts) */
+    double rel=exp(-1/(sr*.05));
     for(int i=0;i<n;i++){double a=L[i]*g,b=R[i]*g,m=fmax(fabs(a),fabs(b));env=fmax(m,env*rel);double q=env>ceil?ceil/env:1;L[i]=(float)(a*q);R[i]=(float)(b*q);}
     t->env=env<1e-20?0:env;
 }

@@ -26,6 +26,10 @@ class Native(unittest.TestCase):
             self.assertEqual((data[:4], data[4], struct.unpack_from("<H", data, 18)[0]), (b"\x7fELF", width, machine), abi)
             for name in (b"Java_com_veloster_vehicle_SynthRig_create", b"Java_com_veloster_vehicle_SynthRig_render"):
                 self.assertIn(name, data)
+            if width == 2:  # phones with 16 KB pages open nothing less
+                off, n = struct.unpack_from("<Q", data, 32)[0], struct.unpack_from("<H", data, 56)[0]
+                loads = [struct.unpack_from("<Q", data, off + 56 * i + 48)[0] for i in range(n) if struct.unpack_from("<I", data, off + 56 * i)[0] == 1]
+                self.assertTrue(loads and min(loads) >= 16384, loads)
 
     def test_every_engine_on_a_drive(self):
         cc = shlex.split(os.environ.get("CC", "")) or [x for x in [shutil.which("gcc") or shutil.which("clang")] if x]

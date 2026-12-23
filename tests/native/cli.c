@@ -141,7 +141,7 @@ static void levels(const char *file,double *o){
     enum{W=8192};static float x[8*44100*2];static double re[W],im[W];FILE *f=fopen(file,"rb");int n=f?fread(x,8,8*44100,f):0;if(f)fclose(f);
     for(int i=0;i<30;i++)o[i]=1e-9;
     for(int c=0;c<2;c++)for(int p=2*44100;p+W<=n;p+=W/2){for(int i=0;i<W;i++){re[i]=x[(p+i)*2+c]*(.5-.5*cos(2*PI*i/W));im[i]=0;}fft(re,im,W);
-        for(int i=1;i<W/2;i++){int b=(int)floor(3*log2(i*44100./W/25)+.5);if(b>=0&&b<30)o[b]+=re[i]*re[i]+im[i]*im[i];}}
+        for(int i=1;i<W/2;i++){int b=(int)floor(3*log(i*44100./W/25)/log(2)+.5);if(b>=0&&b<30)o[b]+=re[i]*re[i]+im[i]*im[i];}}
     for(int i=0;i<30;i++)o[i]=10*log10(o[i]);
 }
 static int pages(const char *ref,const char *dir){

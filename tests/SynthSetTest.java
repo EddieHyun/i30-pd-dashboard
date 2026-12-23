@@ -17,7 +17,7 @@ public class SynthSetTest {
         String c=new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth_a.c").toPath()),"UTF-8");
         java.util.regex.Matcher m=java.util.regex.Pattern.compile(",DEF\\(([^)]*)\\)").matcher(c);int e=0;
         while(m.find()){String[] d=m.group(1).split(",");Map<String,Object> none=new HashMap<String,Object>();none.put("engine_sound_kind",1);none.put("engine_sound_a",e);int[] v=SynthSet.read(none);SoundSettings.Row[] s=SynthSet.shown(v);
-            for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k+2].at],"engine "+e+" default "+k);e++;}
+            for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k+3].at],"engine "+e+" default "+k);e++;}
         check(e==8,"8 rows of defaults");
         Set<String> keys=new HashSet<String>();for(SoundSettings.Row r:SynthSet.ROWS){check(keys.add(r.key)&&r.key.startsWith("engine_sound_")&&SoundSettings.row(r.key)==r&&r.def>=r.min&&r.def<=r.max&&(r.max-r.min)%r.step==0&&(r.def-r.min)%r.step==0,r.key);
             check(CarOutlet.synced(r.key),"the phone may set "+r.key);}

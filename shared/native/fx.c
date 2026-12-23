@@ -68,27 +68,22 @@ void comp_run(Comp *c,float *L,float *R,int n){
 /* ---- ConvolverNode (two channels in, two out): a block of n at a time, whole, so it adds no delay. Both channels go through
  * one complex FFT of 2 x the block. The response's first 2 x BIG samples in blocks of n; the rest in blocks of BIG, worked out
  * a step per call over the time that offset gives: the memory it walks through is what costs, and this is a third of it. */
-#define K(x) x##_c
-#include "kernel.h"
-#undef K
 #define BIG 8192
-#ifdef HAVE_NEON_KERNEL
-void fft_neon(int m,const float *tw,float *re,float *im);
-void mac_neon(float *yr,float *yi,const float *xr,const float *xi,const float *hr,const float *hi,int n);
 #include <stdio.h>
+/* 32-bit ARM: this library is built for NEON (scripts/build_native.py), so it is asked for before anything else runs (SynthRig.there) */
 int fx_neon(void){static int v=-1;if(v<0){int k=0;char b[1024];FILE *f=fopen("/proc/cpuinfo","r");if(f){while(fgets(b,sizeof b,f))if(strstr(b,"Features")&&(strstr(b," neon")||strstr(b," asimd")))k=1;fclose(f);}v=k;}return v;}
-#define KERNEL(f,...) do{if(fx_neon())f##_neon(__VA_ARGS__);else f##_c(__VA_ARGS__);}while(0)
-#else
-int fx_neon(void){return 0;}
-#define KERNEL(f,...) f##_c(__VA_ARGS__)
-#endif
+#include "kernel.h"
 typedef struct{int n,parts,at;float *tw,*re,*im,*last[2],*H,*X,*Y;}Part;   /* H, X: parts x 4 rows (Lre, Lim, Rre, Rim) of n + 4 */
-struct Conv{int n,quiet,total,step;Part a,b;float *in[2],*out[2];};
+/* down, up: the reverb works at half the output's rate from 40 kHz on (owner 12-23: it was 45 % of the work on the head unit). What it
+ * plays is noise the pages themselves low-pass (a wall takes the top away), so nothing is lost but its part over 10 kHz, under a
+ * dry sound that has it all; the two filters' delay is taken off the response's silent start (tests/native: page.mjs, pages). */
+#define HB 12                    /* the half-band filter's one-sided odd taps */
+struct Conv{int n,big,quiet,total,step,half;Part a,b;float *in[2],*out[2],dn[2][4*HB],up[2][2*HB],hb[2*HB];};
 #define ROW(c) ((c)->n+4)
 static void fft(const Part *c,float *re,float *im){
     int m=c->n*2;
     for(int i=1,j=0;i<m;i++){int b=m>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){float t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
-    KERNEL(fft,m,c->tw,re,im);
+    fft_run(m,c->tw,re,im);
 }
 /* re + i im holds FFT(L + iR): split into the two real signals' spectra, bins 0..n */
 static void split(const Part *c,float *X){
@@ -116,7 +111,7 @@ static void part_mac(Part *c,int from,int to){
     int n=c->n,row=ROW(c);float *Y=c->Y;
     for(int p=from;p<to;p++){
         int q=c->at-p;if(q<0)q+=c->parts;const float *X=c->X+(size_t)q*4*row,*H=c->H+(size_t)p*4*row;
-        KERNEL(mac,Y,Y+row,X,X+row,H,H+row,n+1);KERNEL(mac,Y+2*row,Y+3*row,X+2*row,X+3*row,H+2*row,H+3*row,n+1);
+        mac_run(Y,Y+row,X,X+row,H,H+row,n+1);mac_run(Y+2*row,Y+3*row,X+2*row,X+3*row,H+2*row,H+3*row,n+1);
     }
 }
 static void part_out(Part *c,float *oL,float *oR){
@@ -128,15 +123,15 @@ static void part_out(Part *c,float *oL,float *oR){
     fft(c,c->im,c->re);memcpy(oL,c->re+n,n*sizeof(float));memcpy(oR,c->im+n,n*sizeof(float));   /* re and im swapped: the inverse */
 }
 void conv_free(Conv *c){if(c){part_free(&c->a);part_free(&c->b);free(c->in[0]);free(c->in[1]);free(c->out[0]);free(c->out[1]);free(c);}}
-Conv *conv_new(const float *hl,const float *hr,int len,int n){
-    Conv *c=calloc(1,sizeof*c);if(!c)return 0;int head=len>2*BIG?2*BIG:len,ok=part(&c->a,hl,hr,head,n);
-    if(ok&&len>head){ok=part(&c->b,hl+head,hr+head,len-head,BIG);for(int i=0;i<2;i++){c->in[i]=calloc(BIG,sizeof(float));c->out[i]=calloc(BIG,sizeof(float));ok=ok&&c->in[i]&&c->out[i];}}
-    c->n=n;c->total=(len+4*BIG)/n+1;c->quiet=1<<20;
+static Conv *conv_full(const float *hl,const float *hr,int len,int n,int big){
+    Conv *c=calloc(1,sizeof*c);if(!c)return 0;int head=len>2*big?2*big:len,ok=part(&c->a,hl,hr,head,n);
+    if(ok&&len>head){ok=part(&c->b,hl+head,hr+head,len-head,big);for(int i=0;i<2;i++){c->in[i]=calloc(big,sizeof(float));c->out[i]=calloc(big,sizeof(float));ok=ok&&c->in[i]&&c->out[i];}}
+    c->n=n;c->big=big;c->total=(len+4*big)/n+1;c->quiet=1<<20;
     if(!ok){conv_free(c);return 0;}
     return c;
 }
 int conv_quiet(Conv *c){return c->quiet>c->total;}
-void conv_run(Conv *c,const float *L,const float *R,float *oL,float *oR){
+static void conv_work(Conv *c,const float *L,const float *R,float *oL,float *oR){
     int n=c->n,any=0;size_t z=n*sizeof(float);
     for(int i=0;i<n&&!any;i++)any=fabsf(L[i])+fabsf(R[i])>1e-9f;
     if(any)c->quiet=0;else if(c->quiet<1<<20)c->quiet++;
@@ -144,13 +139,49 @@ void conv_run(Conv *c,const float *L,const float *R,float *oL,float *oR){
     part_in(&c->a,L,R);part_mac(&c->a,0,c->a.parts);part_out(&c->a,oL,oR);
     if(!c->b.parts)return;
     /* the big blocks: the one completed before this round (in b already) is worked out during it, heard in the next */
-    int k=BIG/n,s=c->step,P=c->b.parts;float *o0=c->out[0]+s*n,*o1=c->out[1]+s*n;
+    int big=c->big,k=big/n,s=c->step,P=c->b.parts;float *o0=c->out[0]+s*n,*o1=c->out[1]+s*n;
     for(int i=0;i<n;i++){oL[i]+=o0[i];oR[i]+=o1[i];}
     if(s==0){part_in(&c->b,c->in[0],c->in[1]);}
     if(k>2){if(s>0&&s<k-1)part_mac(&c->b,(s-1)*P/(k-2),s*P/(k-2));}else if(s==0)part_mac(&c->b,0,P);
     memcpy(c->in[0]+s*n,L,z);memcpy(c->in[1]+s*n,R,z);
     if(s==k-1){part_out(&c->b,c->out[0],c->out[1]);}
     c->step=s==k-1?0:s+1;
+}
+/* a half-band low-pass: h[0] = .5, h[+-(2k+1)] = hb[HB+k] = hb[HB-1-k], a Kaiser window of 80 dB */
+static double bessel(double x){double s=1,t=1;for(int k=1;k<30;k++){t*=x/(2*k)*x/(2*k);s+=t;}return s;}
+static void halfband(float *hb){double sum=0,h[HB];for(int k=0;k<HB;k++){int j=2*k+1;double u=j/(2.0*HB);h[k]=(k&1?-1:1)/(PI*j)*bessel(7.86*sqrt(1-u*u))/bessel(7.86);sum+=2*h[k];}
+    for(int k=0;k<HB;k++)hb[HB+k]=hb[HB-1-k]=(float)(h[k]*.5/sum);}
+/* n in, n / 2 out; z: the last 4 HB in */
+static void down(const Conv *c,float *z,const float *x,float *y,int n){
+    float t[4*HB+4096];memcpy(t,z,4*HB*sizeof*t);memcpy(t+4*HB,x,n*sizeof*t);memcpy(z,t+n,4*HB*sizeof*t);
+    float ev[2*HB+2048],od[2*HB+2048];for(int i=0;i<2*HB+n/2;i++){ev[i]=t[2*i];od[i]=t[2*i+1];}   /* centre on the evens, the taps on the odds */
+    for(int i=0;i<n/2;i++)y[i]=.5f*ev[i+HB];
+    for(int k=0;k<2*HB;k++){float h=c->hb[k];const float *o=od+k;for(int i=0;i<n/2;i++)y[i]+=h*o[i];}
+}
+/* n / 2 in, n out; z: the last 2 HB in */
+static void up(const Conv *c,float *z,const float *x,float *y,int n){
+    float t[2*HB+2048],o[2048];int m=n/2;memcpy(t,z,2*HB*sizeof*t);memcpy(t+2*HB,x,m*sizeof*t);memcpy(z,t+m,2*HB*sizeof*t);
+    memset(o,0,m*sizeof*o);for(int k=0;k<2*HB;k++){float h=2*c->hb[k];const float *q=t+1+k;for(int i=0;i<m;i++)o[i]+=h*q[i];}
+    for(int i=0;i<m;i++){y[2*i]=t[HB+i];y[2*i+1]=o[i];}
+}
+#define HALF_DELAY (4*HB)
+Conv *conv_new(const float *hl,const float *hr,int len,int n,double sr){
+    if(sr<40000||n>4096||n<512)return conv_full(hl,hr,len,n,BIG);
+    Conv t={0};halfband(t.hb);int m=len/2;float *d[2];Conv *c=0;
+    for(int i=0;i<2;i++){   /* the response itself at half the rate, 2 x as each sample now stands for two */
+        const float *h=i?hr:hl;d[i]=malloc((m+1)*sizeof(float));if(!d[i])break;
+        for(int j=0;j<=m;j++){int q=2*j+HALF_DELAY;double y=q<len?.5*h[q]:0;for(int k=0;k<HB;k++){int a=q-2*k-1,b=q+2*k+1;y+=t.hb[HB+k]*((a<len?h[a]:0)+(b<len?h[b]:0));}d[i][j]=(float)(2*y);}
+        if(i)c=conv_full(d[0],d[1],m+1,n/2,BIG/2);
+        if(i||!d[i])break;
+    }
+    if(d[0]){free(d[0]);free(d[1]);}
+    if(c){c->half=1;memcpy(c->hb,t.hb,sizeof c->hb);}
+    return c;
+}
+void conv_run(Conv *c,const float *L,const float *R,float *oL,float *oR){
+    if(!c->half){conv_work(c,L,R,oL,oR);return;}
+    int n=2*c->n;float x[2][2048],y[2][2048];
+    down(c,c->dn[0],L,x[0],n);down(c,c->dn[1],R,x[1],n);conv_work(c,x[0],x[1],y[0],y[1]);up(c,c->up[0],y[0],oL,n);up(c,c->up[1],y[1],oR,n);
 }
 /* ---- the pages' impulse responses ---- */
 int ir_make(int kind,double sr,int32_t seed,float **hl,float **hr){

@@ -53,7 +53,7 @@ public class AudioTrack {
  public static volatile long now=10000;public static long elapsedRealtime(){return now;}public static long uptimeMillis(){return now;}
  public static void sleep(long ms){try{Thread.sleep(ms);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
 }''',
-    'android/os/Process.java': 'package android.os; public class Process {public static final int THREAD_PRIORITY_DEFAULT=0,THREAD_PRIORITY_BACKGROUND=10;public static void setThreadPriority(int p){}public static int myPid(){return 1;}public static int myUid(){return 0;}}',
+    'android/os/Process.java': 'package android.os; public class Process {public static final int THREAD_PRIORITY_DEFAULT=0,THREAD_PRIORITY_BACKGROUND=10,THREAD_PRIORITY_URGENT_DISPLAY=-8;public static int myTid(){return 1;}public static void setThreadPriority(int p){}public static int myPid(){return 1;}public static int myUid(){return 0;}}',
     'android/os/Debug.java': 'package android.os; public class Debug {public static long threadCpuTimeNanos(){return System.nanoTime();}}',
     'android/os/IBinder.java': 'package android.os; public interface IBinder {boolean transact(int code,Parcel data,Parcel reply,int flags);}',
     'android/os/Binder.java': '''package android.os; public class Binder implements IBinder {
@@ -129,7 +129,7 @@ public class StreamTypeParameter {
 }''',
     'android/os/Environment.java': 'package android.os; public class Environment {public static java.io.File getExternalStorageDirectory(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-sdcard");}}',
     'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18,SOUND_CALM=19;}',
-    'com/veloster/vehicle/SynthSet.java': 'package com.veloster.vehicle; public class SynthSet {public static final class Row {public int at;}static final int OLD=0,A=1,B=2,LOOP=0,PHYS=2;static final Row KIND=new Row();static final Row[] ROWS={KIND};static final String[] B_ENGINES={};static int[] read(java.util.Map<String,?> m){return new int[1];}static Row engine(int k){return KIND;}static double[] params(int[] v){return new double[0];}}',   # 기존 소리: the old sounds only (tests/native and SynthSetTest have the new ones)
+    'com/veloster/vehicle/SynthSet.java': 'package com.veloster.vehicle; public class SynthSet {public static final class Row {public int at;}static final int OLD=0,A=1,B=2,LOOP=0,PHYS=2;static final Row KIND=new Row();static final Row BASS=KIND;static final int[] BASS_HZ={0};static final Row[] ROWS={KIND};static final String[] B_ENGINES={};static int[] read(java.util.Map<String,?> m){return new int[1];}static Row engine(int k){return KIND;}static double[] params(int[] v){return new double[0];}}',   # 기존 소리: the old sounds only (tests/native and SynthSetTest have the new ones)
     'com/veloster/vehicle/EnginePackIn.java': 'package com.veloster.vehicle; public class EnginePackIn {public static volatile int gen;}',
     'com/veloster/vehicle/ShiftGuide.java': '''package com.veloster.vehicle; public class ShiftGuide {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
@@ -348,7 +348,10 @@ public class EngineMixRuntime {
    EngineSound.leadAuto=false;r.w=0;r.ahead(5000,512);check(r.lead(up)==1536,"off: the pick, lates or not");
    EngineSound.leadAuto=true;EngineSound.ringLead=2048;check(r.lead(up)==2048,"the pick raised past it: the pick");
    EngineSound.leadAuto=false;EngineSound.ringLead=EngineSound.RING_AHEAD;
-   r.synth=true;check(r.lead(up)==4096,"a synthesizer: at least 4096 ahead (owner 12-23)");r.synth=false;check(r.lead(up)==2048,"the old sounds: as before");cases++;}
+   
+   // a synthesizer's ring (stereo, 1 s): the lead goes up by itself; away longer than the ring is a late whatever the position says
+   EngineSound.Ring q=new EngineSound.Ring(EngineSound.SYNTH_RING*8,8,2);q.look(1000);q.w=2048*8;check(q.lead(1000)==2048&&q.ahead(0,4096)==2048*8&&q.late==0,"starts as the old sounds");
+   q.look(2000);q.ahead(0,4096);check(q.late==1&&q.lead(2000)==2560&&q.w==4096,"a second away, the head where it was: late, "+q.w);q.look(2050);q.ahead(800,4096);check(q.late==1,"once");cases++;}
   // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
@@ -666,7 +669,7 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],

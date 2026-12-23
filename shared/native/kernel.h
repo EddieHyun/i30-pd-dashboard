@@ -1,6 +1,6 @@
-/* fx.c's two heavy loops, compiled plain (K(x) = x##_c) and, for a 32-bit ARM that has it, with NEON (kernel_neon.c). */
+/* fx.c's two heavy loops */
 /* re + i im, m points already in bit-reversed order: two radix-2 stages a pass. tw: per pass w1, w2, w3 (cos and -sin rows of h) */
-void K(fft)(int m,const float *tw,float *restrict re,float *restrict im){
+static void fft_run(int m,const float *tw,float *restrict re,float *restrict im){
     int h=1;
     if(__builtin_ctz(m)&1){for(int i=0;i<m;i+=2){float a=re[i],b=re[i+1];re[i]=a+b;re[i+1]=a-b;a=im[i];b=im[i+1];im[i]=a+b;im[i+1]=a-b;}h=2;}
     for(;h<m;h<<=2){
@@ -18,6 +18,6 @@ void K(fft)(int m,const float *tw,float *restrict re,float *restrict im){
         }
     }
 }
-void K(mac)(float *restrict yr,float *restrict yi,const float *restrict xr,const float *restrict xi,const float *restrict hr,const float *restrict hi,int n){
+static void mac_run(float *restrict yr,float *restrict yi,const float *restrict xr,const float *restrict xi,const float *restrict hr,const float *restrict hi,int n){
     for(int k=0;k<n;k++){yr[k]+=xr[k]*hr[k]-xi[k]*hi[k];yi[k]+=xr[k]*hi[k]+xi[k]*hr[k];}
 }

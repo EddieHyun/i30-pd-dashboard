@@ -86,7 +86,7 @@ void comp_run(Comp*,float *L,float *R,int n);
 void comp_free(Comp*);
 void comp_rest(Comp*);                     /* as after a silence */
 typedef struct Conv Conv;
-Conv *conv_new(const float *hl,const float *hr,int len,int n);   /* n: a block, a power of 2 up to 4096 */
+Conv *conv_new(const float *hl,const float *hr,int len,int n,double sr);   /* n: a block, a power of 2 up to 4096 */
 void conv_run(Conv*,const float *L,const float *R,float *oL,float *oR);   /* one block: writes */
 int conv_quiet(Conv*);                     /* only zeros went in for the whole response */
 void conv_free(Conv*);
