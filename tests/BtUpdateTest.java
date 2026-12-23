@@ -86,6 +86,36 @@ public final class BtUpdateTest {
     }
     static String waitState(String want)throws Exception{for(int i=0;i<400;i++){String s=BtUpdate.state();if(s.equals(want))return s;Thread.sleep(10);}return BtUpdate.state();}
 
+    /** What a tap (next, over) and 미리 보내기 (presend) send: the car's state × what the phone has kept (12-23). The phone app
+     *  started again: the same, only the status line and the shelf count. Car on v1.0.0; A v1.1.0 part-sent or parked, B v1.2.0. */
+    static void whatGoes(){
+        CarUpdate.Kept A=kept("v1.1.0",6,0,"a1"),B=kept("v1.2.0",6,0,"b2"),T=kept("test-1223-0a1b2c3d",6,9,"c3"),old=kept("v0.9.0",6,0,"d4");
+        CarUpdate.Kept[][] shelves={{A},{B},{B,A},{T},{T,B},{},{old},{old,A}};   // same, later, later + the one being sent, other channel only, both, none (또는 손상: dropped), older than the car
+        // per shelf, 정식 chosen: next(recv A) · presend(recv A) · next(other states) = presend(idle, done)
+        CarUpdate.Kept[] go={A,B,A,null,B,null,old,A},bg={null,B,null,null,B,null,null,null},fresh={A,B,B,null,B,null,old,old};
+        for(int i=0;i<shelves.length;i++){java.util.List<CarUpdate.Kept> s=java.util.Arrays.asList(shelves[i]);
+            for(String u:new String[]{null,"idle","recv","check","park","ask","install","done","fail"}){Map<String,String> c=new java.util.HashMap<String,String>();
+                c.put("app","v1.0.0");c.put("code","6");c.put("apk","00");if(u!=null)c.put("up",u);
+                boolean recv="recv".equals(u),held=u!=null&&(u.equals("check")||u.equals("park")||u.equals("ask")||u.equals("install"));
+                if(recv)c.put("sha",A.apkSha);if(held)c.put("name","v1.1.0");
+                CarUpdate.Kept n=CarUpdate.next(c,s,"stable"),p=CarUpdate.presend(c,s,"stable",null,null);String at="shelf "+i+", car "+u+": ";
+                check(n==(recv?go[i]:fresh[i]),at+"a tap sends "+(n==null?null:n.name));
+                check(p==(held?null:recv?bg[i]:fresh[i]==old?null:fresh[i]),at+"by itself "+(p==null?null:p.name));
+                check(CarUpdate.resumes(c,n)==(recv&&n==A),at+"다시 보내기 only for what the car has part of");
+                if(p!=null){check(CarUpdate.presend(c,s,"stable",CarUpdate.refused("e5".repeat(32),p.apkSha),null)==null,at+"취소: not by itself again");
+                    check((CarUpdate.presend(c,s,"stable",null,p.apkSha)==null)=="fail".equals(u),at+"refused by the car: once");}
+                for(CarUpdate.Kept k:shelves[i]){boolean o=CarUpdate.over(c,k);
+                    check(o==(k==A&&("park".equals(u)||"ask".equals(u))||(k==B||k==T)&&"park".equals(u)),at+"over the parked v1.1.0: "+k.name+" "+o);}}}
+        Map<String,String> c=new java.util.HashMap<String,String>();c.put("up","recv");c.put("sha",A.apkSha);c.put("code","6");
+        c.put("app","v1.1.0");java.util.List<CarUpdate.Kept> two=java.util.Arrays.asList(B,A);
+        check(CarUpdate.next(c,two,"stable")==B&&CarUpdate.presend(c,two,"stable",null,null)==B,"the car came by A another way, its part left: B");
+        c.put("app","v1.0.0");check(CarUpdate.next(c,java.util.Arrays.asList(T,A),"test")==T,"정식 cut, 테스트 chosen: the 테스트 one");
+        c.put("up","park");c.put("name","v1.3.0");check(!CarUpdate.over(c,B),"a later one parked: not replaced by an older");
+        check(CarUpdate.presend(null,two,"stable",null,null)==null&&CarUpdate.next(null,two,"stable")==B,"no car: shown, not sent");
+        String no=null;for(int i=0;i<6;i++)no=CarUpdate.refused(no,(""+i).repeat(64));
+        check(no.length()==259&&no.startsWith("5".repeat(64))&&no.contains("2".repeat(64))&&!no.contains("1".repeat(64))&&CarUpdate.refused(no,"3".repeat(64)).equals(no),"the last four 취소: "+no.length());
+    }
+
     public static void main(String[] a)throws Exception{
         // base64 both ways, every tail length
         java.util.Random r=new java.util.Random(5);
@@ -142,6 +172,21 @@ public final class BtUpdateTest {
             synchronized(logs){check(e1.equals("park")&&logs.contains("BTUP resume at "+have+" of "+b.size),"다시 보내기 after 취소: on from the car's "+have+": "+e1);}
             check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"취소 then 다시 보내기: the car's file is the APK");}
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");   // parked: gone, 1b sends fresh
+
+        // 1a2. A cut mid-send, B fetched meanwhile and A pruned (owner 12-23: 다시 보내기 said 저장된 버전 없음, every time, also after
+        //      the car's app started again): what goes is B, whole, and the car installs B
+        {CarUpdate.Bundle nb=bundle(signedApk(tmp,"ours","pass123","b-later",0),"v1.29.7",6,kp.getPrivate(),signer);
+            try{phone.send(new Wire(phone,6),b,10000);check(false,"A was to be cut");}catch(IOException e){/* cut */}
+            BtUpdate.init(dir,CAR);Frame st=new Frame();st.feed(BtUpdate.status());Map<String,String> car=CarUpdate.merge(st.fields,null,null);
+            java.util.List<CarUpdate.Kept> shelf=new ArrayList<CarUpdate.Kept>();CarUpdate.Kept ka=kept(b.name,6,0,"0a"),kb=kept(nb.name,6,0,"0b");ka.apkSha=b.sha;kb.apkSha=nb.sha;
+            CarUpdate.put(shelf,ka,null);check(CarUpdate.next(car,shelf,"stable")==ka&&CarUpdate.resumes(car,ka),"A still here: on with A");
+            CarUpdate.put(shelf,kb,null);check(shelf.size()==1&&!car.get("sha").equals(kb.apkSha),"B fetched: A gone, the car names A");
+            check(CarUpdate.next(car,shelf,"stable")==kb&&!CarUpdate.resumes(car,kb),"다시 보내기 → B from the start");
+            check(CarUpdate.presend(car,shelf,"stable",b.sha,b.sha)==kb,"미리 보내기 too, A 취소 or not");
+            String e2=phone.send(new Wire(phone,-1),nb,10000);
+            check(e2.equals("park")&&BtUpdate.name().equals("v1.29.7")&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(nb.sha),"the car has B: "+e2);}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        whatGoes();
 
         // 1b. 바뀐 부분만 (owner 12-17): the car's installed APK (the base) is the new one with bytes moved and one changed; only
         //     what it lacks goes, the car copies the rest and the same end checks it (sha256, signatures)

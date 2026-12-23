@@ -138,6 +138,34 @@ final class CarUpdate {
         if(BuildOrder.refuse(app,code,built,k.name,k.code,k.built)!=null)return OLD;
         return k.code>code||BuildOrder.order(app,built,k.name,k.built)>0?NEW:OTHER;}
 
+    /** The car holds part of k (recv, its sha): a send of k goes on from there. */
+    static boolean resumes(Map<String,String> car,Kept k){return car!=null&&k!=null&&"recv".equals(car.get("up"))&&k.apkSha.equals(car.get("sha"));}
+    /** The build a send to this car takes, null: none kept in the channel. The one the car has part of, when it is still on the
+     *  phone, of this channel and one the car takes; else the channel's newest, from the start (the car's begin clears a part of
+     *  another file). 12-23: a send of A cut or 취소, B fetched and A pruned: 다시 보내기 looked for A alone and only said
+     *  저장된 버전 없음, every time. */
+    static Kept next(Map<String,String> car,List<Kept> shelf,String ch){
+        for(Kept k:shelf)if(resumes(car,k)&&ch.equals(channel(k.name))){int st=state(car,k);if(st!=ON_CAR&&st!=OLD)return k;}
+        return newest(shelf,ch);}
+    /** 미리 보내기's build for this car, null: nothing by itself. no: the builds said no to (취소, 거부; refused's list), last: the
+     *  one 미리 보내기 sent last. The car busy with one (check, park, ask, install) keeps it; a part of a build still here waits
+     *  for a tap (취소) or line()'s own resume (a cut link); a part of one that is gone does not hold a later one back. */
+    static Kept presend(Map<String,String> car,List<Kept> shelf,String ch,String no,String last){
+        if(car==null)return null;String u=car.get("up");
+        if(u!=null&&!u.equals("idle")&&!u.equals("done")&&!u.equals("fail")&&!u.equals("recv"))return null;
+        Kept k=next(car,shelf,ch);
+        if(k==null||resumes(car,k)||state(car,k)!=NEW||no!=null&&no.contains(k.apkSha))return null;
+        return "fail".equals(u)&&k.apkSha.equals(last)?null:k;}   // the car refused this one: once is enough
+    /** sha onto the builds said no to, the last four (prefs car_presend_no; one sha alone: an app before 2.09). */
+    static String refused(String no,String sha){if(no!=null&&no.contains(sha))return no;String s=sha+(no==null||no.isEmpty()?"":" "+no);return s.length()>259?s.substring(0,259):s;}
+    /** The car waits to install one (park, ask): whether k may go over it by a tap. The same: harmless (the car says where it
+     *  stands). Another: not an
+     *  older one, and not while the car's screen asks about the first (it closes when the car moves or on 나중에). */
+    static boolean over(Map<String,String> car,Kept k){
+        String u=car.get("up"),n=car.get("name");if(k==null||n==null||!"park".equals(u)&&!"ask".equals(u))return false;
+        if(k.name.equals(n))return true;
+        return u.equals("park")&&state(car,k)==NEW&&BuildOrder.order(n,0,k.name,k.built)>=0;}
+
     /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle; the dashboard's build
      *  as the manifest names it (name, code) and its commit time out of the APK (built, 0: a build before 12-09). */
     static final class Bundle{byte[] man,sig;File apk;String sha,name,changes;long size,built;int code;}   // changes: the APK's own 업데이트 내역 (Changes), null before it

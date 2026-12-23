@@ -68,6 +68,7 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 - `rows [묶음]`(번호 = `SettingsScreen.NAMES` 순서 0 화면 · 밤 … 8 차 화면, 또는 이름): 그 묶음을 열고 줄마다 `TEST row 자리 "글자"`(누를 수 있으면 ` ›`). 연달아 보내도 묶음마다 제 이름·줄로 나온다. 고르기 칩 줄은 `이름: 고른 값 [가|나]`.
 - `tap 이름 [값]`: 줄 이름(글자의 `:`·`—` 앞, 한·영)이나 자리 번호로 찾아 그 줄의 탭(onClick이 부르는 것 그대로, 칩 줄은 그 칩)을 실행. 켬/끔 줄에 `켬`·`끔`, 칩 줄에 칩 이름. 이미 그 값이면 안 누름. `TEST tap 이름: 전 -> 후`. 플로팅 묶음은 자기 배치라 없음.
 - `btup [bin 조각 묶음 창|json|whole|delta]`: 차 업데이트 보내기 시험값(메모리에만). `bin 16384 2 16` = 바이너리 조각 바이트·답 하나당 조각 수·최대 창, `json` = 예전 base64 줄, `whole` = 바뀐 부분 계산 없이 통째, `delta` = 다시 바뀐 부분만. `TEST btup bin N B xG, win max W, whole|delta`
+- 차 업데이트를 태블릿 하나로(블루투스 없이, 실제 차 앱 ↔ 폰 앱): `touch /sdcard/i30pd_engine_out` → 차 앱 다시 시작 → 차 `btup bench` → 폰(시험 빌드) `--es local i30pd_engine --es carrel none`. 받은 버전은 `--es carkeep a.zip`(폰 앱 files 폴더의 i30-usb-update.zip), 도중에 취소하려면 폰 `btup whole`·`btup bin 512 1 1`로 느리게. 끝나면 `i30pd_engine_out`을 지움
 - `bt cut [초]` · `bt back`: 차와의 연결을 폰 쪽에서 닫고 N초(기본 5, 최대 60) 듣지 않는다(차에는 폰이 사라진 것처럼). 그 뒤 다시 듣고, 붙으면 `TEST bt back: linked N ms after the cut, …`. 가짜 차(`--es local`)에도 같은 경로. 가짜 차 엑스트라(`sim`·`simnav`·`simtrack`·`simscene`·`feed`·`replay` 등)는 시험 빌드에서만, 실제 차가 움직이면 거절(`TEST refused …`). `settings:N`의 N은 폰 설정 묶음 번호.
 
 ## 화면 설명 · 이름으로 누르기 (차·폰 같은 명령)
