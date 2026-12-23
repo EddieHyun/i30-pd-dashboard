@@ -70,6 +70,7 @@ final class SoundSheet implements ApplyBar.Src {
     void rows(List<String> items,List<Runnable> acts){
         Map<String,Object> d=draft();
         if(a.cfg.car.isEmpty()){items.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));acts.add(null);}
+        if(!floating)place(items,acts);
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
         items.add("## 엔진 사운드");acts.add(null);
         int en=SoundSettings.get(d,SoundSettings.row("engine_sound_engine"));List<SoundSettings.Row> ch=changed();
@@ -85,6 +86,25 @@ final class SoundSheet implements ApplyBar.Src {
         items.add("## 효과음");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
     }
+    /** 소리 내는 곳 (owner 12-23): the phone's own choice, at once, never a car setting (PhoneSound). */
+    private void place(List<String> items,List<Runnable> acts){
+        final PhoneSound p=a.phoneSound;final boolean on=p.on();
+        SettingsScreen.Chips c=new SettingsScreen.Chips("소리 내는 곳",new String[]{"차","폰 (블루투스)"},on?1:0,false,new MainActivity.Pick(){public void picked(int i){
+            if(i==1&&android.os.Build.VERSION.SDK_INT<PhoneSound.MIN_SDK){a.toast("Android 7 이상 필요");return;}
+            a.prefs.edit().putBoolean("phone_sound",i==1).apply();p.sync();open();}});
+        items.add(c.key());acts.add(c);if(!on)return;
+        items.add("상태 — "+p.state());acts.add(null);
+        items.add("폰 엔진음 크기 — "+p.volume()+" %"+Sheet.OPENS);acts.add(new Runnable(){public void run(){
+            String[] n=new String[10];for(int i=0;i<10;i++)n[i]=(p.volume()==(i+1)*10?"▶ ":"")+(i+1)*10+" %";
+            a.choose("폰 엔진음 크기",n,new MainActivity.Pick(){public void picked(int i){a.prefs.edit().putInt("phone_sound_vol",(i+1)*10).apply();open();}});}});
+        items.add("지연 재기 — "+(p.measuring()?tr("재는 중"):p.lag()>0?p.lag()+" ms":"—")+Sheet.OPENS);acts.add(new Runnable(){public void run(){
+            if(a.driving()){a.toast("정차 중에만");return;}
+            a.dlg("지연 재기").setMessage("차 스피커에서 짧은 소리 5번 · 음악 끄고 약 10초")
+                .setPositiveButton("시작",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
+                    if(android.os.Build.VERSION.SDK_INT>=23&&!a.granted("android.permission.RECORD_AUDIO"))a.requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},MainActivity.REQ_MIC);else p.measure();}})
+                .setNegativeButton("닫기",null).show();}});
+    }
+    boolean previewing(){return player!=null;}
     // ---- the [차에 적용] bar (ApplyBar) ----
     private final ApplyState st=new ApplyState();
     /** The bar's state now (also on every car answer: the time it finished is right even when the screen is shut). */

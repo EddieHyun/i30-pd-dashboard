@@ -1224,14 +1224,14 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** The floating window is up (FloatService): with 엔진 사운드 = 항상 the engine sound goes on while the dashboard is away. */
     public static volatile boolean floatUp;
-    private boolean soundWanted(){return SoundYield.wanted(soundOn,resumed&&getVisibility()==VISIBLE,resumed,floatUp,SettingsLayout.floatSound,FloatPanel.shape!=FloatPanel.OFF,SystemClock.elapsedRealtime()-pausedAt);}
+    private boolean soundWanted(){return !CarOutlet.phoneSounds()&&SoundYield.wanted(soundOn,resumed&&getVisibility()==VISIBLE,resumed,floatUp,SettingsLayout.floatSound,FloatPanel.shape!=FloatPanel.OFF,SystemClock.elapsedRealtime()-pausedAt);}
     private long pausedAt=-SoundYield.FLOAT_HANDOVER_MS;
     /** CarEngine's tick: starts or stops the engine sound as soundWanted says. Without the view (boot, or the view collected)
      *  the shared synth goes on its own, only with 엔진 사운드 = 항상, on the settings loadFloat read. The tick starts with the
      *  car data client, so after the boot rush (BootQuiet). */
     private static void soundTick(android.content.Context c){
         VehicleDash d=current.get();if(d!=null&&d.sound!=null){d.sound.play(d.soundWanted()?soundRoute:-1);return;}
-        boolean want=floatUp&&SettingsLayout.floatSound;if(!want&&floatEngine==null)return;   // never made: nothing to stop
+        boolean want=floatUp&&SettingsLayout.floatSound&&!CarOutlet.phoneSounds();if(!want&&floatEngine==null)return;   // never made: nothing to stop
         if(floatEngine==null)floatEngine=EngineSound.shared(c,DATA);
         if(want&&floatSoundDirty){floatSoundDirty=false;soundPrefs(c.getSharedPreferences("pit_vehicle_ui",0),floatEngine);}
         floatEngine.play(want?soundRoute:-1);

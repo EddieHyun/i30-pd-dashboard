@@ -161,6 +161,7 @@ public final class UiText {
         EN.put("AP 설정 · Wi-Fi 꺼짐 복구됨 · AP 드라이버 실패 상태14 남아 백업 유지 · 다음 시작 뒤 다시 확인","AP settings, Wi-Fi off restored · AP driver failure state 14 left, backup kept · check again after the next start");
         EN.put("AP 설정 복원 요청 실패 · 백업 남김","AP settings restore request failed · backup kept");
         EN.put("AP·Wi-Fi 설정 백업 뒤 VN-CarPlay 핫스팟 요청 · Wi-Fi 끊길 수 있음 · 정차 중에만","Backs up AP and Wi-Fi, then asks for the VN-CarPlay hotspot · Wi-Fi may drop · parked only");
+        EN.put("Android 7 이상 필요","Needs Android 7 or newer");
         EN.put("Android Auto 연결 없음","Android Auto not connected");
         EN.put("AndroidManifest.xml 없음","No AndroidManifest.xml");
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
@@ -569,6 +570,7 @@ public final class UiText {
         EN.put("구동력 kN","Wheel force kN");
         EN.put("구룡령","Guryongnyeong");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
+        EN.put("권한 거부됨","Permission denied");
         EN.put("권한 거부됨 · 검색 불가","Permission denied · can't search");
         EN.put("권한 없음","No permission");
         EN.put("규약","Protocol");
@@ -1082,6 +1084,7 @@ public final class UiText {
         EN.put("리포트","Report");
         EN.put("링","Ring");
         EN.put("마리나 블루","Marina Blue");
+        EN.put("마이크 사용 불가","Microphone not available");
         EN.put("마젠타","Magenta");
         EN.put("마지막","Last");
         EN.put("마지막 교환 시점을 넣으면","and enter its last change:");
@@ -1638,12 +1641,15 @@ public final class UiText {
         EN.put("소리","Sound");
         EN.put("소리 · 미리듣기","Sound · preview");
         EN.put("소리 끊기면 보통으로","Normal if the sound breaks up");
+        EN.put("소리 내는 곳","Sound from");
         EN.put("소리 늦음 줄이기 · 0이면 끔","Less sound lag · 0 = off");
+        EN.put("소리 못 찾음 · 차 음량 올리고 다시","Not heard · turn the car up and try again");
         EN.put("소리 반응 속도","Sound response");
         EN.put("소리 위치","Sound position");
         EN.put("소리 위치 따름","Follows sound position");
         EN.put("소리 재생 실패","Can't play sound");
         EN.put("소리 종류","Sound family");
+        EN.put("소리 지연","Sound delay");
         EN.put("소모품 교환 주기","Service intervals");
         EN.put("속도","Speed");
         EN.put("속도 GPS 보정 값 초기화","Reset the GPS speed correction");
@@ -1756,6 +1762,7 @@ public final class UiText {
         EN.put("시계외 %d%%","out of area %d%%");
         EN.put("시계외 없음","no out-of-area rate");
         EN.put("시네마","Cinema");
+        EN.put("시동 대기","Waiting for the engine");
         EN.put("시동 때 USB 디버깅 켜기","USB debugging at start-up");
         EN.put("시동 릴레이 회로 낮음","Starter relay circuit low");
         EN.put("시동 릴레이 회로 높음","Starter relay circuit high");
@@ -1832,6 +1839,7 @@ public final class UiText {
         EN.put("안 되면 알림 채널로","Else the alert channel");
         EN.put("안내 때 멈추기","Stop for prompts");
         EN.put("안내 때 줄이기","Lower for prompts");
+        EN.put("안내 중 · 작게","Guidance · quiet");
         EN.put("안내 카드","Guidance card");
         EN.put("안내 카드에 · 패치 필요","On the card · needs the patch");
         EN.put("안내 카드에 앞길 모양 · 패치 필요","Road ahead on the card · needs the patch");
@@ -2387,6 +2395,7 @@ public final class UiText {
         EN.put("장소","Place");
         EN.put("장소 · 주소","Place · address");
         EN.put("장재리","Jangjae-ri");
+        EN.put("재는 중","Measuring");
         EN.put("재부팅","Reboot");
         EN.put("재부팅 뒤 반영","Applies after a reboot");
         EN.put("재부팅 실패: ","Could not reboot: ");
@@ -2642,6 +2651,7 @@ public final class UiText {
         EN.put("주행거리","Odometer");
         EN.put("주행거리나 날짜 중 하나 필요","Distance or date needed");
         EN.put("주황 LCD","Orange LCD");
+        EN.put("준비 중","Getting ready");
         EN.put("줄","Lines");
         EN.put("줄 공유","Share lines");
         EN.put("줄이면 덜 붕붕","Less = less boom");
@@ -2713,6 +2723,8 @@ public final class UiText {
         EN.put("지안재·오도재","Jianjae · Odojae");
         EN.put("지연 보정","Latency compensation");
         EN.put("지연 보정 · 반응 속도 · 터보 · 시험 줄","Lag fix · response · turbo · trial rows");
+        EN.put("지연 재기","Measure delay");
+        EN.put("지연 재는 중","Measuring the delay");
         EN.put("지우기","Clear");
         EN.put("지우기는 차가 멈춰 있을 때만 됩니다. 고장이 그대로면 코드는 다시 생깁니다. 에어백 코드는 정비소에서 지우세요.","Clearing works only while the car is standing. A fault that is still there sets its code again. Have airbag codes cleared at a workshop.");
         EN.put("지울 시험 기록 없음","No test records to clear");
@@ -2753,6 +2765,9 @@ public final class UiText {
         EN.put("차 값 유지 · 차 수정이 최신","Car's value kept · its edit is newer");
         EN.put("차 대시보드","Car Dashboard");
         EN.put("차 등록 먼저","Pair the car first");
+        EN.put("차 블루투스 오디오 끊김","The car's Bluetooth audio dropped");
+        EN.put("차 블루투스 오디오 대기","Waiting for the car's Bluetooth audio");
+        EN.put("차 블루투스 오디오 연결 안 됨","No Bluetooth audio to the car");
         EN.put("차 상태","Car status");
         EN.put("차 설정","Car settings");
         EN.put("차 설정 받는 중","Getting the car's settings");
@@ -2761,14 +2776,17 @@ public final class UiText {
         EN.put("차 설정 수신 전 · 기본값으로 시작","No car settings yet · starting from defaults");
         EN.put("차 설정 전체 · 기록·정비 제외","All car settings · no records or service");
         EN.put("차 설정값으로 시작","Starting from the car's settings");
+        EN.put("차 스피커에서 짧은 소리 5번 · 음악 끄고 약 10초","5 short sounds from the car speakers · music off, about 10 s");
         EN.put("차 앱 버전","Car app version");
         EN.put("차 앱 업데이트","Car app update");
+        EN.put("차 앱 업데이트 필요","Update the car app");
         EN.put("차 업데이트","Car update");
         EN.put("차 업데이트 내역","Car update history");
         EN.put("차 업데이트 미리 보내기","Send car updates ahead");
         EN.put("차 업데이트 실패","Car update failed");
         EN.put("차 업데이트 완료","Car update complete");
         EN.put("차 연결","Car link");
+        EN.put("차 연결 대기","Waiting for the car");
         EN.put("차 연결 시 보내기","Sent when the car links");
         EN.put("차 연결 없음","Car not connected");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
@@ -2801,6 +2819,7 @@ public final class UiText {
         EN.put("차량 표시 상태 확인 실패 · 계기판 버튼으로 다시","Display state unknown · reopen with the dashboard button");
         EN.put("차량 표시 제한 · 계기판 열 수 없음","Display limited by the car · dashboard unavailable");
         EN.put("차량으로 설치 파일 보내기","Send update to car");
+        EN.put("차로 나가는 소리 아님","The sound does not go to the car");
         EN.put("차로 변경","Change lane");
         EN.put("차로 보내기","Send to car");
         EN.put("차로 보내는 설정","Sent to the car");
@@ -2935,6 +2954,7 @@ public final class UiText {
         EN.put("취소","Cancel");
         EN.put("취소 / Cancel","Cancel");
         EN.put("취소됨","Canceled");
+        EN.put("측정 실패","Measuring failed");
         EN.put("측정 안 됨 · 경사","No result · slope");
         EN.put("측정 안 됨 · 구간 짧음","No result · too short");
         EN.put("측정 안 됨 · 휠 스핀","No result · wheel spin");
@@ -3134,6 +3154,7 @@ public final class UiText {
         EN.put("통과 속도","Trap speed");
         EN.put("통신 버스 꺼짐 (버스 오프)","Communication bus off");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");
+        EN.put("통화 중 · 쉼","In a call · silent");
         EN.put("투명도","Opacity");
         EN.put("튕기는 테이프","Bouncing tape");
         EN.put("트랙 옆","Trackside");
@@ -3224,6 +3245,7 @@ public final class UiText {
         EN.put("평지에서 영점","Zero on level ground");
         EN.put("포천 레이스웨이","Pocheon Raceway");
         EN.put("폰","phone");
+        EN.put("폰 (블루투스)","Phone (Bluetooth)");
         EN.put("폰 → 다이노 → 기준 입력","Phone → Dyno → baseline");
         EN.put("폰 설정","Phone setting");
         EN.put("폰 설정 → 블루투스에서 페어링","Pair in phone settings → Bluetooth");
@@ -3233,6 +3255,7 @@ public final class UiText {
         EN.put("폰 설정에서 이 앱 설치 허용","Allow installs for this app in phone settings");
         EN.put("폰 앱 기록","Phone app log");
         EN.put("폰 앱 채널","Phone app channel");
+        EN.put("폰 엔진음 크기","Phone engine sound volume");
         EN.put("폰 연결","Phone link");
         EN.put("폰 오류 기록","Phone error records");
         EN.put("폰 정비 기록: ","Phone service record: ");

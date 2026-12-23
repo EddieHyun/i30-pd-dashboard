@@ -328,7 +328,7 @@ public final class MainActivity extends Activity {
         board.touch(e,how,after);return true;
     }
     /** The extras the made-up car takes (a release build drops them, as testPath; never beside a car that moves). */
-    private static final String[] FAKE={"sim","simnav","simtrack","simscene","simtacho","simtheme","feed","replay","report_from"};
+    private static final String[] FAKE={"sim","simnav","simtrack","simscene","simtacho","simtheme","feed","replay","report_from","phonesound","simkind"};
     /** onNewIntent's test path, also from TestReceiver (adb's broadcast, any build): fake data refused while the car moves,
      *  then --es c "set KEY VALUE | get [KEY..] | dump" (the sd settings, one line each, tag I30TEST), then the extras below. */
     void test(Intent in){
@@ -374,6 +374,8 @@ public final class MainActivity extends Activity {
             else b.append(c).append(": set KEY VALUE | get [KEY..] | dump | prefs save | prefs load | rows [GROUP] | tap NAME [VALUE] | bt cut [SECONDS] | bt back | btup [bin PART GROUP WIN|json|whole|delta]");
             if(b!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,b.toString());}
         DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));simLook(in);
+        if(in.hasExtra("simkind"))SimCar.put(com.veloster.vehicle.SynthSet.KIND.key,in.getIntExtra("simkind",0));   // 소리 종류 the fake car has (from its next connection)
+        if(in.hasExtra("phonesound")){String ps=in.getStringExtra("phonesound");phoneSound.fake="fake".equals(ps);phoneSound.silent="silent".equals(ps);phoneSound.linked();}   // --es phonesound fake: 폰 엔진음 into files/phonesound.pcm, nothing played; silent: a real track, zeros only
         {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
@@ -503,7 +505,7 @@ public final class MainActivity extends Activity {
         if(isFinishing()&&!isChangingConfigurations()){AutoStart.State s=StartReceiver.state(prefs);   // closed by the user: not again in this drive (AutoStart)
             AutoStart.closed(s,System.currentTimeMillis(),link!=null||aclCar);StartReceiver.save(prefs,s);}
         ui.removeCallbacks(linkGone);ui.removeCallbacks(alarmShow);LinkService.hide(this);if(alarmNoted)LinkService.cancel(this);   // the display closed: the link with it
-        alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
+        alive=false;phoneSound.close();transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
     void applyScreen(){
@@ -572,7 +574,7 @@ public final class MainActivity extends Activity {
                 String back=btCut.back(SystemClock.uptimeMillis());if(back!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST bt back: linked "+back);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
-                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);Dest.linked(MainActivity.this);EnginePackOut.carHas=-1;}});   // 보낼 목적지 kept before the car (owner 12-15)
+                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);phoneSound.linked();Dest.linked(MainActivity.this);EnginePackOut.carHas=-1;}});   // 보낼 목적지 kept before the car (owner 12-15)
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
@@ -589,7 +591,7 @@ public final class MainActivity extends Activity {
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
             finally{if(alive&&l!=null&&lastAt>=linkAt){drops++;dropAt=System.currentTimeMillis();com.veloster.vehicle.WhyLog.SHARED.note(com.veloster.vehicle.CarEngine.WHY_LINK,dropAt);Log.i(TAG,"LINK drop "+drops+", rtt "+rtt+" ms");}   // P4: a link the car had spoken on
-                link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())recorder.pause(System.currentTimeMillis());if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();linkNote(false);}});}
+                link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())recorder.pause(System.currentTimeMillis());if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();linkNote(false);phoneSound.linked();}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -612,7 +614,7 @@ public final class MainActivity extends Activity {
             case Frame.HELLO:RemoteState.torque(frame.torque);art.carSends("1".equals(frame.fields.get("artp")));break;   // the car sends its album art when asked
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
-                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);if(!test)prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
+                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);phoneSound.settings();if(!test)prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
                     if(screen!=null&&!th.equals(Theme.current().id))screen.restyle();   // the car's theme came (차 화면 → 차에 적용): the whole screen in it, not only the rows that changed
                     editsChanged();linkChanged();}});break;}
             case Frame.DYNO:{final String c=frame.dyno;if(c!=null)runOnUiThread(new Runnable(){public void run(){prefs.edit().putString("car_dyno",c).apply();dynoIn();}});break;}   // the car's 휠 다이노 results
@@ -622,6 +624,7 @@ public final class MainActivity extends Activity {
             case Frame.ACK:{final Map<String,Object> v=frame.ack;
                 if(v!=null&&("art".equals(v.get("ack"))||"lyr".equals(v.get("ack")))){art.ack(v);break;}
                 if(v!=null&&"dest".equals(v.get("ack"))){Dest.ack(MainActivity.this,v);break;}   // 내비 목적지: the car's answer
+                if(v!=null&&"psound".equals(v.get("ack"))){phoneSound.ack(Boolean.TRUE.equals(v.get("on")));break;}   // 폰 엔진음: the car's own rests
                 if(v!=null&&"pack".equals(v.get("ack"))){EnginePackOut.ack(MainActivity.this,v);break;}   // 녹음 엔진음 음원팩: the car's answer
                 if(v!=null&&"navsearch".equals(v.get("ack"))){Dest.naviAck(MainActivity.this,v);break;}   // 내비 검색: the stock navigation's list
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
@@ -641,7 +644,7 @@ public final class MainActivity extends Activity {
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
-        if(state&&record){carUp.up.stateLine(now);com.veloster.vehicle.WhyLog.SHARED.note(frame.why,System.currentTimeMillis());   // '—' 이유 · 연결 끊김 기록 (설정 → 연결 · 주행 기록)
+        if(state&&record){phoneSound.line(frame.values,now);carUp.up.stateLine(now);com.veloster.vehicle.WhyLog.SHARED.note(frame.why,System.currentTimeMillis());   // '—' 이유 · 연결 끊김 기록 (설정 → 연결 · 주행 기록)
                // 차 업데이트 paces its parts by these gaps
             Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;
             SettingsScreen sc=screen;carUp.up.shown=front&&driving()&&(sc==null||!sc.open());}   // 미리 보내기: gentle only while the car is shown live and drives   // the car's speed (driving()): a replay's (record false) never
@@ -715,7 +718,7 @@ public final class MainActivity extends Activity {
     /** A line came on the open link: before it, the bar and 설정 say 연결 중 (owner 12-12). */
     boolean heard(){return link!=null&&lastAt>=linkAt;}
     // ---- 연결 알림 (LinkService, owner 12-12): up while the car is linked, so the system keeps the app behind another ----
-    private final android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+    final android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable linkGone=new Runnable(){public void run(){if(link==null)LinkService.hide(MainActivity.this);}};
     private final Runnable heardNote=new Runnable(){public void run(){if(link!=null)LinkService.show(MainActivity.this,"연결됨");}};
     /** UI thread. The link came (연결 중 till its first line) or went (재연결 중 for Recorder.RESUME_MS, the drive file's wait
@@ -753,7 +756,7 @@ public final class MainActivity extends Activity {
     volatile long replayAt;final java.util.concurrent.atomic.AtomicLong replaySeek=new java.util.concurrent.atomic.AtomicLong(-1);
     volatile boolean replayPaused,replayHold;volatile ReplaySeek replayIdx;
     /** 재생 엔진음 (재생 바's button). */
-    final ReplaySound replaySound=new ReplaySound(this);
+    final ReplaySound replaySound=new ReplaySound(this);final PhoneSound phoneSound=new PhoneSound(this);
     void replay(final File f,float speed){
         if(link!=null){toast("차 연결 중 · 재생 불가");return;}
         stopReplay();alarm.clear();replayFile=f;replaySpeed=speed;replayPaused=false;replayHold=false;replaySeek.set(-1);replayAt=0;
@@ -1348,7 +1351,7 @@ public final class MainActivity extends Activity {
     //      ACTION_FOUND) → the car (CarPick: "i30" …, bonded ones too) on top → tap: createBond here → the car's confirm
     //      window → 페어링됨 → 차 설정 → 폰 연결 (the car's CarBtOut connects to BtTransport, unchanged). State from
     //      Bluetooth broadcasts (no polling); a 1 s tick only for Hz while this group is open ----
-    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_START=8,REQ_AUTO=16;
+    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_START=8,REQ_AUTO=16,REQ_MIC=32;
     // ---- 차 켜지면 자동 실행 (owner 12-10, StartReceiver): off by default; turning it on walks the steps in order, each
     //      asked once per turn-on (autoAsked): the car paired here → 근처 기기 (12+) → 알림 (13+) → 전체 화면 알림 (14+) →
     //      optional: the car as a companion device (10+) → 배터리 제한 없음 (6+, a Xiaomi line). A step said no to leaves the
@@ -1364,7 +1367,7 @@ public final class MainActivity extends Activity {
         if(m!=null)put(it,ac,"ⓘ 부족: "+m,new Runnable(){public void run(){autoAsked.clear();autoOn();}});
         if(android.os.Build.VERSION.SDK_INT<26)put(it,ac,"ⓘ 충전 시에도 실행",null);   // StartReceiver: Android 7 and older get POWER_CONNECTED
     }
-    private boolean granted(String p){return android.os.Build.VERSION.SDK_INT<23||checkSelfPermission(p)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
+    boolean granted(String p){return android.os.Build.VERSION.SDK_INT<23||checkSelfPermission(p)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
     /** What 차 켜지면 자동 실행 still lacks on this Android, " · " joined; null: nothing. */
     private String autoMissing(){
         StringBuilder b=new StringBuilder();int v=android.os.Build.VERSION.SDK_INT;
@@ -1540,6 +1543,7 @@ public final class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int req,String[] p,int[] r){
         if(req==REQ_START){connectChanged();return;}   // BtTransport sees the grant on its next try (2 s)
         if(req==REQ_AUTO){autoOn();return;}
+        if(req==REQ_MIC){if(granted("android.permission.RECORD_AUDIO"))phoneSound.measure();else toast("권한 거부됨");return;}
         if(req!=REQ_PERM)return;
         if(scanPerms().length==0)connectCar();else{toast("권한 거부됨 · 검색 불가");connectChanged();}
     }

@@ -297,6 +297,17 @@ public final class CarOutlet {
     }
     private static void str(StringBuilder b,String s){b.append('"');for(char c:s.toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}b.append('"');}
     public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1}";}   // artp: the car sends its album art when asked (artreq)
+    // ---- 폰 엔진음 (owner 12-23): a phone makes the engine sound and plays it over Bluetooth, the car's own rests meanwhile ----
+    /** The phone says so again every 2 s; one that stops saying it (or goes: stream's finally) gives the car its sound back.
+     *  Only in memory: the car's 엔진 사운드 settings are never written. */
+    static final long PSOUND_MS=8000;
+    private static Client soundFrom;private static long soundAt;
+    private static synchronized String phoneSound(boolean on,Client from){
+        if(on){if(from!=null&&!from.gone){soundFrom=from;soundAt=System.nanoTime();}}else if(soundFrom==from)soundFrom=null;
+        return "{\"ack\":\"psound\",\"on\":"+on+"}";}
+    /** A phone makes the engine sound now. */
+    static synchronized boolean phoneSounds(){return soundFrom!=null&&System.nanoTime()-soundAt<PSOUND_MS*1000000L;}
+
     /** A command from the client (one JSON line) and the line to send back, or null. {"cmd":"ping","t":x} -> {"pong":x}
      *  (the client's round trip); {"cmd":"rec","on":true|false} -> {"ack":"rec","on":..} and remoteRec (the phone keeps its
      *  own recording; nothing on the head unit acts on it yet). Anything else: null. */
@@ -325,6 +336,7 @@ public final class CarOutlet {
         if(c.equals("wx"))return Wx.command(line);   // 날씨: the forecast the phone fetched for the car's cell (Wx)
         if(c.equals("crashclr")){java.util.regex.Matcher t=java.util.regex.Pattern.compile("\"to\"\\s*:\\s*(\\d{1,18})").matcher(line);   // 신고 뒤 삭제: the records the phone reported
             int n=t.find()?com.veloster.diagnostics.CarCrash.clear(com.veloster.diagnostics.ErrorLog.dir(),Long.parseLong(t.group(1))):0;return "{\"ack\":\"crashclr\",\"n\":"+n+"}";}
+        if(c.equals("psound"))return phoneSound(line.matches(".*\"on\"\\s*:\\s*true.*"),from);
         if(c.equals("gears")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");   // 대기 단 on the phone's page now (owner 12-11)
             if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
@@ -413,7 +425,7 @@ public final class CarOutlet {
                     long w=me.q.isEmpty()?1000/HZ:hold;   // an answer waiting: at once, or when its big line may go
                     if((n==null||n.seq==sent)&&w>0)try{WAKE.wait(w);}catch(InterruptedException e){return;}}
             }
-        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
+        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}phoneSound(false,me);}   // a phone gone: its 대기 단 too
     }
     private static final Object WAKE=new Object();
     /** The engine published a state: the clients send it now, not on their next 100 ms look (2026-12-08: a 10 Hz poll of a

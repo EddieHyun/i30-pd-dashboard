@@ -27,6 +27,13 @@ public final class OutletLineTest {
             CarOutlet.command("{\"cmd\":\"gears\",\"on\":true}",gone);check(ObdSchedule.phonesShowing()==was+1,"gears on counts the phone");
             synchronized(gone){gone.gone=true;if(gone.gears){gone.gears=false;ObdSchedule.phoneGears(false);}}   // CarOutlet.stream's finally
             CarOutlet.command("{\"cmd\":\"gears\",\"on\":true}",gone);check(ObdSchedule.phonesShowing()==was,"a late gears on after the connection ended counts nothing: "+ObdSchedule.phonesShowing());}
+        {   // 폰 엔진음: the car's sound rests only while the phone that asked is there
+            CarOutlet.Client a=new CarOutlet.Client(),b=new CarOutlet.Client();String on="{\"cmd\":\"psound\",\"on\":true}",off="{\"cmd\":\"psound\",\"on\":false}";
+            check(!CarOutlet.phoneSounds(),"the car's by default");
+            check("{\"ack\":\"psound\",\"on\":true}".equals(CarOutlet.command(on,a))&&CarOutlet.phoneSounds(),"the phone's");
+            CarOutlet.command(off,b);check(CarOutlet.phoneSounds(),"another phone's off changes nothing");
+            CarOutlet.command(off,a);check(!CarOutlet.phoneSounds(),"the car's again");
+            a.gone=true;CarOutlet.command(on,a);check(!CarOutlet.phoneSounds(),"a late one after the connection ended");}
         System.out.println("PASS: OutletLineTest ("+states+" states)");
     }
 }
