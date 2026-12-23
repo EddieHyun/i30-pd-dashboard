@@ -10,6 +10,8 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.opengl.GLSurfaceView;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -62,6 +64,10 @@ final class CarView extends FrameLayout implements Runnable {
     private final GLSurfaceView gl;
     private final Hud hud;
     private final SharedPreferences prefs;
+    /** For the loader and GL threads (from upstream 2c3e2f7b): until this view is attached, API 17's View.post puts the task in the
+     *  calling thread's own queue, which nothing runs. The app starting on 내 차 can finish loading before that: the loading
+     *  line stayed. A result after pause() only stays in the renderer (this view comes back after home): resume() draws it. */
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable onExit;
     private volatile boolean running;   // read on the GL thread too
     private boolean feedAvailable;
@@ -134,7 +140,7 @@ final class CarView extends FrameLayout implements Runnable {
 
     /** 높음 too slow on this phone (CarRenderer.slow): r on the UI thread, once. */
     void onSlow(final Runnable r) {
-        renderer.slow = r == null ? null : new Runnable() { public void run() { post(r); } };
+        renderer.slow = r == null ? null : new Runnable() { public void run() { ui.post(new Runnable() { public void run() { if (running) r.run(); } }); } };
     }
 
     void setExit(Runnable exit) { onExit = exit; menu.dock(exit != null); }
@@ -212,7 +218,7 @@ final class CarView extends FrameLayout implements Runnable {
                 com.veloster.diagnostics.ErrorLog.record("car3d_load", e);
                 android.util.Log.e("Car3D", "model load failed", e);
             }
-            post(new Runnable() { public void run() { gl.requestRender(); hud.invalidate(); } });
+            ui.post(new Runnable() { public void run() { if (running) gl.requestRender(); hud.invalidate(); } });
         }}, "car3d-load");
         t.setDaemon(true);
         t.start();
@@ -232,7 +238,7 @@ final class CarView extends FrameLayout implements Runnable {
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
                 android.util.Log.e("Car3D", "backdrop load failed", e);
             }
-            post(new Runnable() { public void run() { gl.requestRender(); } });
+            ui.post(new Runnable() { public void run() { if (running) gl.requestRender(); } });
         }}, "car3d-backdrop");
         t.setDaemon(true);
         t.start();
@@ -357,7 +363,7 @@ final class CarView extends FrameLayout implements Runnable {
                 if (ticket < 0) return;   // an ordinary frame (camera, lamps): no callback
                 // GLSurfaceView swaps after this callback: its next loop, then the UI thread, shows the car (upstream 7839d225)
                 gl.queueEvent(new Runnable() { public void run() {
-                    hud.post(new Runnable() { public void run() { if (running && failure == null && frameGate.present(ticket)) hud.invalidate(); } });
+                    ui.post(new Runnable() { public void run() { if (running && failure == null && frameGate.present(ticket)) hud.invalidate(); } });
                 }});
             } catch (Throwable e) { fail(e); }
         }
@@ -366,7 +372,7 @@ final class CarView extends FrameLayout implements Runnable {
             failure = UiText.t("3D 화면 그리기 불가");
             com.veloster.diagnostics.ErrorLog.record("car3d_gl", e);
             android.util.Log.e("Car3D", "GL failure", e);
-            post(new Runnable() { public void run() { hud.invalidate(); } });
+            ui.post(new Runnable() { public void run() { hud.invalidate(); } });
         }
     }
 

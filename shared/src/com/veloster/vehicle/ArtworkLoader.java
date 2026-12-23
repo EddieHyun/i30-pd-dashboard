@@ -64,9 +64,9 @@ public final class ArtworkLoader {
         }
     }
     private void postRedraw(final long job){
-        View owner=view.get();
-        if(owner==null)return;
-        owner.post(new Runnable(){public void run(){View target=view.get();if(target!=null&&current(job))target.invalidate();}});
+        if(view.get()==null)return;
+        // not View.post: before the window is up API 17 keeps it in this thread's own queue, never run (from upstream 2c3e2f7b)
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){View target=view.get();if(target!=null&&current(job))target.invalidate();}});
     }
     /** The track's own art as the stock app gave it (its bytes, or its file or content address read here: never on the main
      *  thread) and what became of it. tell: the one place a failure is told to the track (MediaState.artRead: the phone is

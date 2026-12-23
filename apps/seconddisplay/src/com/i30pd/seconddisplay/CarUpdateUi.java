@@ -316,7 +316,7 @@ final class CarUpdateUi {
         List<CarUpdate.Kept> l=CarUpdate.store(dir(),shelf,zip,size,zipSha,sending(),key());
         shelf=l;a.prefs.edit().putString("car_kept",CarUpdate.lines(l)).apply();
         Log.i(MainActivity.TAG,"BTUP bundle kept: "+l.get(0).name+" "+size+" B, "+l.size()+" on the phone");
-        if(a.board!=null)a.board.post(new Runnable(){public void run(){presend();}});   // 미리 보내기: once this fetch's thread has ended
+        if(a.board!=null)a.runOnUiThread(new Runnable(){public void run(){presend();}});   // 미리 보내기: once this fetch's thread has ended (not View.post: it may be before the window is up)
     }
     /** The APK sha256 of the bundle being sent (prefs car_sending, set when its parts start), null: none. */
     private String sending(){return a.prefs.getString("car_sending",null);}
