@@ -1,0 +1,2 @@
+The 드래그 start tree (base, r0..r6): our own 3D shapes, materials and lights, rendered with Blender. No outside model, photo or logo.
+Source: scripts/drag_tree_render.py, scripts/drag_tree_pack.py. Under this repository's licence, as its code.

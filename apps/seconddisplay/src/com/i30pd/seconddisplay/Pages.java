@@ -298,7 +298,7 @@ public final class Pages {
     /** The strip piece's values into out, how many. */
     public static int stripSigs(float[] o,int[] out){int code=Math.round(o[1]),n=0;while(code>0&&n<out.length){out[n++]=code%128-1;code/=128;}return n;}
     /** 드래그 세로: the tree, Arm, the run and its table with the run's plot. */
-    static final float[][] DRAG_RUN={{.4f,60,52,180,324},{.6f,12,376,276,98},{1,290,52,510,146},{1,290,198,510,280}};
+    static final float[][] DRAG_RUN={{.52f,2,52,264,344},{.6f,2,398,264,72},{1,276,52,524,146},{1,276,198,524,280}};
     /** 세로 그래프 화면 (owner 12-15: 부스트 그래프 · 출력·토크 · 에코 · 드래그): base (the graph on top, large), then the time strips
      *  of st (winSec), then minRows..maxRows rows of per cards from more. Strips 270-480 units tall: the variants for pick,
      *  the ones nearest a 120-unit strip each first (ties). */

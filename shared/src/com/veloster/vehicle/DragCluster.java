@@ -71,6 +71,7 @@ final class DragCluster extends ClusterKit {
 
     @Override void trim(){
         super.trim();
+        drop();
         pause();
     }
     /** A brief pause (the home key, pause and resume without a stop) disarms the run even while the tree is still on screen (from upstream 1c53f192). */
@@ -126,14 +127,15 @@ final class DragCluster extends ClusterKit {
             :outcome==1?t("측정 완료"):outcome==2?t("시간 초과 · 취소됨"):t("측정 준비를 눌러 시작");
         int ink=launchAt>=0?(foul?RD:GR):greenOn?GR:armed?AM:outcome==1?GR:ACC;
         fill(c,0,52,800,480,0xff070e18);
-        treeBody(c);
+        ask();boolean wait=art==null&&loading!=null&&treeAt<0&&launchAt<0;   // the pictures are a few frames away: a bare ground, no other tree for a blink
+        if(art!=null)picture(c,armed&&stopped||staged,staged);else if(wait)fill(c,0,52,268,480,0xff0b0d0f);else treeBody(c);
         int row=launchAt>=0&&foul?6:greenOn?5:-1;
         if(staged&&!greenOn){
             for(int k=1;k<=3;k++)if(since>=k*.5f&&since<k*.5f+.4f)row=k+1;
         }
         signal(row);
-        lamps(c,armed&&stopped||staged,staged);
-        shaded(c,0,363,268,480,foot);
+        if(!wait)lamps(c,armed&&stopped||staged,staged);
+        if(art==null)shaded(c,0,363,268,480,foot);
         fill(c,267,52,269,480,0xff2a4762);
         if(detail){runDetails(c);return;}
         action(c);
@@ -524,7 +526,7 @@ final class DragCluster extends ClusterKit {
         return Math.round(255*rise*fade*fade*(3-2*fade));
     }
 
-    /** The tree with no photo under it: a dark sky over the strip, the post, PRE-STAGE / STAGE plates and the unlit lenses
+    /** The drawn tree, where the pictures cannot be read: a dark sky over the strip, the post, PRE-STAGE / STAGE plates and the unlit lenses
      *  (same centres as upstream's 268 x 428 artwork). Plain shapes, a few dozen draws. */
     private void treeBody(Canvas c){
         fill(c,0,400,268,480,0xff0b1219);
@@ -536,6 +538,48 @@ final class DragCluster extends ClusterKit {
             for(int side=0;side<2;side++){int cx=side==0?x:268-x;dot(c,cx,y,radius+4,0xff213141);dot(c,cx,y,radius,0xff080d12);}
         }
     }
+    // ---- the baked tree (owner 12-23; scripts/drag_tree_render.py, drag_tree_pack.py): a base and each row's light over it ----
+    /** The phone's own assets (2x WebP, Board); null: the car's (ClusterKit.ASSETS, 1x PNG). Neither, or unreadable: treeBody. */
+    static volatile android.content.res.AssetManager PHONE;
+    private static final class Art{
+        android.graphics.Bitmap base;final android.graphics.Bitmap[] lit=new android.graphics.Bitmap[7];final int[] at=new int[28];   // at: x0 y0 x1 y1 a row
+        void free(){base=recycle(base);recycle(lit);}
+        static Art read(){
+            android.content.res.AssetManager a=PHONE!=null?PHONE:ASSETS;String ext=PHONE!=null?".webp":".png";if(a==null)return null;
+            Art t=new Art();
+            try{java.util.Scanner q=new java.util.Scanner(a.open("drag/tree.txt"));try{for(int i=0;i<28;i++)t.at[i]=q.nextInt();}finally{q.close();}
+                t.base=image(a,"drag/base"+ext);for(int i=0;i<7;i++)t.lit[i]=image(a,"drag/r"+i+ext);
+                return t;
+            }catch(java.io.IOException e){android.util.Log.w("VehicleDash","drag tree: "+e);}
+            catch(java.util.NoSuchElementException e){android.util.Log.w("VehicleDash","drag tree: "+e);}
+            catch(OutOfMemoryError e){android.util.Log.w("VehicleDash","drag tree: "+e);}
+            t.free();return null;
+        }
+        private static android.graphics.Bitmap image(android.content.res.AssetManager a,String name)throws java.io.IOException{
+            android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inScaled=false;
+            java.io.InputStream in=a.open(name);try{android.graphics.Bitmap b=android.graphics.BitmapFactory.decodeStream(in,null,o);if(b==null)throw new java.io.IOException(name);return b;}finally{in.close();}
+        }
+    }
+    private final Paint pic=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private volatile Art art;private volatile Thread loading;private boolean none;
+    /** Reads the pictures on a thread of their own, from the screen's first frame: the tree's clock (draw's now) never waits. */
+    private synchronized void ask(){
+        if(art!=null||loading!=null||none||PHONE==null&&ASSETS==null)return;
+        loading=new Thread("drag-tree"){@Override public void run(){Art a=Art.read();
+            synchronized(DragCluster.this){if(loading!=this){if(a!=null)a.free();return;}   // the screen was left meanwhile
+                art=a;none=a==null;loading=null;}}};
+        loading.start();
+    }
+    /** The car's 화면 list: this preview waits until the pictures are in (or are known to be none). */
+    boolean ready(){ask();return loading==null;}
+    /** The phone's previews, drawn once: read here. */
+    void readNow(){synchronized(this){loading=null;}if(art==null&&!none){Art a=Art.read();synchronized(this){art=a;none=a==null;}}}
+    /** The screen was left: the pictures go (1.1 MB, the phone's 4.5) and are read again on the way back. UI thread. */
+    synchronized void drop(){loading=null;none=false;if(art!=null){art.free();art=null;}}
+    private void picture(Canvas c,boolean pre,boolean staged){
+        pic.setAlpha(255);r.set(0,52,268,480);c.drawBitmap(art.base,null,r,pic);
+        bold(c,"PRE-STAGE",134,76.5f,13,pre?TX:MU,C);bold(c,"STAGE",134,103.5f,13,staged?TX:MU,C);
+    }
     /** Lamp centres in upstream's native 268 x 428 artwork, translated below the dashboard strip. */
     private void lamps(Canvas c,boolean pre,boolean staged){
         boolean testing=entryPhase<1&&!armed&&launchAt<0;
@@ -543,6 +587,7 @@ final class DragCluster extends ClusterKit {
             boolean on=i==0?pre:i==1?staged:i==light;
             int alpha=testing?entryAlpha(entryPhase,i):on?255:0;
             if(alpha==0)continue;
+            if(art!=null){pic.setAlpha(alpha);r.set(art.at[4*i],art.at[4*i+1],art.at[4*i+2],art.at[4*i+3]);c.drawBitmap(art.lit[i],null,r,pic);continue;}
             int y=ROW_Y[i],x=i<2?101:98;
             float radius=i<2?10:18.5f;
             Shader glow=i<2?white:i==5?emerald:i==6?red:yellow;

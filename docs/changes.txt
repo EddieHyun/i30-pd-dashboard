@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223u] 2026-12-23
+드래그: 입체 신호등 그림, 꺼진 등은 더 어둡게 | Drag: 3D start tree, dark lamps darker
+드래그: 신호 순서 · 시간 · 판정은 그대로 | Drag: same lamp order, timing and foul rule
+
 [car test-1223t] 2026-12-23
 트리플 게이지: 바늘이 가리던 눈금 숫자를 눈금 바깥으로 | Triple Gauge: numbers outside the scale, clear of the needle
 
@@ -981,6 +985,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.22] 2026-12-23
+드래그: 입체 신호등 그림, 꺼진 등은 더 어둡게 | Drag: 3D start tree, dark lamps darker
+드래그 세로: 신호등 더 크게, km/h 잘림 고침 | Drag portrait: larger tree, km/h no longer cut
 
 [phone 2.21] 2026-12-23
 트리플 게이지: 바늘이 가리던 눈금 숫자를 눈금 바깥으로 | Triple Gauge: numbers outside the scale, clear of the needle

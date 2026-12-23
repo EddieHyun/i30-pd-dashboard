@@ -61,7 +61,7 @@ final class Board extends View {
     private int rate,lastLines;private long rateAt;
 
     Board(MainActivity a){
-        super(a);this.a=a;tiles=new TileDraw();replayBar=new ReplayBar(a);dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);com.veloster.neondrive.FineCar.assets(a.getAssets());
+        super(a);this.a=a;tiles=new TileDraw();replayBar=new ReplayBar(a);dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);com.veloster.neondrive.FineCar.assets(a.getAssets());PitRenderer.treeArt(a.getAssets());
         gestures=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
             @Override public boolean onDown(MotionEvent e){listFling.forceFinished(true);return true;}
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
@@ -635,7 +635,7 @@ final class Board extends View {
             neon.carPx(neonK);
             neon.draw(c,bw,bh,model(),now,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
         if(s==ClusterPicker.ECO&&!PitRenderer.ecoCar()&&!ecoNone)ecoLoad();
-        PitRenderer r=renderer(s);r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
+        PitRenderer r=renderer(s);if(s==ClusterPicker.DRAG&&thumbK<1)r.treeNow();r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
         r.draw(c,bw,bh,s==ClusterPicker.F1,model(),now,a.cfg.shiftTarget,false,t);
     }
     // ---- 게이지 · 그래프: the dashboard's cards on the phone's own grid (Pages.gaugeGrid / graphRows, PhoneCards) ----

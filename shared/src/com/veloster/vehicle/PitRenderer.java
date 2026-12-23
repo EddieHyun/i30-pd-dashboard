@@ -380,6 +380,9 @@ public final class PitRenderer {
     private final DashMotion motion=new DashMotion();private final PageCeremony ceremony=new PageCeremony();
     /** The 드래그 screen (its start tones: VehicleDash plays the cue it sets). */
     public DragCluster drag(){return (DragCluster)clusterRenderer.kit(ClusterPicker.DRAG-ClusterPicker.CLASSIC);}
+    /** 드래그's baked tree on the phone: its own assets (assets/drag, 2x), and read now for a preview drawn once. */
+    public static void treeArt(android.content.res.AssetManager a){DragCluster.PHONE=a;}
+    public void treeNow(){drag().readNow();}
     void pauseDrag(){DragCluster d=drag();if(d!=null)d.pause();}
     private ClusterKit entryKit(int s){return s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.TRIPLE?more[10]:s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE?clusterRenderer.kit(s-ClusterPicker.CLASSIC):null;}
     public void setLap(LapTimer timer){lap=timer;}
@@ -514,6 +517,7 @@ public final class PitRenderer {
         int scr=page+ClusterPicker.F1;
         if(picker){motion.cancelEntry();drag().dismissNotice();}
         if(symmetric&&scr==ClusterPicker.DRAG)((DragCluster)clusterRenderer.kit(scr-ClusterPicker.CLASSIC)).shift=cue;   // 변속등: the race tab's cue (our shift target)
+        else if(!picker)drag().drop();   // left (or its preview made): the tree's pictures go
         drawBody(c,cluster,model,now,media);
     }
     private void drawBody(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
@@ -1381,7 +1385,7 @@ public final class PitRenderer {
     private Bitmap thumb(int s){
         if(s<0||s>=thumbs.length||thModel==null)return null;
         if(thumbPaint!=CarPaint.index()||thumbTheme!=Theme.current()){for(int i=0;i<thumbs.length;i++)thumbs[i]=null;thumbPaint=CarPaint.index();thumbTheme=Theme.current();}
-        if(thumbs[s]==null&&thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())){thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
+        if(thumbs[s]==null&&thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||drag().ready())){thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.ARGB_8888);
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));
