@@ -19,7 +19,7 @@ public final class Tiles {
         {{12,320,154,382},{158,320,300,382},{12,386,154,448},{158,386,300,448}},
         {{18,280,276,318},{524,280,782,318}},
         {{12,382,203,472},{207,382,398,472},{402,382,593,472},{597,382,788,472}},
-        {{4,106,264,474},{270,106,530,474},{536,106,796,474}}};
+        {{8,60,264,472},{272,60,528,472},{536,60,792,472}}};
     /** What each tile shows until the driver picks something else. */
     public static int[] defaults(int layout,VehicleProfile p){
         boolean mt=p.trans==VehicleProfile.Trans.MT,diesel=p.fuel==VehicleProfile.Fuel.DIESEL;

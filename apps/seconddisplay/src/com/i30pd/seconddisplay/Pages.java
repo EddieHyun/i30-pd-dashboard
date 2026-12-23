@@ -576,7 +576,7 @@ public final class Pages {
                 default:return new float[][][]{{{1,20,62,770,38},{.85f,40,118,328,328},{1,368,118,66,328,434,118,326,328},{.5f,300,436,200,34}}};}   // the dials round (rounds)
             case ClusterPicker.TRIPLE:{   // 트리플 게이지: the first dial large on top, the other two side by side, cards on a tall phone
                 final int I=com.veloster.vehicle.Telemetry.INTAKE,T=com.veloster.vehicle.Telemetry.THROTTLE_POS,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
-                final float[] a={2,104,264,372},b={268,104,264,372},c={534,104,264,372},two=row(1,b,c);
+                final float[] a={8,104,256,370},b={272,104,256,370},c={536,104,256,370},two=row(1,b,c);
                 return new float[][][]{{row(.62f,a),row(.95f,b,c)},{row(.75f,a),two},{row(.75f,a),two,cards(1,0,8,7)},{row(.78f,a),two,cards(1,0,8,7),cards(1,I,T,V)}};}
             case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
             case ClusterPicker.TACHO:if(sub>0)return tachoPort(sub);{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,

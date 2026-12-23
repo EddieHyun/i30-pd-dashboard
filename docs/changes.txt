@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223s] 2026-12-23
+트리플 게이지: 부스트 화면과 같은 바탕 · 칸 | Triple Gauge: same ground and cards as Boost
+
 [car test-1223r] 2026-12-23
 엔진 사운드: 엔진·소리 조절·재생 설정 탭, 한 화면씩 | Engine sound: Engine, Sound sliders, Playback tabs
 엔진 이름: 성격·배기량으로, 두 합성기는 로드·트랙 | Engine names by character or size; synths are Road, Track
@@ -975,6 +978,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.20] 2026-12-23
+트리플 게이지: 부스트 화면과 같은 바탕 · 칸 | Triple Gauge: same ground and cards as Boost
 
 [phone 2.19] 2026-12-23
 엔진음: 폰 소리와 차 소리를 한 화면에서 | Engine sound: phone and car on one page

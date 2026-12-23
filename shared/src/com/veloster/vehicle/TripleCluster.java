@@ -12,7 +12,7 @@ import android.graphics.Typeface;
  * 트리플 게이지 (ClusterPicker.TRIPLE, owner 2026-12-23): three round needle gauges side by side, the reading in large figures and
  * this drive's 최고값 (Peaks) under each. All of it is drawn by code (no maker's art, name or logo). The dials are ClusterKit's
  * still layer; a frame draws the needles, the peak marks, the warning lamps and the figures. Hold a gauge to give it another
- * value (Tiles.TRIPLE, TilePicker.dials). Nothing above y 106, where the guidance band comes. The needle sweeps the scale once
+ * value (Tiles.TRIPLE, TilePicker.dials). No figure above y 106, where the guidance band comes. The needle sweeps the scale once
  * on arriving (entryPhase, 화면 전환 효과), the figures and lamps stay live meanwhile.
  */
 final class TripleCluster extends ClusterKit {
@@ -21,8 +21,10 @@ final class TripleCluster extends ClusterKit {
     static int style;
     static int validStyle(int s){return s>=0&&s<COLOURS?s:THEME;}
     /** Dial centres and radius (Pages.ownPort cuts the phone's upright pieces between them). */
-    static final float[] X={134,400,666};static final float Y=238,R0=130;
-    private static final int PEAK=0xffffd23f,HOT=0xffff3020,WARM=0xffffa628,INK=0xfff2f5f7,HUB=0xff16181a,HUB_RIM=0xff555b61,HUB_IN=0xff2c3033;
+    static final float[] X={136,400,664};static final float Y=238,R0=120;
+    private static final float CARD=128;   // half a card's width
+    private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,   // the 부스트 page's ground and cards (owner 12-23: one app with its neighbours)
+        PEAK=0xffffd23f,HOT=0xffff3020,WARM=0xffffa628,INK=0xfff2f5f7,HUB=0xff16181a,HUB_RIM=0xff555b61,HUB_IN=0xff2c3033;
     private static final float A0=180,SW=270;   // clockwise from 12 o'clock: 6 o'clock round to 3 o'clock
     private static final int MINORS=10;         // marks to a numbered one, the fifth of them a middle size
 
@@ -77,7 +79,8 @@ final class TripleCluster extends ClusterKit {
     private void grad(Canvas c,float x,float y,float r,int top,int bot){
         disc(c,x,y,r,had()?sh[shAt++]:keep(new LinearGradient(x-r*.35f,y-r,x+r*.35f,y+r,top,bot,Shader.TileMode.CLAMP)));}
     @Override protected void stillPart(Canvas c){
-        super.fill(c,0,52,800,480,0xff000000);shAt=0;
+        fill(c,0,52,800,480,BG);shAt=0;
+        for(int i=0;i<3;i++){float l=X[i]-CARD,rr=X[i]+CARD,top=overlay?106:60;round(c,l,top,rr,472,10,CELL);outline(c,l,top,rr,472,10,1,EDGE);}
         for(int i=0;i<3;i++)dial(c,X[i],Y,R0,Tiles.signal(Tiles.TRIPLE,i,prof));
     }
     private void dial(Canvas c,float x,float y,float r,int s){
