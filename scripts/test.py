@@ -43,7 +43,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/ClusterPicker.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java", ROOT / "shared/src/com/veloster/vehicle/WhyLog.java",
                ROOT / "shared/src/com/veloster/vehicle/SparkRetard.java",
-               ROOT / "shared/src/com/veloster/vehicle/VirtualDyno.java", ROOT / "shared/src/com/veloster/vehicle/FuelCheck.java",
+               ROOT / "shared/src/com/veloster/vehicle/VirtualDyno.java", ROOT / "shared/src/com/veloster/vehicle/Grade.java", ROOT / "shared/src/com/veloster/vehicle/FuelCheck.java",
                ROOT / "shared/src/com/veloster/vehicle/DayPhase.java",
                ROOT / "shared/src/com/veloster/vehicle/DayNight.java",
                ROOT / "shared/src/com/veloster/vehicle/Crossfade.java",

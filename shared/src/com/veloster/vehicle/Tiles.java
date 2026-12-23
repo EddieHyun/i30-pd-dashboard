@@ -51,7 +51,7 @@ public final class Tiles {
         {17,37,39,38,57},
         {8,30,52,56,34,28,Telemetry.DCT_LIFE_LOW,Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN,Telemetry.RETIRED_77,
          Telemetry.DCT_SLIP_ODD,Telemetry.DCT_SLIP_EVEN,Telemetry.DCT_SHAFT_ODD,Telemetry.DCT_SHAFT_EVEN,Telemetry.DCT_GEAR_ODD,Telemetry.DCT_GEAR_EVEN},
-        {7,3,4,5,6,11,12,33,13,27,44,CORNER_MIN_SPEED,CORNER_MAX_LAT},
+        {7,3,4,5,6,11,12,Telemetry.GRADE,33,13,27,44,CORNER_MIN_SPEED,CORNER_MAX_LAT},
         {10,43,35,22,23,24},
         {TIRES,18,19,20,21,70,71,72,73},
         {26,25,31,45,47,48,49,53,54,55,46,50,51},
@@ -97,7 +97,7 @@ public final class Tiles {
         "CAR AVG","TQ CORR","TQ FRIC","SPARK","BRK SW","STR TORQUE","DOOR L","WIPER","DOOR R","TRUNK","HOOD","TURN L","TURN R","SHIFT",
         "HEADLAMP","TAIL","HIGH BEAM","CLUTCH","FUEL","CAT","ABS LOAD","DPF ΔP","DPF TEMP","DPF REGEN","DPF TRIG","DPF LAST","DPF AVG",
         "CLUTCH ODD","CLUTCH EVEN","DPF SOOT","EGT CAT","TIRE T FL","TIRE T FR","TIRE T RL","TIRE T RR","LIFE ODD","LIFE EVEN","CLUTCH LIFE","—",
-        "MIL","RUN TIME","IDLE TIME","DRIVE TIME","OIL"};
+        "MIL","RUN TIME","IDLE TIME","DRIVE TIME","OIL","SHAFT ODD","SHAFT EVEN","SLIP 1","SLIP 2","GEAR ODD","GEAR EVEN","SLOPE"};
     public static String caption(int s){
         switch(s){case TIRES:return "TPMS";case CLUTCH:return "CLUTCH";case DPF:return "DPF";case EXHAUST:return "EXHAUST";case CORNER_MIN_SPEED:return "BTM SPEED";case CORNER_MAX_LAT:return "PREV LAT G";}
         return s>=0&&s<CAPTION.length?CAPTION[s]:"—";
@@ -116,6 +116,7 @@ public final class Tiles {
         if(Float.isNaN(v))return "—";
         if(s==0)v=RpmText.step(v);   // 설정 → 언어 · 단위 → RPM 숫자 단위
         if(s<TIRES){String w=Telemetry.label(s,v);if(w!=null)return w;}
+        if(s==Telemetry.GRADE)return Telemetry.gradeText(v);
         return Telemetry.format(fmt(s),v);
     }
     private static final float[] POW10={1,10,100,1000};
@@ -131,7 +132,7 @@ public final class Tiles {
     private static String fmt(int s){
         if(s==Telemetry.BOOST||s==11||s==12||s==CORNER_MAX_LAT)return "%+.2f";
         if(s==Telemetry.STEERING||s==Telemetry.STEER_TORQUE||s==Telemetry.YAW)return "%+.1f";
-        if(s==Telemetry.TORQUE)return Telemetry.torqueFormat();
+        if(s==Telemetry.TORQUE)return Telemetry.torqueFormat();if(s==Telemetry.GRADE)return Telemetry.gradeUnit==1?"%+.1f":"%+.0f";
         String u=s>=TIRES?unit(s):Telemetry.UNITS[s];
         if(s==10||s==Telemetry.DPF_SOOT||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW||"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u))return "%.1f";
         return "%.0f";
@@ -150,6 +151,8 @@ public final class Tiles {
         if(s==Telemetry.MIL)return v!=0?2:0;
         return 0;
     }
+    /** 경사's scale either way: 15 % (a steep ramp is 15 - 17), 8 °. */
+    static final int GRADE_SPAN=15,GRADE_SPAN_DEG=8;
     /** Where the reading sits on the tile's bar, 0..1, NaN for signals without a sensible scale. */
     public static float fraction(int s,float v){
         float lo,hi;
@@ -159,6 +162,7 @@ public final class Tiles {
         else if(s==Telemetry.DPF_SOOT){lo=0;hi=20;}else if(s==Telemetry.DPF_DP){lo=0;hi=50;}
         else if(s==Telemetry.BOOST){lo=-0.2f;hi=2f;}else if(s==10){lo=0;hi=100;}else if(s==Telemetry.BAT_VOLTAGE){lo=10;hi=15;}   // boost: -0.2 to 2.0 bar (owner 12-16, BoostCluster.LO), the PD's idle (about -0.02) a sliver near the start
         else if(s>=Telemetry.TPMS_FL&&s<=Telemetry.TPMS_RR){lo=0;hi=45;}else if(s>=Telemetry.TIRE_TEMP_FL&&s<=Telemetry.TIRE_TEMP_RR){lo=0;hi=90;}else if(s==11||s==12||s==CORNER_MAX_LAT){return Float.isNaN(v)?Float.NaN:Math.abs(v)/1.5f;}
+        else if(s==Telemetry.GRADE)return Math.abs(v)/(Telemetry.gradeUnit==1?GRADE_SPAN_DEG:GRADE_SPAN);
         else if(s==7||s>=3&&s<=6||s==CORNER_MIN_SPEED){lo=0;hi=240;}else if("%".equals(unit(s))){lo=0;hi=100;}
         else return Float.NaN;
         return Float.isNaN(v)?Float.NaN:(v-lo)/(hi-lo);

@@ -803,7 +803,7 @@ public final class VehicleDash extends View implements Runnable {
         SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
         try{Theme.select(p.getString("theme","n"));CarPaint.select(p.getString("car_paint","blue"));Weather.selectSky(p.getString("sky_8bit","auto"));
             modeColor=p.getBoolean("mode_color",false);modeThemeLoad(p);PitRenderer.headerLogo=p.getBoolean("header_logo",false);wxLoad(p);
-            Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
+            Telemetry.setTorqueUnit(p.getInt("torque_unit",0));Telemetry.setGradeUnit(p.getInt("grade_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
             shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;coldLoad(p);
             lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
             EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);EcoCluster.vsAvg=p.getBoolean("eco_vsavg",false);EcoCluster.goal=EcoCluster.goalOk(p.getInt("eco_goal",0));speedCalLoad(p);
@@ -1146,7 +1146,8 @@ public final class VehicleDash extends View implements Runnable {
     public static void loadFloat(android.content.SharedPreferences p){
         CarModel.use(android.os.Build.PRODUCT);   // the car table before any value (the floating window and the dashboard both come here)
         try{String tp=p.getString("trans_pick","");Telemetry.transPick=tp.isEmpty()?null:VehicleProfile.Trans.valueOf(tp);}catch(RuntimeException e){Telemetry.transPick=null;}   // 설정 → 차 · 번호판 → 변속기
-        try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}   // here: the floating window (FloatService) loads only this
+        try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}
+        try{Telemetry.setGradeUnit(p.getInt("grade_unit",0));Grade.load(p.getInt("grade_zero",0));}catch(ClassCastException e){Telemetry.setGradeUnit(0);Grade.load(0);}   // here: the floating window (FloatService) loads only this
         try{RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));}catch(ClassCastException e){RpmText.set(RpmText.DEFAULT);}   // 설정 → RPM 숫자 단위, the floating window too
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
@@ -1451,10 +1452,13 @@ public final class VehicleDash extends View implements Runnable {
     public static String maintReminder(){String t=maintPending;maintPending=null;return t;}
     /** The engine thread's half: snapshot, judging, publish; then the main thread's half once (coalesced: a busy main thread
      *  takes the latest state, not a queue of them). */
+    private static int gradeWas;private static long gradeLogAt;
     private static void engineTick(){
         long t0=System.nanoTime(),now=SystemClock.elapsedRealtime();
         PACE.ticked(now);CarEngine.tick(DATA,now,shiftTarget);
         if(mainPending.compareAndSet(false,true))mainLoop.post(MAIN);
+        {int z=Grade.zeroState;if(z!=gradeWas){gradeWas=z;   // a stop long enough to judge the slope: what the sensor says there (실차 확인), once a minute at most
+            if(z>=Grade.TILTED&&(gradeLogAt==0||now-gradeLogAt>=60000)){gradeLogAt=now;android.util.Log.i("VehicleDash","GRADE stop raw "+Fmt.f("%+.2f",Grade.zeroRaw)+" % zero "+Fmt.f("%+.2f",Grade.zero)+" %");}}}
         long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
         try{int er=CarEngine.errors;if(er!=errorsLogged&&(errorsLogged==0||now-engineLogAt>=60000)){errorsLogged=er;android.util.Log.e("VehicleDash","ENGINE tick failed ("+er+")",CarEngine.lastError);}
             if(now-engineLogAt>=60000){if(InputLog.full()){InputLog.close();inputLog(true);}   // rotate
@@ -2704,6 +2708,9 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.UNIT_SPEED_RESET){if(speedCalSamples()>0)speedResetAsk();break;}   // asks first: measuring again needs a steady drive
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
+                    if(i==SettingsLayout.UNIT_GRADE){
+                        if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6&&Grade.press()){e.putInt("grade_zero",Grade.saved());android.util.Log.i("VehicleDash","GRADE zero "+Fmt.f("%+.2f",Grade.zero)+" %");}break;}   // 평지에서 영점 / 영점 지우기
+                        Telemetry.setGradeUnit(1-Telemetry.gradeUnit);e.putInt("grade_unit",Telemetry.gradeUnit);break;}
                     if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)newsDlg=aboutShow();break;}   // the button: 앱 정보 · 라이선스
                         java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsDlg=newsShow(r);break;}   // the rest: 업데이트 내역, the last five; in newsDlg, so driving off closes either (newsTick)
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();}   // the font rows were worded in the old one

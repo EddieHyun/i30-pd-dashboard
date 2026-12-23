@@ -207,6 +207,7 @@
 | `TRIP acc <상태>[ (driving)]` | VehicleDash.accWatch (순정 `ACTION_ACC_STATUS_CHANGED`, sticky 첫 값은 안 찍음) | ACC 상태 바뀜: 0 켬, 6 ACC 꺼짐(지연), 7 꺼지기 직전, 255 꺼짐. 6 뒤 3분 0초에 7, 6초 뒤 255(8~11월 기록 9회) | 시동 켜고 끌 때마다 1번 |
 | `TRIP end (acc off\|engine away): X km, N min, max V km/h, launches A, brakes B` | VehicleDash.tripEnd (engineMain·ACC) | 주행 요약이 만들어져 보관(최근 5개, prefs `trip_sum`)되고 폰으로 나감. 급가속 ≥ 10 km/h/s, 급제동 ≥ 11 km/h/s(1초 변화율, TripSummary) | 주행마다 1번(0.2 km 미만은 없음) |
 | `DYNO ok gear G rpm A-B peak P PS @ R grade X iat T` / `DYNO miss <구간 짧음\|휠 스핀\|경사> gear G rpm A-B grade X` | VehicleDash.dynoTick (engineMain, powerTick 25 ms) | 휠 다이노 풀가속(페달 90 %↑ · 2초 · 1,500 rpm↑) 하나가 끝남: 결과 저장·폰 전송, 또는 측정 안 됨 이유 | 풀가속마다 1번 |
+| `GRADE stop raw P % zero Z %` / `GRADE zero Z %` | VehicleDash.engineTick / 설정 단추 | 3.8초 넘게 멈췄을 때 종가속 센서만의 경사(영점 전)와 쓰는 영점 / 영점을 맞추거나 지움(0.00) | 정차마다, 1분에 1번까지 / 누를 때 |
 | `FUEL refuel A%->B% L L odo KM` | VehicleDash.fuelTick (maintTick 250 ms) | 연료 잔량(01 2F, 30 s)이 15 %↑ 두 번 연속 올라 주유 기록 생김. 이 뒤 몇 주행의 점화 시기(0x0c)를 주유 전 탱크와 칸별 비교 | 주유마다 1번 |
 | `WHY hscan\|obd\|none[ (was hscan\|obd, N s)]` | VehicleDash.engineMain | '—' 이유가 바뀜(`CarEngine.why`): 시작, 또는 끝과 그 길이. 설정 → 진단 → 연결 상태와 같은 기록(12-19) | 끊길 때마다 2줄 |
 | `DOWNS drive N, matched M, avg E rpm[, kept]` | VehicleDash.tripEnd (`TRIP end` 바로 뒤) | 이번 주행 다운시프트(LAST SHIFT의 REV) 횟수·±100 rpm 안·평균 오차. DCT의 REV는 기어 값이 바뀐 순간이 아니라 1.5초 안에 새 단 회전에 가장 가까이 간 값(기어 값이 먼저 바뀜, 12-19 0 % 원인). `kept` = 3회 이상이라 기록실 `다운시프트 맞춤`에 들어감(12-19 C3) | 주행마다 1번(다운시프트 있을 때) |

@@ -62,7 +62,7 @@ public final class ClutchLifeRenderTest {
          for(int s=Telemetry.DCT_LIFE_ODD;s<=Telemetry.DCT_LIFE_LOW;s++)check(!Telemetry.key(s).startsWith(Telemetry.LIFE_KEY_V1),"the new keys are not the old ones");}
         // an update from an older version: the saved overview (order, sizes, hidden cards), floating cells and tiles stay as they were
         {String saved="74,7:3,0,8!,9,10,2:2,1,29,14,13,17,11,12,18,22,26,27,66,15";OverviewLayout o=new OverviewLayout();o.load(saved);
-         check(o.save().equals(saved)&&o.signalAt(0)==Telemetry.DCT_LIFE_ODD&&"DCT 클러치 잔량".equals(PitRenderer.overviewName(o,74)),"the saved overview kept: "+o.save());
+         check(o.save().equals(saved+",89!")&&!o.on(Telemetry.GRADE)&&o.signalAt(0)==Telemetry.DCT_LIFE_ODD&&"DCT 클러치 잔량".equals(PitRenderer.overviewName(o,74)),"the saved overview kept, 경사 after it, off: "+o.save());
          OverviewLayout h=new OverviewLayout();h.on(Telemetry.DCT_LIFE_ODD,false);OverviewLayout h2=new OverviewLayout();h2.load(h.save());check(!h2.on(Telemetry.DCT_LIFE_ODD),"hidden stays hidden");
          check(new OverviewLayout().save().isEmpty(),"the default overview is still the default");
          int[] was=FloatPanel.cells.clone();int[] set={0,Telemetry.BOOST,FloatPanel.DCT2,Telemetry.DCT_LIFE_LOW};System.arraycopy(set,0,FloatPanel.cells,0,4);

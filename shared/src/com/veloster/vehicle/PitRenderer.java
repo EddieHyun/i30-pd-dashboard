@@ -364,9 +364,11 @@ public final class PitRenderer {
     public OverviewLayout overviewLayout(){return overviewLayout;}
     private static final String[] PREFIX={"엔진 RPM","오일 온도","냉각수 온도","앞 왼쪽 휠","앞 오른쪽 휠","뒤 왼쪽 휠","뒤 오른쪽 휠","속도 km/h","현재 기어","스로틀 %","브레이크 압력 bar","횡가속","종가속","조향각","외기 온도","출력 (계산)","토크 (계산)","부스트 (계산)","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","TCS","ESC","ABS","배터리 SOC","배터리 전압","조향 속도","e-LSD 수치","흡기 온도"};
     private int index(String prefix){for(int i=0;i<PREFIX.length;i++)if(PREFIX[i].equals(prefix))return i;return -1;}
-    private String value(String prefix){int i=index(prefix);
+    private String value(String prefix){return value(index(prefix));}
+    private String value(int i){
         if(i==8){Telemetry.Sample sel=samples[Telemetry.GEAR_SELECTOR];return Telemetry.gearText(samples[8].valid?samples[8].value:Float.NaN,sel.valid?sel.value:Float.NaN,profile);}   // P / R / N like the other pages: a DCT's gear is not valid there
         if(i<0||i>=samples.length||!samples[i].valid)return "—";
+        if(i==Telemetry.GRADE)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
         return Telemetry.format(i==Telemetry.TORQUE?Telemetry.torqueFormat():i==0||i==7||i==Telemetry.POWER||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",i==0?RpmText.step(samples[i].value):Telemetry.displayValue(i,samples[i].value));}
     private float numeric(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].valid?Telemetry.displayValue(i,samples[i].value):0;}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
@@ -822,6 +824,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값 지우기";dim=speedCalSamples==0;}
                     else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸 · 게이지 · 그래프";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
                     else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="RPM 숫자만 · 바늘·막대는 그대로";value=RpmText.step+" rpm";}
+                    else if(i==SettingsLayout.UNIT_GRADE){name="경사 단위";sub=gradeZeroText();value=Telemetry.GRADE_UNITS[Telemetry.gradeUnit];}
                     else{name="앱 버전 · 업데이트 내역";sub="최근 5개 버전";value=appVersion;}   // 정보 (INFO); 상단 바 로고 went to 화면 옵션 (12-14)
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3||n.state==5;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED, 5 FACTORY_CHANGED
@@ -903,6 +906,10 @@ public final class PitRenderer {
                 if(!dim&&stepChanged(cat,i)){defBox[0]=SettingsLayout.defL();defBox[1]=t+(h-SettingsLayout.DEF_H)/2;defBox[2]=defBox[0]+SettingsLayout.DEF_W;defBox[3]=defBox[1]+SettingsLayout.DEF_H;
                     chip(c,defBox,UiText.t(chime?"끔":"기본값"),null,false,false);}   // only while it differs: the chime's turns it off
             }
+            if(cat==SettingsLayout.LANG&&i==SettingsLayout.UNIT_GRADE){   // 영점: its own button, the unit just before it
+                boolean can=Grade.canPress();float bl=SettingsLayout.infoBtnL();String bt=UiText.t(Grade.zero!=0?"영점 지우기":"평지에서 영점");
+                button(c,can?bt:"",bl,t+5,SettingsLayout.INFO_BTN_W,h-10,false,BLUE);if(!can)centered(c,bt,bl+SettingsLayout.INFO_BTN_W/2,t+h/2+5,14,MUTED,false);   // greyed until it can be pressed
+                paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,value,bl-14-NumText.width(value,paint),t+h/2+7,18,MUTED,true);value=null;}
             if(cat==SettingsLayout.LANG&&i==SettingsLayout.INFO){   // 앱 정보 · 라이선스: its own button, the version just before it
                 float bl=SettingsLayout.infoBtnL();button(c,UiText.t("앱 정보 · 라이선스"),bl,t+5,SettingsLayout.INFO_BTN_W,h-10,false,BLUE);
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(ns);float room=bl-14-(tx+paint.measureText(UiText.t(name))+16),vw=NumText.width(value,paint),vs=vw>room?Math.max(11,ns*room/vw):ns;   // a long test name (English 이름) shrinks, never under the name
@@ -922,6 +929,11 @@ public final class PitRenderer {
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
             float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+20;
             fitted(c,UiText.t("i30 PD 포팅")+" · sung9155 · github.com/sung9155/i30-pd-dashboard   "+UiText.t("원작")+" · reikop/veloster-n-dashboard",SettingsLayout.PANE_L+6,y,11,SettingsLayout.PANE_R-SettingsLayout.PANE_L-12,MUTED);}
+    }
+    /** 경사 단위's second line: the zero in use, or what the button waits for. */
+    private static String gradeZeroText(){
+        if(Grade.zero!=0)return UiText.t("영점")+" "+Fmt.f("%+.1f",Grade.zero)+" %";
+        int z=Grade.zeroState;return z==Grade.READY?"영점 가능 · 평지일 때만":z==Grade.TILTED?"영점 안 됨 · 경사 2 % 넘음":z==Grade.SETTLING?"영점 · 정차 값 확인 중":"영점 · 평지에 정차 후";
     }
     /** 설정 → 내비 (VehicleDash fills it from NaviPatchStatus / NaviPatchService and its own switches): the patch state
      *  (NaviPatchStatus order), the install in progress (step: a UiText key, detail: the failure), driving (설치 blocked),
@@ -2266,7 +2278,7 @@ public final class PitRenderer {
             if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
             peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);return;}
         boolean live=stillLayer==RaceRenderer.LIVE;
-        String number=ok||i==8?value(PREFIX[i]):"—";   // the gear card: P / R / N come from the selector while the gear itself is not valid
+        String number=ok||i==8?value(i):"—";   // the gear card: P / R / N come from the selector while the gear itself is not valid
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
         // Unsupported gears keep the existing dash and have no gauge position.
         boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=7));
@@ -2290,6 +2302,7 @@ public final class PitRenderer {
         }
         if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
         peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);   // the unit's line, at the right
+        if(i==Telemetry.GRADE&&ok)GradeMark.draw(c,paint,x+w-10,y+85,24,Telemetry.displayValue(i,samples[i].value),T(BLUE));
     }
     /** A value card larger than 1 x 1 (owner 12-13): the number larger and its gauge with the scale's ends, whatever the
      *  1 x 1 style. 2 x 1: the number at the left, a bar at the right; 1 x 2: the number on top, an arc under it; 2 x 2: a
@@ -2316,10 +2329,12 @@ public final class PitRenderer {
             if(lpP()&&position){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(T(BLUE));DialArt.sweep(c,cx,cy,rad,150,240*f,sw,paint);paint.setStyle(Paint.Style.FILL);
                 double a=Math.toRadians(150+240*f);stroke(c,cx,cy,cx+(float)Math.cos(a)*(rad-sw-4),cy+(float)Math.sin(a)*(rad-sw-4),WHITE,big?2.5f:1.5f);paint.setColor(T(BLUE));c.drawCircle(cx,cy,big?4:3,paint);}
         }
-        if(lpP()){String number=ok||i==8?value(PREFIX[i]):"—";
+        if(lpP()){String number=ok||i==8?value(i):"—";
             if(sz==OverviewLayout.S21)fittedNumber(c,number,x+10,y+66,head?40:36,w*0.52f-22,color);
             else if(sz==OverviewLayout.S12)fittedNumber(c,number,x+10,y+68,head?40:36,w-20,color);
             else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);}
+        if(i==Telemetry.GRADE&&ok&&lpP()){float gv=Telemetry.displayValue(i,samples[i].value);   // where the peak would be: this value has none
+            if(sz==OverviewLayout.S21)GradeMark.draw(c,paint,x+w-14,y+34,30,gv,T(BLUE));else if(sz==OverviewLayout.S12)GradeMark.draw(c,paint,x+w-10,y+94,30,gv,T(BLUE));else GradeMark.draw(c,paint,x+58,y+184,48,gv,T(BLUE));}
         if(sz==OverviewLayout.S21)peakTag(c,i,title,x+10,x+w-14,y+34,15,PEAK);   // over the bar's right end
         else if(sz==OverviewLayout.S12)peakTag(c,i,null,x+45,x+w-10,y+94,14,PEAK);   // the unit's line, over the arc
         else peakTag(c,i,null,x+10,x+118,y+182,20,PEAK);   // under the unit

@@ -654,6 +654,7 @@ public final class MainActivity extends Activity {
                 clutchLog(frame.values,wall);
                 if(beforeReport!=null){final int[] b=beforeReport;beforeReport=null;runOnUiThread(new Runnable(){public void run(){
                     Pages.Page p=current();if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[0]=b[0];pageAt[1]=b[1];board.pageChanged();}}});}}
+            {String k=Telemetry.LABELS[Telemetry.GRADE];Double g=frame.values.get(k);if(g!=null)frame.values.put(k,(double)Telemetry.displayValue(Telemetry.GRADE,g.floatValue()));}   // 경사 comes in %: the tiles, their graphs and warnings in the unit shown
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
             for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}
             long at;try{at=Long.parseLong(frame.fields.get("at"));}catch(RuntimeException e){at=now;}   // a sender without "at": the phone's clock

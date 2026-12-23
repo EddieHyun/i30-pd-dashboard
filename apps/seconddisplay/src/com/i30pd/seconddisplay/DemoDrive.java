@@ -40,7 +40,7 @@ public final class DemoDrive {
         v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
         v[Telemetry.PARK_BRAKE]=0;v[Telemetry.THROTTLE_POS]=ped;v[Telemetry.FUEL_RATE]=rate;v[Telemetry.RANGE]=fuel*5.5;v[Telemetry.AVG_FUEL]=12.8;v[Telemetry.FUEL_LEVEL]=fuel;
         v[Telemetry.BRAKE_SWITCH]=brk>0?1:0;v[Telemetry.TCS]=0;v[Telemetry.ESC]=0;v[Telemetry.ABS]=0;v[Telemetry.DRIVE_MODE]=0;
-        v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;
+        v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;v[Telemetry.GRADE]=Math.round(6*Math.sin(odo*8));
         double[] sc=scene;boolean mt=false;   // a held moment (test path): gear, km/h, rpm, clutch, brake, pedal, 6MT
         if(sc!=null){v[8]=sc[0];v[3]=v[4]=v[5]=v[6]=v[7]=sc[1];v[0]=sc[2];v[Telemetry.CLUTCH]=sc[3];v[10]=sc[4];v[9]=v[Telemetry.THROTTLE_POS]=sc[5];v[Telemetry.BRAKE_SWITCH]=sc[4]>0?1:0;mt=sc[6]>0;}
         StringBuilder b=new StringBuilder("{\"seq\":").append(++seq).append(",\"at\":").append(Math.round(t*1000)).append(",\"fuel\":\"PETROL\",\"trans\":\"").append(mt?"MT":"DCT").append("\",\"shift\":").append(rpm>6200).append(",\"v\":[");

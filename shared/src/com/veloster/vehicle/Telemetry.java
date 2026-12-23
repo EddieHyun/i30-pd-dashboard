@@ -45,6 +45,9 @@ public final class Telemetry {
      *  12-11: of our 299 01A5 replies (pi MicomD), the 45 with a 01A4 within a second match the gears the shafts' rpm give, the
      *  few others being shafts that spin near a ratio with no gear engaged (P / N 1 and 8, 4th cruising with nothing on odd). Asked every second only while a 대기 단 is on show (ObdSchedule.wantGears). */
     public static final int DCT_GEAR_ODD=87,DCT_GEAR_EVEN=88;
+    /** 경사 (Grade, owner 12-23): the road's slope along the car, whole %, up +, worked out in grade() on the engine's tick. The last
+     *  slot: an older phone lists it as a value it does not know, an older car does not send it. */
+    public static final int GRADE=89;
     public static final int DID_TCU_GEARS=0x1A5;
     public static final int DID_E001=0xE001;
     public static final int DID_TCU_LIFE=0x1A7;
@@ -102,8 +105,8 @@ public final class Telemetry {
     /** Sink key for the BCM's mode 22 DID C00B reply: four wheels of [pressure, temperature + 50, 01, 00] after a four-byte header. */
     public static final int DID_TIRE=0xC00B;
     public static final int DID_DPF2=0xE0F1;   // the DPF block a DAG3 asks (it never asks ED03)
-    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "클러치 잔량 홀수단", "클러치 잔량 짝수단", "클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단"};
-    public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", ""};
+    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "클러치 잔량 홀수단", "클러치 잔량 짝수단", "클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단", "경사"};
+    public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", "", "%"};
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     /** hscan's fast driving values (81 ms blocks) go "—" FAST_STALE_MS after the last one, not STALE_MS: a stalled hscan with the
      *  engine on kept the last speed / rpm as live for a minute (ENGINE_UI_RULES 2-3, owner 12-12). Slow ones (coolant, ambient,
@@ -112,7 +115,7 @@ public final class Telemetry {
     /** The clutch life is a stored figure asked every 300 s (ObdSchedule): three missed answers, then "—". */
     public static final long LIFE_STALE_MS = 900000;
     static final boolean[] FAST=new boolean[LABELS.length];
-    static{for(int i:new int[]{0,7,8,9,10,11,12,13,POWER,TORQUE,BOOST,STEERING_SPEED,GEAR_SELECTOR,ENGINE_LOAD,YAW,THROTTLE_POS,FUEL_RATE,SPARK,BRAKE_SWITCH,STEER_TORQUE})FAST[i]=true;}
+    static{for(int i:new int[]{0,7,8,9,10,11,12,13,POWER,TORQUE,BOOST,STEERING_SPEED,GEAR_SELECTOR,ENGINE_LOAD,YAW,THROTTLE_POS,FUEL_RATE,SPARK,BRAKE_SWITCH,STEER_TORQUE,GRADE})FAST[i]=true;}
     /** How long slot i keeps its last value before it reads stale. */
     /** 느린 값 나이 (owner 12-19 C2): a slow value (STALE_MS, not one of hscan's fast ones) shown OLD_MS after it came is one
      *  step dimmer on the value tiles: an OBD value asked every 60 s, or coolant with hscan stopped, does not read as live. The
@@ -185,7 +188,15 @@ public final class Telemetry {
     public static final Peak POWER_PEAK=new Peak(POWER),TORQUE_PEAK=new Peak(TORQUE);
     /** The peak of a power or torque signal, null for any other. */
     public static Peak peak(int s){return s==POWER?POWER_PEAK:s==TORQUE?TORQUE_PEAK:null;}
-    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*speedScale:signal==TORQUE?raw*torqueScale:raw;}
+    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*speedScale:signal==TORQUE?raw*torqueScale:signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
+    /** What the outlet sends: as shown, but 경사 always in %; a phone turns it into the unit the car's settings line says. */
+    static float outValue(int signal,float raw){return signal==GRADE?raw:displayValue(signal,raw);}
+    /** 경사 as shown, 설정 → 언어 · 단위 → 경사 단위: 0 % (the default), 1 ° (by 0.5). GRADE stays % inside. */
+    public static final String[] GRADE_UNITS={"%","°"};
+    public static volatile int gradeUnit;
+    public static void setGradeUnit(int u){gradeUnit=u==1?1:0;UNITS[GRADE]=GRADE_UNITS[gradeUnit];}
+    /** "+4", "-3", "0" (%), "+2.5" (°): a sign on every slope, none on the flat. shown: displayValue's. */
+    static String gradeText(float shown){return shown==0?"0":format(gradeUnit==1?"%+.1f":"%+.0f",shown);}
     /** String.format(Locale.US,f,x), but a value that rounds to zero loses its minus: idle boost -0.004 reads 0.00
      * (+0.00 under a '+' flag), not -0.00. */
     /** One formatted number (through the top-level Fmt, not java.util.Formatter), kept: most numbers on screen are formatted again every frame with the value unchanged, and
@@ -386,7 +397,7 @@ public final class Telemetry {
         return VehicleProfile.of(fuel, trans, car.turbo);
     }
     public synchronized void clear() {
-        speedUnit=-1; rearView=0; rawSpeed=0; hscanSpeed=false;
+        grade.reset();gradeAt=0;speedUnit=-1; rearView=0; rawSpeed=0; hscanSpeed=false;
         epoch++;ptValid=false;gfValid=false;stdSeen=false;pdStdNm=0;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
@@ -562,6 +573,15 @@ public final class Telemetry {
     public synchronized void dpfRegenJudged(int state){
         if(regenState==1&&state==0&&!Float.isNaN(regenFellOdo))regenEndOdo=regenFellOdo;
         regenState=state;
+    }
+    private final Grade grade=new Grade();private long gradeAt;
+    /** 경사, once per new accelerometer block (engine tick, before its snapshot). A bad or missing input adds nothing: the last
+     *  figure stands for FAST_STALE_MS, then "—"; after such a gap it starts over. */
+    public synchronized void grade(){
+        long t=times[12];if(!seen[12]||t==gradeAt||!valid[12]||!valid[7]||t-times[7]>500)return;
+        gradeAt=t;float g=seen[8]?values[8]:0;boolean r=g==14&&valid[8]||valid[GEAR_SELECTOR]&&values[GEAR_SELECTOR]==1;
+        float p=grade.feed(t,values[7],values[12],(int)g,valid[9]?values[9]:0,r);
+        if(!Float.isNaN(p))put(GRADE,p,true,t);
     }
     /** Odometer (km) where the last regeneration the app saw ended, NaN before the first; VehicleDash keeps it in prefs. */
     public synchronized float dpfRegenEnd(){return regenEndOdo;}

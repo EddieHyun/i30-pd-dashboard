@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223h] 2026-12-23
+도로 경사 값: 조망·플로팅에서 선택, %/°, 평지 영점 | Road slope: overview, float; %/°; level zero
+
 [car test-1223g] 2026-12-23
 폰 최고값: 차와 같은 숫자, 폰에서 지우기 | Phone peaks: same as the car, clear from the phone
 
@@ -932,6 +935,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.08] 2026-12-23
+도로 경사 값: 전체 조망·칸 배치에서 선택, 차와 같음 | Road slope: overview, tiles; same as the car
 
 [phone 2.07] 2026-12-23
 칸 배치: 최고값(▲), 차와 같은 숫자 | Tiles: peaks (▲), the same as the car

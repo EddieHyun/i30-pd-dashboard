@@ -167,9 +167,9 @@ public final class FloatPanel {
     /** Readings that swing both ways around 0 (left / right: lateral G, steering angle, yaw, steering torque; accelerate / brake:
      *  longitudinal G) have 0 in the middle of their scale and fill from it. Everything else starts at the scale's left end
      *  (boost: 0 bar there). Their peak is the largest swing either way. */
-    static boolean centred(int sig){int s=fmt(sig);return s==11||s==12||s==Telemetry.STEERING||s==Telemetry.YAW||s==Telemetry.STEER_TORQUE;}
+    static boolean centred(int sig){int s=fmt(sig);return s==11||s==12||s==Telemetry.STEERING||s==Telemetry.YAW||s==Telemetry.STEER_TORQUE||s==Telemetry.GRADE;}
     /** Half the scale of a centred reading: ±1.5 G, ±540° steering, ±60 °/s yaw, ±8 N·m steering torque. */
-    private static float halfSpan(int s){return s==Telemetry.STEERING?540:s==Telemetry.YAW?60:s==Telemetry.STEER_TORQUE?8:1.5f;}
+    private static float halfSpan(int s){return s==Telemetry.STEERING?540:s==Telemetry.YAW?60:s==Telemetry.STEER_TORQUE?8:s==Telemetry.GRADE?(Telemetry.gradeUnit==1?Tiles.GRADE_SPAN_DEG:Tiles.GRADE_SPAN):1.5f;}
     /** The reading's place on its scale (0..1, NaN for none): centred ones around .5, the rest as the tiles show them. */
     /** Boost like a Defi gauge: vacuum (-0.2..0 bar, owner 12-16) squeezed into the first eighteenth of the sweep, so on a 270 degree dial (which
      *  starts at half past seven) 0 bar sits at eight o'clock and the needle rests there at idle; boost (0..2.0 bar) has the rest, so
@@ -331,7 +331,7 @@ public final class FloatPanel {
         switch(sig){case FloatSettings.TRIP_KM:return "000.0";case FloatSettings.FUEL_COST:return "00,000";case FloatSettings.CORNER_G:return "0.00";
             case FloatSettings.ECO_NOW:case FloatSettings.ECO_TRIP:return "00.0";case FloatSettings.ZERO100:return "00.00";
             case Telemetry.BOOST:case 11:case 12:return "+0.00";case Telemetry.STEERING:return "+000.0";case Telemetry.YAW:return "+00.0";case Telemetry.STEER_TORQUE:return "+0.0";
-            case Telemetry.TORQUE:return Telemetry.torqueUnit==1?"00.0":"000";case 10:return "000.0";case Telemetry.DPF_SOOT:return "00.0";case Telemetry.SPARK:return "-00";
+            case Telemetry.TORQUE:return Telemetry.torqueUnit==1?"00.0":"000";case Telemetry.GRADE:return Telemetry.gradeUnit==1?"+00.0":"+00";case 10:return "000.0";case Telemetry.DPF_SOOT:return "00.0";case Telemetry.SPARK:return "-00";
             case Telemetry.DPF_SINCE_KM:return "0000";case Telemetry.RANGE:return "000";}
         String u=unit(sig);
         return "rpm".equals(u)?"0000":"psi".equals(u)?"00":"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u)?"00.0"
@@ -427,7 +427,7 @@ public final class FloatPanel {
     private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(sig);
         d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
         d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.wide=wide(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
-        d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
+        d.zero=zero(sig);d.tilt=sig==Telemetry.GRADE?v:Float.NaN;d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
         d.first=first;d.bar=g!=NUM&&!special(sig);d.quad=null;d.rpm=sig==0;   // rpm: the cell carries the 냉간 한계 on its bar or ring (0..8000, Tiles.fraction)
         if(sig==WX){d.en=com.veloster.i18n.UiText.en(Wx.name).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
         if(sig==CAM){d.en=d.name.replace(com.veloster.i18n.UiText.t(cam.section()?"구간단속":"단속"),cam.section()?"ZONE":"CAM");d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
@@ -683,6 +683,7 @@ public final class FloatPanel {
             if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,VF);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
                 if(width(label(sig),12*k,LF)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
+            if(sig==Telemetry.GRADE&&g!=LINE)GradeMark.draw(c,p,x+cw-9*k,y+17*k,18*k,v,MUT);
             if(Float.isNaN(f)||g==NUM||g==LINE&&!drawn(i,sig)){   // nothing to graph (no value yet, or the line has no history): the value alone, large, in the middle
                 float vs=30*k,vw=width(val,wide,vs,VF),uw=width(unit,12*k,Typeface.DEFAULT),room=cw-15*k-uw;
                 if(vw>room){vs*=room/vw;vw=room;}   // a pair (올림·내림 2400·5050) smaller rather than past the edge

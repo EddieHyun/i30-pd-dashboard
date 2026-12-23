@@ -157,7 +157,7 @@ public final class SettingsBackup {
     /** The 설정 group a value belongs to, as the settings screen names it. */
     static String group(String file,String k){
         if(file.equals("nmode_vehicle_gauges")||file.equals("nmode_vehicle_graphs"))return "칸 구성";
-        if(file.equals("ui_language")||k.equals("language")||k.equals("torque_unit")||k.equals("rpm_step")||k.equals("clock_12h"))return "언어 · 단위";
+        if(file.equals("ui_language")||k.equals("language")||k.equals("torque_unit")||k.equals("grade_unit")||k.equals("grade_zero")||k.equals("rpm_step")||k.equals("clock_12h"))return "언어 · 단위";
         if(file.equals("car3d")||k.startsWith("car3d_"))return "내 차 3D";
         if(file.equals("neon_drive"))return "네온 드라이브";
         if(k.startsWith("float_"))return "플로팅 창";

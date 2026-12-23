@@ -475,6 +475,7 @@ public final class UiText {
         EN.put("경로 다시 찾는 중","Rerouting");
         EN.put("경북","Gyeongbuk");
         EN.put("경사","Slope");
+        EN.put("경사 단위","Slope unit");
         EN.put("경유","Diesel");
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
@@ -2053,6 +2054,12 @@ public final class UiText {
         EN.put("영구","Permanent");
         EN.put("영문·숫자·공백·- 만 · 도트 번호판 폭까지 (숫자 5개 정도)","Letters, digits, space and - only · as wide as the pixel plate (about 5 digits)");
         EN.put("영상 재생기","Video player");
+        EN.put("영점","Zero");
+        EN.put("영점 · 정차 값 확인 중","Zero · checking while stopped");
+        EN.put("영점 · 평지에 정차 후","Zero · once stopped on level ground");
+        EN.put("영점 가능 · 평지일 때만","Zero ready · on level ground only");
+        EN.put("영점 안 됨 · 경사 2 % 넘음","No zero · slope over 2 %");
+        EN.put("영점 지우기","Clear zero");
         EN.put("영점·바이어스 이상","Zero point / bias fault");
         EN.put("옆","Side");
         EN.put("옆 세로","Side column");
@@ -3204,6 +3211,7 @@ public final class UiText {
         EN.put("평균 연비 대기","Waiting for average");
         EN.put("평지","flat road");
         EN.put("평지 · 브레이크 없이","Flat road · no brake");
+        EN.put("평지에서 영점","Zero on level ground");
         EN.put("포천 레이스웨이","Pocheon Raceway");
         EN.put("폰","phone");
         EN.put("폰 → 다이노 → 기준 입력","Phone → Dyno → baseline");

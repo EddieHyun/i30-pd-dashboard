@@ -50,6 +50,7 @@ public final class Pages {
         if(key.contains("온도")||key.startsWith("유온"))return new double[]{0,150};
         if(key.equals("배터리 전압"))return new double[]{10,16};
         if(key.endsWith("축 회전수"))return new double[]{0,7000};
+        if(key.equals("경사")){int s=com.veloster.vehicle.Telemetry.gradeUnit==1?8:15;return new double[]{-s,s};}   // Tiles.GRADE_SPAN
         if(key.endsWith("슬립"))return new double[]{-500,500};
         return new double[]{0,100};
     }

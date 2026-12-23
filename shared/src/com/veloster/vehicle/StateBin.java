@@ -40,7 +40,7 @@ public final class StateBin {
             seq=s.seq;at=s.at;fuel=fu;trans=tr;shift=s.cue.shift;leds=s.cue.leds;downs=s.downs;ss=sc;why=s.why;
             int countAt=n;put(0);int count=0;
             for(int i=0;i<len;i++){Telemetry.Sample x=s.samples[i];
-                int b=x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value)?NULL_BITS:Float.floatToIntBits(Telemetry.displayValue(i,x.value));
+                int b=x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value)?NULL_BITS:Float.floatToIntBits(Telemetry.outValue(i,x.value));
                 if(!full&&b==v[i])continue;v[i]=b;put(i);int4(b);count++;}
             buf[countAt]=(byte)count;
             int body=n-3;buf[0]=(byte)MARK;buf[1]=(byte)(body>>8);buf[2]=(byte)body;

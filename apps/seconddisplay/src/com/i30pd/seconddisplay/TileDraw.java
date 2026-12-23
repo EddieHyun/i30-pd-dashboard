@@ -74,6 +74,7 @@ public final class TileDraw {
         name=ellipsize(name,nroom+2*dp);float nameEnd=b.left+pad+p.measureText(name);
         p.setColor(warn!=0?wc:T(MUTED));p.setTextAlign(Paint.Align.LEFT);c.drawText(name,b.left+pad,b.top+lab*1.2f,p);p.setTextSize(lab);
         float hr=b.right-pad-(down||unit.isEmpty()?0:p.measureText(unit)+8*dp);boolean head=ps>=0&&nameEnd+8*dp+peakWidth(pk,pz)<=hr;   // the title line's free middle: where a peak goes when the value leaves it no other place
+        if(idx==Telemetry.GRADE&&d!=null&&t.kind!=Pages.BAR&&nameEnd+14*dp+lab*1.2f<=hr)com.veloster.vehicle.GradeMark.draw(c,p,hr,b.top+lab*1.15f,lab*1.2f,d.floatValue(),fresh?T(BLUE):T(MUTED));   // 경사: its mark, where a peak would be
         int fg=!fresh?T(MUTED):warn!=0?wc:T(WHITE);
         if(t.kind>=Pages.RING){   // 원형 · 반원 게이지, 세로 막대 (owner 12-11)
             double[] sc=t.scale();float f=d==null?0:(float)Math.max(0,Math.min(1,(d-sc[0])/(sc[1]-sc[0])));
@@ -158,6 +159,7 @@ public final class TileDraw {
     /** The dashboard's own text for state values (gear, TCS ON/OFF, ...), else the number. */
     public static String text(int idx,double v){
         if(idx>=0){String s=Telemetry.label(idx,(float)v);if(s!=null)return s;
+            if(idx==Telemetry.GRADE)return com.veloster.vehicle.Tiles.text(idx,(float)v);   // signed, as on the car
             if(idx==Telemetry.TORQUE)return fmt0(Telemetry.torqueFormat(),v);   // power and torque whole (0.13 PS on the owner's phone, 12-23); kgf·m keeps one decimal, as on the car
             String u=Telemetry.UNITS[idx];if(idx==Telemetry.POWER||u.equals("rpm")||u.equals("km/h")||u.equals("%")||u.equals("km")||u.equals("°C"))return fmt0("%.0f",v);}
         return fmt(v);

@@ -166,6 +166,7 @@ final class FloatLayouts extends ClusterKit {
     /** The peak (최고값) on a reading's name line, at the other end from the name, l..r the line (nameLeft: the name starts
      *  at l). Drawn only where name and peak both fit: the name is kept in the bitmap layer, nothing may cover it. */
     private void peakTag(Canvas c,FloatSkin.Cell a,float l,float r,float y,float ns,boolean nameLeft,float k,Typeface nf){
+        if(!pix&&!Float.isNaN(a.tilt)){float nw=width(nm(a),ns,nf)+5*k,mw=Math.min(14*k,ns*1.4f);if(nw+mw<=r-l)GradeMark.draw(c,p,nameLeft?l+nw+mw:r-nw,y,mw,a.tilt,mut);return;}   // 경사: its mark beside the name, it has no peak
         if(a.pk==null)return;String s="▲ "+a.pk,name=nm(a);float ps=Math.max(7*k,ns-k);
         float nw=pix?(name.length()*6-1)*Math.max(1,Math.round(ns/7f)):width(name,ns,nf);
         float pw=pix?(s.replace("▲ ","HI").replace("°","").length()*6-1)*Math.max(1,Math.round(ps/7f)):width(s,ps,face);
@@ -223,6 +224,7 @@ final class FloatLayouts extends ClusterKit {
             FloatSkin.Cell a=d[0];boolean dial=shape==DIAL;float lw=(dial?132:140)*k;if(dial)compact(a);   // a dial has no room for four wheels: the lowest one, on its needle
             if(st){body(c,W,H,k,-1);if(dial)fitName(c,nm(a),66*k,(pix?101:104)*k,9*k,56*k,mut,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);   // the dial's name at the bottom, under its opening
                 else fitName(c,nm(a),12*k,20*k,10*k,lw*.55f,mut,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);}
+            if(dy&&!dial&&!pix&&!Float.isNaN(a.tilt))GradeMark.draw(c,p,lw-12*k,20*k,18*k,a.tilt,mut);
             if(dy&&!dial&&a.pk!=null)t(c,"▲ "+a.pk,lw-12*k,20*k,8.5f*k,mut,Paint.Align.RIGHT,face);
             if(!dial){if(dy)vu(c,a,12*k,66*k,34*k,116*k,k,Paint.Align.LEFT);bar(c,a,12*k,84*k,116*k,6*k,k,true);}
             else{float cx=66*k,cy=54*k,rad=44*k;r.set(cx-rad,cy-rad,cx+rad,cy+rad);   // 270 degrees open at the bottom, from low left (135) round to low right

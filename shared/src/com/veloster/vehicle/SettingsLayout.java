@@ -219,10 +219,10 @@ public final class SettingsLayout {
     /** Language choices (LanguageSettings ids) and their names. */
     public static final String[] LANGS={"auto","ko","en"},LANG_NAMES={"시스템","한국어","English"};
     /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
-    public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2,UNIT_RPM=UNIT_SPEED+3;   // 상단 바 로고 went to 화면 옵션 (MODE_LOGO, owner 12-14)
+    public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2,UNIT_RPM=UNIT_SPEED+3,UNIT_GRADE=UNIT_SPEED+4;   // 상단 바 로고 went to 화면 옵션 (MODE_LOGO, owner 12-14)
     /** 정보, the end of 언어 · 단위 (owner 12-09: not under 진단): one row, the app's version on the right, a tap opens 업데이트 내역 (the last five).
-     *  One row, not two: ten rows would be under 40 tall. */
-    public static final int INFO=UNIT_RPM+1;
+     *  One row, not two: ten rows would be under 40 tall. 경사 단위 (12-23) is the ninth, its 영점 button in the same row. */
+    public static final int INFO=UNIT_GRADE+1;
     /** 앱 정보 · 라이선스 (owner 12-09): a button at the 정보 row's right (AppInfo); the rest of the row opens 업데이트 내역. */
     public static final float INFO_BTN_W=180;
     public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
