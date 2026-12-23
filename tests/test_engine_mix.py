@@ -347,7 +347,8 @@ public class EngineMixRuntime {
    for(int k=0;k<40;k++){up+=10000;r.lead(up);}check(r.lead(up)==1536,"back to the pick, no lower: "+r.lead);
    EngineSound.leadAuto=false;r.w=0;r.ahead(5000,512);check(r.lead(up)==1536,"off: the pick, lates or not");
    EngineSound.leadAuto=true;EngineSound.ringLead=2048;check(r.lead(up)==2048,"the pick raised past it: the pick");
-   EngineSound.leadAuto=false;EngineSound.ringLead=EngineSound.RING_AHEAD;cases++;}
+   EngineSound.leadAuto=false;EngineSound.ringLead=EngineSound.RING_AHEAD;
+   r.synth=true;check(r.lead(up)==4096,"a synthesizer: at least 4096 ahead (owner 12-23)");r.synth=false;check(r.lead(up)==2048,"the old sounds: as before");cases++;}
   // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();

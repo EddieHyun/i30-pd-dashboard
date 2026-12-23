@@ -84,11 +84,11 @@ public final class SettingsLayout {
     /** The synthesizer setting row i shows, or null. */
     public static SoundSettings.Row synth(int cat,int i){return cat==SOUND&&i>=SOUND_SYN&&i-SOUND_SYN<SynthSet.ROWS.length?SynthSet.ROWS[i-SOUND_SYN]:null;}
     private static int[] synVals,synRows;private static int synMain;
-    /** The synthesizer's pane: SOUND_MAIN with its own rows for the old sounds' 배기 · 엔진음 · 팝, then the 고급 ones that still apply.
+    /** The synthesizer's pane: SOUND_MAIN with its own rows for the old sounds' 배기 · 저음 · 음악 중 크게 · 엔진음 · 팝, then the 고급 ones that still apply.
      *  Made again only when a value changed (SynthSet.vals is a new array then). */
     private static int[] synthRows(){
         int[] v=SynthSet.vals;if(v==synVals)return synRows;
-        SoundSettings.Row[] s=SynthSet.shown(v);int[] a={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_KIND,SOUND_ENGINE,SOUND_VOLUME,SOUND_BASS,SOUND_LOUD},b={SOUND_RESET,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},m={SOUND_LEAD,SOUND_FAST,SOUND_REV};
+        SoundSettings.Row[] s=SynthSet.shown(v);int[] a={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_KIND,SOUND_ENGINE,SOUND_VOLUME},b={SOUND_RESET,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},m={SOUND_LEAD,SOUND_FAST,SOUND_REV};
         int[] r=new int[a.length+s.length+b.length+m.length];int n=0;for(int x:a)r[n++]=x;for(SoundSettings.Row x:s)r[n++]=SOUND_SYN+x.at;for(int x:b)r[n++]=x;synMain=n;for(int x:m)r[n++]=x;
         synRows=r;synVals=v;return r;
     }

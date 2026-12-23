@@ -1,7 +1,21 @@
 /* What tests/native/compare.mjs and scripts/build_native.py --check run on the computer: the cores into files, no sound.
  *   fx <a|b> <sr> <in> <out> <view> <space> <vol>        a core's floats through the pages' graph (rig.c's mix)
+ *   page <a|b> <engine> <idle|pull> <out> [low cut Hz]   the app's final sound (what goes to the track) for a made-up car, with the
+ *       page's graph before the app's own stage, and in <out>.frames what the core was given: tests/native/page.mjs, page_levels.txt
+ *   pages <page_levels.txt> <folder>   the final sound's third-octave levels against the pages' own (page.mjs wrote them)
  *   core <a|b> <engine> <sr> <frames> <out> <params...>   one 20-double record per block, floats out *   rig [report]   the car's values through the whole rig, every engine: levels, clicks, silence, NaN, each slider's effect; exit 1 on a failure */
+#include "../../shared/native/synth.h"
+#include <stdio.h>
+static FILE *tapF;   /* page: every block's frame, as core reads them (fuel as it is, not its change) */
+static Frame *tap(Frame *f){
+    if(tapF){double q[20]={f->rpm,f->thr,f->load,f->boost,f->v,f->torque,f->n0,f->nUp,f->cold,f->bov,f->bovB,f->fired,f->cutFuel,f->cut,f->over,f->gear,f->on,f->ev,f->fuel,0};fwrite(q,8,20,tapF);}return f;}
+static float *tapL,*tapR;static int tapN;   /* page: the graph's output before the app's stage */
+#define a_render(a,f,...) a_render(a,tap(f),__VA_ARGS__)
+#define b_render(b,f,...) b_render(b,tap(f),__VA_ARGS__)
+#define PAGE_OUT(L,R,n) do{if(tapL){memcpy(tapL+tapN,L,(n)*sizeof*(L));memcpy(tapR+tapN,R,(n)*sizeof*(R));tapN+=n;}}while(0)
 #include "../../shared/native/rig.c"
+#undef a_render
+#undef b_render
 #include <stdio.h>
 #include <time.h>
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec*1e-9;}
@@ -54,7 +68,7 @@ static double quiet(double a,double b){double m=9;for(double t=a;t+.05<=b;t+=.05
 static int rig_check(void){
     static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space"};
     static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2};
-    static float KL[NF],KR[NF];Out o={1,1,1,0,1,1,1,0,0};double p[P_N],q[P_N];
+    static float KL[NF],KR[NF];Out o={1,1,1,0,1,1,1};double p[P_N],q[P_N];
     for(int kind=0;kind<2;kind++)for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){
         char n[8];sprintf(n,"%c%d",kind?'B':'A',e);defaults(kind,e,p);
         int pops=run(kind,p,0,0,1,o,-1);double pk=0,dc=0;for(int i=0;i<NF;i++){pk=fmax(pk,fmax(fabs(SL[i]),fabs(SR_[i])));dc+=SL[i];}
@@ -77,7 +91,7 @@ static int rig_check(void){
             int no=kind?k==3&&!b_spec(e).turbo:k==A_TURBO&&!a_spec(e).idle;CHECK(no||d>-40,"%s slider %s does nothing",n,kind?BN[k]:AN[k]);}
     }
     /* the app's own stage */
-    defaults(0,4,p);o.loud=1;run(0,p,0,0,1,o,-1);double a=rms(3,4.9);o.loud=0;run(0,p,0,0,1,o,-1);printf("loud %+.1f dB\n",20*log10(a/rms(3,4.9)));
+    defaults(0,4,p);
     o.volume=0;run(0,p,0,0,0,o,-1);CHECK(rms(3,4.9)<1e-6,"volume 0");
     double sum=0;for(int m=0;m<2;m++){o.cut=m?300:0;run(0,p,0,0,.5,o,0);sum=m?20*log10(rms(3,10)/sum):rms(3,10);}printf("low cut 300 Hz at idle %+.1f dB\n",sum);CHECK(sum<-3,"low cut");
     printf(fails?"FAILED %d\n":"RIG OK\n",fails);return fails?1:0;
@@ -85,7 +99,7 @@ static int rig_check(void){
 /* B's rpm falling a long way inside one block: 회전수 맞춤 off, or another engine, on the V10 (fitted: 4200 at the car's idle). Built
  * with the sanitizers (test_native.py) it stops at the first read outside a table. */
 static int fall(void){
-    static float L[2048],R[2048];Out o={1,1,1,0,1,1,1,0,0};double p[P_N],q[P_N];
+    static float L[2048],R[2048];Out o={1,1,1,0,1,1,1};double p[P_N],q[P_N];
     for(int to=5;to<=6;to++)for(double rpm=750;rpm<6500;rpm+=125)for(int pre=0;pre<4;pre++){
         Rig *r=rig_new(1,44100,2048);if(!r)return 3;
         defaults(1,6,p);defaults(1,to,q);q[P_FIT]=0;p[P_SPACE]=q[P_SPACE]=0;rig_param(r,p);
@@ -100,7 +114,48 @@ static int fall(void){
         rig_free(r);}
     printf("FALL OK\n");return 0;
 }
+/* page: 8 s of a warm idle at 630 rpm (its first 2 s are the start), or an idle and one pull; made up */
+static int page(int argc,char **v){
+    int kind=v[2][0]=='b',e=atoi(v[3]),pull=v[4][0]=='p',n=8*44100/2048*2048;char fn[600];snprintf(fn,sizeof fn,"%s.frames",v[5]);FILE *out=fopen(v[5],"wb");tapF=fopen(fn,"wb");
+    tapL=malloc(n*4);tapR=malloc(n*4);tapN=0;Rig *r=rig_new(kind,44100,2048);if(!out||!tapF||!tapL||!tapR||!r)return 3;
+    double p[P_N];defaults(kind,e,p);p[P_FIT]=0;if(kind)p[P_ROUGH]=1;rig_param(r,p);Out o={.4,1,1,argc>6?atof(v[6]):0,1,1,1};float L[2048],R[2048];long over=0;double top=0;
+    if(argc>7)o.volume=atof(v[7]);
+    for(int i=0;i<n;i+=2048){
+        double t=i/44100.;Car c={630+(i/2048%5)*2,0,0,0,6500,.08,1,1};
+        if(pull&&t>=2){double x=fmin(1,(t-2)/5);c.rpm=1500+x*4700;c.pedal=.95;c.boost=fmin(1.1,.3+x*2);c.speed=20+x*40;c.gear=2;}
+        rig_car(r,&c);if(!rig_render(r,2048,&o,0,L,R))return 4;
+        for(int q=0;q<2048;q++){float s[2]={L[q],R[q]};fwrite(s,4,2,out);double g=fmax(fabs(tapL[i+q]),fabs(tapR[i+q]));top=fmax(top,g);if(g>1)over++;}
+    }
+    /* what the app's stage did: the final sound against the page's own x CEIL_SRC */
+    fclose(out);fclose(tapF);tapF=0;out=fopen(v[5],"rb");double d=0,w=0;float s[2];
+    for(int i=0;i<n&&fread(s,4,2,out)==2;i++){double z=fmin(1,(i/2048*2048)/44100./2),a=tapL[i]*CEIL_SRC,b=tapR[i]*CEIL_SRC;if(z<1)continue;d+=(s[0]-a)*(s[0]-a)+(s[1]-b)*(s[1]-b);w+=a*a+b*b;}
+    fclose(out);printf("stage %.1f dB page peak %.3f over 1: %.4f %%\n",10*log10(d/w+1e-15),top,100.*over/n);rig_free(r);free(tapL);free(tapR);tapL=tapR=0;return 0;
+}
+/* page.mjs's levels(): dB of 30 third octaves from 25 Hz, both channels, from the 2nd second on */
+static void fft(double *re,double *im,int n){
+    for(int i=1,j=0;i<n;i++){int b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){double t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+    for(int l=2;l<=n;l<<=1)for(int k=0;k<l/2;k++){double c=cos(-2*PI*k/l),s=sin(-2*PI*k/l);
+        for(int i=k;i<n;i+=l){int j=i+l/2;double r=re[j]*c-im[j]*s,m=re[j]*s+im[j]*c;re[j]=re[i]-r;im[j]=im[i]-m;re[i]+=r;im[i]+=m;}}
+}
+static void levels(const char *file,double *o){
+    enum{W=8192};static float x[8*44100*2];static double re[W],im[W];FILE *f=fopen(file,"rb");int n=f?fread(x,8,8*44100,f):0;if(f)fclose(f);
+    for(int i=0;i<30;i++)o[i]=1e-9;
+    for(int c=0;c<2;c++)for(int p=2*44100;p+W<=n;p+=W/2){for(int i=0;i<W;i++){re[i]=x[(p+i)*2+c]*(.5-.5*cos(2*PI*i/W));im[i]=0;}fft(re,im,W);
+        for(int i=1;i<W/2;i++){int b=(int)floor(3*log2(i*44100./W/25)+.5);if(b>=0&&b<30)o[b]+=re[i]*re[i]+im[i]*im[i];}}
+    for(int i=0;i<30;i++)o[i]=10*log10(o[i]);
+}
+static int pages(const char *ref,const char *dir){
+    FILE *f=fopen(ref,"r");char k[2],d[8],e[8],fn[500];if(!f)return 3;int n=0;
+    while(fscanf(f,"%1s %7s %7s",k,e,d)==3){double was[30],now[30],top=-99;for(int i=0;i<30;i++){if(fscanf(f,"%lf",was+i)!=1)return 3;top=fmax(top,was[i]);}
+        for(int m=0;m<2;m++){snprintf(fn,sizeof fn,"%s/page.f32",dir);char *a[]={"","page",k,e,d,fn,m?"150":"0"};if(page(7,a))return 3;levels(fn,now);
+            double off=0;for(int i=0;i<30;i++)if(was[i]>top-50)off=fmax(off,fabs(now[i]-was[i]));
+            printf("%s%s %s %s: %.2f dB off the page\n",k,e,d,m?"with a 150 Hz cut":"as it is",off);CHECK(m?off>20:off<1,"%s%s %s",k,e,d);}
+        n++;}
+    fclose(f);CHECK(n>=8,"%d lines",n);printf(fails?"FAILED %d\n":"PAGES OK\n",fails);return fails?1:0;
+}
 int main(int argc,char **v){
+    if(argc>3&&!strcmp(v[1],"pages"))return pages(v[2],v[3]);
+    if(argc>5&&!strcmp(v[1],"page"))return page(argc,v);
     if(argc>1&&!strcmp(v[1],"fall"))return fall();
     if(argc>1&&!strcmp(v[1],"rig")){report=argc>2;return rig_check();}
     if(argc>8&&!strcmp(v[1],"fx"))return graph(v);

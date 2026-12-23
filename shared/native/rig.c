@@ -7,7 +7,8 @@
 #define LIMIT_RUN .035
 #define FULL_BOOST 1.2           /* bar that counts as the page's full spool */
 #define MAXU 2048
-typedef struct{double cut;int shelf,loud;Biquad hp[2],sh;double env;}Tone;
+#define CEIL_SRC .9              /* SourceTone.CEIL */
+typedef struct{double cut;Biquad hp[2];double env;}Tone;
 struct Rig{
     double sr,p[P_N];int kind,unit,engine;A *a;B *b;
     Conv *cv[2];Comp *cp[2];Biquad f1,f2,f3,f4;double fz[3],gz[6];int fxInit;    /* fz: filter Hz / dB now, gz: gains now */
@@ -114,18 +115,15 @@ static void filtersA(Rig *r,float *L,float *R,float *PL,float *PR){   /* per 128
     if(!still||memcmp(was,r->fz,sizeof was)){bq_low(&r->f1,sr,r->fz[0],.5);bq_shelf(&r->f2,sr,160,r->fz[1]);bq_low(&r->f3,sr,r->fz[2],.5);}
     bq_run(&r->f1,L,R,BLOCK);bq_run(&r->f2,L,R,BLOCK);bq_run(&r->f3,PL,PR,BLOCK);
 }
-static void tone_set(Tone *t,double sr,double cut,int shelf,int loud){
-    memset(t,0,sizeof*t);t->cut=cut;t->shelf=shelf;t->loud=loud;double q[2]={.5412,1.3066};
+static void tone_set(Tone *t,double sr,double cut){
+    memset(t,0,sizeof*t);t->cut=cut;double q[2]={.5412,1.3066};
     if(cut>0)for(int k=0;k<2;k++)bq_high(&t->hp[k],sr,cut,20*log10(q[k]));   /* SourceTone's two Butterworth stages */
-    if(shelf)bq_shelf(&t->sh,sr,160,10);
 }
-/* 음악 중 크게: SourceTone's x6 into a soft clip was made for the old synth's 300 Hz and below; here it would bend a wave that is
- * meant to stay as the pages made it, so it is only louder (LOUD) into the same instant limiter. */
-#define LOUD 2.0
+/* gain: on 자동 the whole sound comes down by the ceiling itself, so the ceiling only acts on what the page would have clipped at 1
+ * (owner 12-23: the synthesizers without the old sounds' correction). */
 static void tone_run(Tone *t,double sr,float *L,float *R,int n,double ceil){
     if(t->cut>0){bq_run(&t->hp[0],L,R,n);bq_run(&t->hp[1],L,R,n);}
-    if(t->shelf)bq_run(&t->sh,L,R,n);
-    double rel=exp(-1/(sr*.05)),env=t->env,g=t->loud?LOUD:1;
+    double rel=exp(-1/(sr*.05)),env=t->env,g=ceil;
     for(int i=0;i<n;i++){double a=L[i]*g,b=R[i]*g,m=fmax(fabs(a),fabs(b));env=fmax(m,env*rel);double q=env>ceil?ceil/env:1;L[i]=(float)(a*q);R[i]=(float)(b*q);}
     t->env=env<1e-20?0:env;
 }
@@ -194,16 +192,19 @@ static void unit(Rig *r,const Out *o,int at,int total,const float *beep,float *L
     }
     r->mean=z0[n/BLOCK];
     mix(r,vol,L,R,PL,PR);
-    /* the app's own stage: engine off / the voices' yield, the beep, 저음 · 음악 중 크게 · ceiling, the output's fades */
+#ifdef PAGE_OUT
+    PAGE_OUT(L,R,n);         /* tests/native/cli.c: the pages' own output */
+#endif
+    /* the app's own stage: engine off / the voices' yield, the beep, 저음, the ceiling, the output's fades */
     for(int q=0;q<n;q++){
         int b=q/BLOCK;double m=z0[b]+(z0[b+1]-z0[b])*(q%BLOCK+1)/BLOCK,x=(at+q+1)/(double)total;m*=o->y0+(o->y1-o->y0)*x;
         L[q]=(float)(L[q]*m);R[q]=(float)(R[q]*m);
         if(beep){L[q]=(float)soft(L[q]+beep[at+q]);R[q]=(float)soft(R[q]+beep[at+q]);}
         if(!isfinite(L[q]))L[q]=0;if(!isfinite(R[q]))R[q]=0;
     }
-    double cut=o->tone?o->cut:0,ceil=o->tone?.9:1;int shelf=o->tone&&o->shelf,loud=o->tone&&o->loud;
-    if(!r->toned){tone_set(&r->t,sr,cut,shelf,loud);r->toned=1;}
-    else if(!r->fading&&(cut!=r->t.cut||shelf!=r->t.shelf||loud!=r->t.loud)){r->old=r->t;tone_set(&r->t,sr,cut,shelf,loud);r->fading=8192;}   /* the new one warms up, then over in 4096 */
+    double cut=o->cut,ceil=o->tone?CEIL_SRC:1;
+    if(!r->toned){tone_set(&r->t,sr,cut);r->toned=1;}
+    else if(!r->fading&&cut!=r->t.cut){r->old=r->t;tone_set(&r->t,sr,cut);r->fading=8192;}   /* the new one warms up, then over in 4096 */
     if(r->fading){
         float a[MAXU],b[MAXU];memcpy(a,L,n*sizeof*a);memcpy(b,R,n*sizeof*b);tone_run(&r->old,sr,a,b,n,ceil);tone_run(&r->t,sr,L,R,n,ceil);
         for(int q=0;q<n;q++){double w=clampd((4096-(r->fading-q))/4096.0,0,1);L[q]=(float)(a[q]+(L[q]-a[q])*w);R[q]=(float)(b[q]+(R[q]-b[q])*w);}
@@ -230,7 +231,7 @@ int rig_bench(int kind,int engine,double sr,double sec,double *out){
     Rig *r=rig_new(kind,sr,u);float *L=malloc(u*sizeof(float)),*R=malloc(u*sizeof(float));if(!r||!L||!R){rig_free(r);free(L);free(R);return 0;}
     double p[P_N]={0};p[P_ENGINE]=engine;p[P_FIT]=1;
     if(!kind)a_default(engine,p+P_A);else{for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;}
-    Car c={6100,1,1.2,80,6500,.08,3,1};Out o={1,1,1,150,1,1,1,1,0};
+    Car c={6100,1,1.2,80,6500,.08,3,1};Out o={1,1,1,150,1,1,1};
     for(int m=0;m<(kind?3:1);m++){
         if(m){double t=cpu();Bank *b=bank_make(engine,sr,.35,1,m,1,0,0);out[2+m]=cpu()-t;if(!b)break;p[P_MODE]=m-1;rig_param(r,p);rig_bank(r,b,p);}else rig_param(r,p);
         for(int i=0;i<8;i++){rig_car(r,&c);rig_render(r,u,&o,0,L,R);}

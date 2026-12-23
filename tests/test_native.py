@@ -37,6 +37,9 @@ class Native(unittest.TestCase):
             subprocess.run([*cc, "-O2", "-Wall", *map(str, src), "-lm", "-o", str(exe)], check=True)
             r = subprocess.run([str(exe), "rig"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout[-6000:])
+            # what leaves the app sounds as the owner's pages do (12-23): an idle at 630 rpm and a pull, third octaves within 1 dB
+            r = subprocess.run([str(exe), "pages", str(ROOT / "tests/native/page_levels.txt"), tmp], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_no_read_outside_a_table(self):
         """12-23: the racing V10 with 회전수 맞춤 switched off read past the valve table (the rpm falls thousands within one block)."""

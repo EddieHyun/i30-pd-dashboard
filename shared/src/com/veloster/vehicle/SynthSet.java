@@ -33,7 +33,11 @@ public final class SynthSet {
     static final SoundSettings.Row[] SL_B=new SoundSettings.Row[7],FIT_A=new SoundSettings.Row[8],FIT_B=new SoundSettings.Row[9];
     static final SoundSettings.Row VIEW_A=c("engine_sound_a_view","듣는 위치",new String[]{"배기구 뒤","운전석","터널"},0),
         MODE=c("engine_sound_b_mode","만드는 방식",new String[]{"루프","그래뉼러","물리 합성"},PHYS),LOOPS=r("engine_sound_b_loops","루프 수",2,12,1,6),GRAINS=r("engine_sound_b_grain","그레인 길이",1,12,1,4),
-        VIEW_B=c("engine_sound_b_view","듣는 자리",new String[]{"추격","실내","배기구","트랙 옆"},0),SPACE=c("engine_sound_b_space","공간",new String[]{"무향","서킷","터널"},1);
+        VIEW_B=c("engine_sound_b_view","듣는 자리",new String[]{"추격","실내","배기구","트랙 옆"},0),SPACE=c("engine_sound_b_space","공간",new String[]{"무향","서킷","터널"},1),
+        /** Both families' own 저음 (owner 12-23: the old sounds' 저음 · 저음 더 · 음악 중 크게 were made for them, these play as their pages do). */
+        BASS=c("engine_sound_synth_bass","저음",new String[]{"원본 그대로","조금 줄임","많이 줄임"},0);
+    /** BASS: what is cut under this many Hz, 0 = nothing. */
+    static final int[] BASS_HZ={0,60,150};
     /** Every setting here; Row.at is its place. */
     public static final SoundSettings.Row[] ROWS;
     static{
@@ -44,6 +48,7 @@ public final class SynthSet {
         for(int k=0;k<7;k++)l.add(SL_B[k]=r("engine_sound_b_"+BK[k],BN[k],BMIN[k],BMAX[k],BSTEP[k],BDEF[k]));
         l.add(MODE);l.add(LOOPS);l.add(GRAINS);l.add(VIEW_B);l.add(SPACE);
         for(int e=0;e<9;e++)l.add(FIT_B[e]=c("engine_sound_b_"+B_ID[e]+"_fit","회전수",fit,e==6?1:0));
+        l.add(BASS);
         ROWS=l.toArray(new SoundSettings.Row[0]);for(int i=0;i<ROWS.length;i++)ROWS[i].at=i;
     }
     private static SoundSettings.Row c(String k,String n,String[] names,int def){return new SoundSettings.Row(k,n,SoundSettings.CHOICE,0,names.length-1,1,def,names,"");}
@@ -58,22 +63,22 @@ public final class SynthSet {
      *  그레인 길이 · 연소 편차 only the one its 만드는 방식 uses, as on the page. */
     public static SoundSettings.Row[] shown(int[] v){
         int k=v[KIND.at];if(k==OLD)return new SoundSettings.Row[0];
-        if(k==A){int e=v[ENGINE_A.at];SoundSettings.Row[] s=SL_A[e];return new SoundSettings.Row[]{VIEW_A,FIT_A[e],s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],s[8]};}
+        if(k==A){int e=v[ENGINE_A.at];SoundSettings.Row[] s=SL_A[e];return new SoundSettings.Row[]{BASS,VIEW_A,FIT_A[e],s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],s[8]};}
         int m=v[MODE.at];SoundSettings.Row[] s=SL_B;
-        return new SoundSettings.Row[]{VIEW_B,SPACE,FIT_B[v[ENGINE_B.at]],MODE,m==LOOP?LOOPS:m==GRAIN?GRAINS:s[6],s[0],s[1],s[2],s[3],s[4],s[5]};
+        return new SoundSettings.Row[]{BASS,VIEW_B,SPACE,FIT_B[v[ENGINE_B.at]],MODE,m==LOOP?LOOPS:m==GRAIN?GRAINS:s[6],s[0],s[1],s[2],s[3],s[4],s[5]};
     }
-    /** What 기본값으로 puts back: A = this engine's sliders and 회전수 (the listening place is for all engines), B = all but its engine. */
+    /** What 기본값으로 puts back: A = this engine's sliders and 회전수 (the listening place is for all engines), B = all but its engine, both 저음. */
     public static SoundSettings.Row[] resets(int[] v){
         java.util.List<SoundSettings.Row> l=new java.util.ArrayList<SoundSettings.Row>();
         if(v[KIND.at]==A){for(SoundSettings.Row r:SL_A[v[ENGINE_A.at]])l.add(r);l.add(FIT_A[v[ENGINE_A.at]]);}
         else if(v[KIND.at]==B){for(SoundSettings.Row r:SL_B)l.add(r);for(SoundSettings.Row r:new SoundSettings.Row[]{MODE,LOOPS,GRAINS,VIEW_B,SPACE,FIT_B[v[ENGINE_B.at]]})l.add(r);}
-        return l.toArray(new SoundSettings.Row[0]);
+        if(v[KIND.at]!=OLD)l.add(BASS);return l.toArray(new SoundSettings.Row[0]);
     }
     public static SoundSettings.Row engine(int kind){return kind==A?ENGINE_A:kind==B?ENGINE_B:null;}
-    /** An 엔진 사운드 key only the old sounds use (their engine, exhaust and effect amounts): not shown for a synthesizer. */
+    /** An 엔진 사운드 key only the old sounds use (their engine, exhaust, effect amounts and tone): not shown for a synthesizer. */
     public static boolean oldOnly(String key){
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++)if(SoundSettings.SOUND_KEYS[k].equals(key))return !key.equals("engine_sound_volume")&&!key.equals("engine_sound_lead_ms");
-        return key.equals("engine_sound_engine")||key.equals("engine_sound_exhaust");}
+        return key.equals("engine_sound_engine")||key.equals("engine_sound_exhaust")||key.equals("engine_sound_hpf")||key.equals("engine_sound_loud");}
     /** A RANGE row's value as its page writes it (v: all values, for B's length in metres). */
     public static String text(SoundSettings.Row r,int x,int[] v){
         if(r.kind==SoundSettings.CHOICE)return r.names[r.clamp(x)];

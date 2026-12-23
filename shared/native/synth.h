@@ -103,9 +103,9 @@ void rig_param(Rig*,const double *p);
 /* rpm NaN: off. boost NaN: none measured (the page's own spool model). redline: the car's. lead in seconds. */
 typedef struct{double rpm,pedal,boost,speed,redline,lead;int gear,dct;}Car;
 void rig_car(Rig*,const Car*);
-/* volume 0..2; y0..y1: the voices' yield, before the beep; tone: 자동's output (cut Hz, 0 = none; shelf; loud), else only the
- * ceiling; g0..g1: the output's fades. */
-typedef struct{double volume,y0,y1,cut,g0,g1;int tone,loud,shelf;}Out;
+/* volume 0..2; y0..y1: the voices' yield, before the beep; cut: the synthesizers' own 저음 in Hz, 0 = none, the page's sound;
+ * tone: 자동's output, all of it at CEIL_SRC so that the music it joins has room; g0..g1: the output's fades. */
+typedef struct{double volume,y0,y1,cut,g0,g1;int tone;}Out;
 int rig_render(Rig*,int n,const Out*,const float *beep,float *L,float *R);   /* n: whole units; beep: mono or NULL; 0: no engine set or a wrong n */
 int rig_wants(Rig*);                       /* the bank its mode plays from: 0 none, 1 loops, 2 ramps */
 int fx_neon(void);

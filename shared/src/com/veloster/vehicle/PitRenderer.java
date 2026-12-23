@@ -777,9 +777,9 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.SOUND_PLACE){name="소리 위치";dim=!soundOn||soundRoute!=0;sub="스피커";seg=SettingsLayout.SOUND_PLACES;segSel=SettingsLayout.placeIndex(EngineSound.place);}
                     else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;sub=soundRoute==0?"소리 위치 따름":"시험 · 다른 헤드유닛용";value=SettingsLayout.SOUND_ROUTES[soundRoute];}
                     else if(i==SettingsLayout.SOUND_KIND){name="소리 종류";dim=!soundOn;value=UiText.t(SynthSet.KINDS[SettingsLayout.soundKind()])+"  ›";}
-                    else if(i==SettingsLayout.SOUND_RESET){name="기본값으로";dim=!soundOn;sub=SettingsLayout.soundKind()==SynthSet.A?"이 엔진 슬라이더 · 회전수":"슬라이더 · 방식 · 자리 · 공간";value="";}
+                    else if(i==SettingsLayout.SOUND_RESET){name="기본값으로";dim=!soundOn;sub=SettingsLayout.soundKind()==SynthSet.A?"이 엔진 슬라이더 · 회전수 · 저음":"슬라이더 · 방식 · 자리 · 공간 · 저음";value="";}
                     else if(syn!=null){name=syn.name;dim=!soundOn;
-                        if(syn.kind==SoundSettings.CHOICE){seg=syn.names;segSel=SynthSet.vals[syn.at];if(syn.key.endsWith("_fit"))sub="맞춤 = 엔진 고유 회전수로";}}
+                        if(syn.kind==SoundSettings.CHOICE){seg=syn.names;segSel=SynthSet.vals[syn.at];if(syn.key.endsWith("_fit"))sub="맞춤 = 엔진 고유 회전수로";else if(syn==SynthSet.BASS)sub="줄이면 덜 붕붕";}}
                     else if(i==SettingsLayout.SOUND_ENGINE&&SettingsLayout.soundKind()!=SynthSet.OLD){SoundSettings.Row er=SynthSet.engine(SettingsLayout.soundKind());name="엔진";dim=!soundOn;value=UiText.t(er.names[SynthSet.vals[er.at]])+"  ›";}
                     else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=UiText.t(SettingsLayout.engineName(soundEngine))+(soundEngine>=SettingsLayout.SOUND_SYNTH&&soundEngine<SettingsLayout.SOUND_LOOPS&&!EnginePackIn.ready?" · "+UiText.t("음원팩 없음"):"")+"  ›";}
                     else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_EXHAUSTS[soundExhaust])+"  ›";}   // a sheet like 엔진 (12-14)
