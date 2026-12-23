@@ -3,6 +3,8 @@
  *   page <a|b> <engine> <idle|pull> <out> [low cut Hz]   the app's final sound (what goes to the track) for a made-up car, with the
  *       page's graph before the app's own stage, and in <out>.frames what the core was given: tests/native/page.mjs, page_levels.txt
  *   pages <page_levels.txt> <folder>   the final sound's third-octave levels against the pages' own (page.mjs wrote them)
+ *   lap <a|b> <engine> <seconds> <out>   시연 주행 from the starter motor on, the page's defaults and volume .4; <out>.frames as above
+ *   laps <lap_flow.txt> <folder>   the same against the pages' own drives (page.mjs LAP=1 wrote them): rpm, throttle, gear, levels
  *   core <a|b> <engine> <sr> <frames> <out> <params...>   one 20-double record per block, floats out *   rig [report]   the car's values through the whole rig, every engine: levels, clicks, silence, NaN, each slider's effect; exit 1 on a failure */
 #include "../../shared/native/synth.h"
 #include <stdio.h>
@@ -133,6 +135,14 @@ static int page(int argc,char **v){
     for(int i=0;i<n&&fread(s,4,2,out)==2;i++){double z=fmin(1,(i/2048*2048)/44100./2),a=tapL[i]*CEIL_SRC,b=tapR[i]*CEIL_SRC;if(z<1)continue;d+=(s[0]-a)*(s[0]-a)+(s[1]-b)*(s[1]-b);w+=a*a+b*b;}
     fclose(out);printf("stage %.1f dB page peak %.3f over 1: %.4f %%\n",10*log10(d/w+1e-15),top,100.*over/n);rig_free(r);free(tapL);free(tapR);tapL=tapR=0;return 0;
 }
+/* 시연 주행 as the phone plays it (its blocks of 1024); to: another engine from second `at` on */
+static int lap(int kind,int e,double sec,const char *file,int to,double at){
+    char fn[600];snprintf(fn,sizeof fn,"%s.frames",file);FILE *out=fopen(file,"wb");tapF=fopen(fn,"wb");Rig *r=rig_open(kind,44100,1024,1);if(!out||!tapF||!r)return 3;
+    double p[P_N];defaults(kind,e,p);rig_param(r,p);rig_lap(r,1);Out o={.4,1,1,0,1,1,0};float L[1024],R[1024];
+    for(int i=0;i<sec*44100;i+=1024){if(to>=0&&i>=at*44100){defaults(kind,to,p);rig_param(r,p);to=-1;}
+        Car c={2000,1,NAN,0,6500,0,1,1};rig_car(r,&c);if(!rig_render(r,1024,&o,0,L,R))return 4;for(int q=0;q<1024;q++){float s[2]={L[q],R[q]};fwrite(s,4,2,out);}}
+    fclose(out);fclose(tapF);tapF=0;rig_free(r);return 0;
+}
 /* page.mjs's levels(): dB of 30 third octaves from 25 Hz, both channels, from the 2nd second on */
 static void fft(double *re,double *im,int n){
     for(int i=1,j=0;i<n;i++){int b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){double t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
@@ -140,7 +150,7 @@ static void fft(double *re,double *im,int n){
         for(int i=k;i<n;i+=l){int j=i+l/2;double r=re[j]*c-im[j]*s,m=re[j]*s+im[j]*c;re[j]=re[i]-r;im[j]=im[i]-m;re[i]+=r;im[i]+=m;}}
 }
 static void levels(const char *file,double *o){
-    enum{W=8192};static float x[8*44100*2];static double re[W],im[W];FILE *f=fopen(file,"rb");int n=f?fread(x,8,8*44100,f):0;if(f)fclose(f);
+    enum{W=8192};static float x[52*44100*2];static double re[W],im[W];FILE *f=fopen(file,"rb");int n=f?fread(x,8,52*44100,f):0;if(f)fclose(f);
     for(int i=0;i<30;i++)o[i]=1e-9;
     for(int c=0;c<2;c++)for(int p=2*44100;p+W<=n;p+=W/2){for(int i=0;i<W;i++){re[i]=x[(p+i)*2+c]*(.5-.5*cos(2*PI*i/W));im[i]=0;}fft(re,im,W);
         for(int i=1;i<W/2;i++){int b=(int)floor(3*log(i*44100./W/25)/log(2)+.5);if(b>=0&&b<30)o[b]+=re[i]*re[i]+im[i]*im[i];}}
@@ -155,7 +165,25 @@ static int pages(const char *ref,const char *dir){
         n++;}
     fclose(f);CHECK(n>=8,"%d lines",n);printf(fails?"FAILED %d\n":"PAGES OK\n",fails);return fails?1:0;
 }
+static int laps(const char *ref,const char *dir){
+    FILE *f=fopen(ref,"r");char k[2],fn[500],fr[520];int e,sec,n=0,m;if(!f)return 3;snprintf(fn,sizeof fn,"%s/lap.f32",dir);snprintf(fr,sizeof fr,"%s.frames",fn);
+    while(fscanf(f,"%1s %d %d %d",k,&e,&sec,&m)==4){
+        double limit=*k=='a'?a_spec(e).limit:b_spec(e).red,was[30],now[30],top=-99,off=0,dr=0,dt=0;int dg=0;if(lap(*k=='b',e,sec,fn,-1,0))return 3;
+        FILE *q=fopen(fr,"rb");for(int i=0;i<m;i++){double w[3],z[20];if(fscanf(f,"%lf %lf %lf",w,w+1,w+2)!=3||fseek(q,(long)(i*.5*44100/BLOCK)*160,SEEK_SET)||fread(z,8,20,q)!=20)return 3;
+            dr=fmax(dr,fabs(z[0]-w[0])/limit);dt=fmax(dt,fabs(z[1]-w[1]));dg+=z[15]!=w[2];}
+        fclose(q);for(int i=0;i<30;i++){if(fscanf(f,"%lf",was+i)!=1)return 3;top=fmax(top,was[i]);}
+        levels(fn,now);for(int i=0;i<30;i++)if(was[i]>top-50)off=fmax(off,fabs(now[i]-was[i]));
+        printf("%s%d lap: rpm off by %.2f %% of the limit, throttle %.3f, gears %d, %.2f dB\n",k,e,dr*100,dt,dg,off);CHECK(dr<.01&&dt<.02&&!dg&&off<1,"%s%d lap",k,e);n++;}
+    fclose(f);CHECK(n==17,"%d lines",n);
+    /* another engine in the drive: no hole over 0.2 s, nothing sharper than the engines' own */
+    for(int kind=0;kind<2;kind++){static float a[2*441000];for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){int to=(e+1)%(kind?B_ENGINES:A_ENGINES);if(lap(kind,e,10,fn,to,5.5))return 3;FILE *q=fopen(fn,"rb");size_t z=fread(a,8,441000,q);fclose(q);
+        double step=0,own=0;int still=0,most=0;for(size_t i=1;i<z;i++){double d=fabs(a[2*i]-a[2*i-2]);if(i>242000&&i<260000)step=fmax(step,d);else own=fmax(own,d);still=i>220500&&fabs(a[2*i])<1e-4?still+1:0;if(still>most)most=still;}
+        CHECK(z>440000&&step<own*1.3&&most<8820,"%c%d to %d in the drive: step %.3f, else %.3f, still %d",kind?'B':'A',e,to,step,own,most);}}
+    printf(fails?"FAILED %d\n":"LAPS OK\n",fails);return fails?1:0;
+}
 int main(int argc,char **v){
+    if(argc>3&&!strcmp(v[1],"laps"))return laps(v[2],v[3]);
+    if(argc>5&&!strcmp(v[1],"lap"))return lap(v[2][0]=='b',atoi(v[3]),atof(v[4]),v[5],-1,0);
     if(argc>3&&!strcmp(v[1],"pages"))return pages(v[2],v[3]);
     if(argc>5&&!strcmp(v[1],"page"))return page(argc,v);
     if(argc>1&&!strcmp(v[1],"fall"))return fall();

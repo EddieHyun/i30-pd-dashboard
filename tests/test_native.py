@@ -37,7 +37,7 @@ class Native(unittest.TestCase):
             self.skipTest("no C compiler")
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / "cli.exe"
-            src = [ROOT / "tests/native/cli.c", *(build_native.SRC / n for n in ("synth_a.c", "synth_b.c", "fx.c"))]
+            src = [ROOT / "tests/native/cli.c", *(build_native.SRC / n for n in ("synth_a.c", "synth_b.c", "fx.c", "lap.c"))]
             subprocess.run([*cc, "-O2", "-Wall", *map(str, src), "-lm", "-o", str(exe)], check=True)
             r = subprocess.run([str(exe), "rig"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout[-6000:])
@@ -46,6 +46,9 @@ class Native(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout)
             # and the phone's, its reverb at the whole rate
             r = subprocess.run([str(exe), "pages", str(ROOT / "tests/native/page_levels.txt"), tmp], capture_output=True, text=True, env={**os.environ, "I30_FULL": "1"})
+            self.assertEqual(r.returncode, 0, r.stdout)
+            # 시연 주행: the pages' own cars and demo drives
+            r = subprocess.run([str(exe), "laps", str(ROOT / "tests/native/lap_flow.txt"), tmp], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_no_read_outside_a_table(self):
@@ -59,7 +62,7 @@ class Native(unittest.TestCase):
             probe.write_text("int main(void){return 0;}\n")
             if subprocess.run([*cc, *san, str(probe), "-o", str(exe)], capture_output=True).returncode or subprocess.run([str(exe)], capture_output=True).returncode:
                 self.skipTest("no sanitizers with this compiler")
-            src = [ROOT / "tests/native/cli.c", *(build_native.SRC / n for n in ("synth_a.c", "synth_b.c", "fx.c"))]
+            src = [ROOT / "tests/native/cli.c", *(build_native.SRC / n for n in ("synth_a.c", "synth_b.c", "fx.c", "lap.c"))]
             subprocess.run([*cc, *san, *map(str, src), "-lm", "-o", str(exe)], check=True)
             r = subprocess.run([str(exe), "fall"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr[:3000])

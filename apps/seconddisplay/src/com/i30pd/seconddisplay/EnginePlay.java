@@ -16,14 +16,20 @@ abstract class EnginePlay {
     /** Until on() is false. The calling thread's; its writes keep the pace. */
     @SuppressWarnings("deprecation")
     final void run(MainActivity a){
-        PhoneEngine en=null;AudioTrack t=null;short[] pcm=null;int loud=0,made=0;
-        try{while(on()){Map<String,Object> v=voice();
-            if(en==null||en.other(v)){if(en!=null)en.close();stop(t);t=null;en=PhoneEngine.open(v);pcm=new short[en.block*en.channels];
+        PhoneEngine en=null;AudioTrack t=null;short[] pcm=null;int loud=0,made=0;float gain=0;Map<String,Object> use=null;
+        try{while(true){boolean go=on();Map<String,Object> v=voice();
+            if(!go&&(en==null||gain<=0))return;   // ended: faded out first
+            boolean swap=en!=null&&en.other(v);   // the other synthesizer: this one faded out first, the track kept
+            if(en==null||swap&&gain<=0){int was=en==null?0:en.rate*en.channels;if(en!=null)en.close();en=PhoneEngine.open(v);swap=false;pcm=new short[en.block*en.channels];gain=0;
+                if(t!=null&&en.rate*en.channels!=was){stop(t);t=null;}}
+            if(t==null){
                 int mask=en.channels==2?AudioFormat.CHANNEL_OUT_STEREO:AudioFormat.CHANNEL_OUT_MONO,min=AudioTrack.getMinBufferSize(en.rate,mask,AudioFormat.ENCODING_PCM_16BIT);
                 t=new AudioTrack(AudioManager.STREAM_MUSIC,en.rate,mask,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,pcm.length*2*4),AudioTrack.MODE_STREAM);
                 if(t.getState()!=AudioTrack.STATE_INITIALIZED){a.toast("소리 재생 실패");return;}
                 t.play();}
-            render(en,v,pcm);
+            if(!swap)use=v;render(en,use,pcm);
+            float g=gain;gain=PhoneSoundRule.step(gain,go&&!swap?1:0,en.block,en.rate);
+            if(g<1||gain<1)for(int i=0,ch=en.channels;i<en.block;i++){float k=g+(gain-g)*i/en.block;for(int c=0;c<ch;c++)pcm[i*ch+c]=(short)(pcm[i*ch+c]*k);}
             if(a.phoneSound.fake||a.phoneSound.silent){   // a test: made, never heard
                 for(short x:pcm)loud=Math.max(loud,Math.abs(x));java.util.Arrays.fill(pcm,(short)0);
                 if((made+=en.block)>=2*en.rate){android.util.Log.i(MainActivity.TAG,"engine play: "+(en.synth()?"synthesizer":"old sound")+" "+en.rate+" Hz, peak "+loud+", not heard (test)");made=loud=0;}}

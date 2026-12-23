@@ -954,6 +954,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.15] 2026-12-23
+엔진음 미리듣기: 시연 주행·내 차 주행, 도는 중 엔진 교체 | Preview drives: demo lap and my car, swap engines live
+
 [phone 2.14] 2026-12-23
 폰 엔진음: 합성기 17개 중 폰에서 따로 고르기, 원본 음질 | Phone engine sound: its own pick of 17 synths, full quality
 기록 재생 소리·합성기 미리듣기: 고른 엔진 그대로 | Replays and synth previews play the engine you picked

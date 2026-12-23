@@ -14,7 +14,7 @@ struct Rig{
     Conv *cv[2];Comp *cp[2];Biquad f1,f2,f3,f4;double fz[3],gz[6];int fxInit;    /* fz: filter Hz / dB now, gz: gains now */
     double raw,slope,interval,since,rpm,erpm,n0,thr,load,boost,bov,fuel,pedal,realBoost,v,redline,lead,shT,shift,hold,blipT,limT,duck,master;
     int on,gear,lastGear,dct,over,limiting,limCut,armed,ev,swapping,hits;
-    Tone t,old;int fading,toned;double mean;
+    Lap *lap;Tone t,old;int fading,toned;double mean;
 };
 int a_hits(A*);int b_hits(B*);
 static double lerpT(double tau,double dt){return 1-exp(-dt/tau);}
@@ -29,7 +29,7 @@ Rig *rig_open(int kind,double sr,int unit,int full){
     if(!ok){rig_free(r);return 0;}
     return r;
 }
-void rig_free(Rig *r){if(r){a_free(r->a);b_free(r->b);conv_free(r->cv[0]);conv_free(r->cv[1]);comp_free(r->cp[0]);comp_free(r->cp[1]);free(r);}}
+void rig_free(Rig *r){if(r){free(r->lap);a_free(r->a);b_free(r->b);conv_free(r->cv[0]);conv_free(r->cv[1]);comp_free(r->cp[0]);comp_free(r->cp[1]);free(r);}}
 static void paramB(Rig *r){
     const double *p=r->p;ParamB q={(int)p[P_ENGINE],(int)p[P_MODE],(int)p[P_LOOPS],(int)p[P_GRAIN],(int)p[P_VIEW],{p[P_USER],p[P_USER+1],p[P_USER+2],p[P_USER+3]},p[P_PIPE],p[P_MUFF],p[P_ROUGH]};b_param(r->b,&q);}
 /* What the app sends is clamped here: a value out of range must never reach an index. */
@@ -47,6 +47,7 @@ void rig_param(Rig *r,const double *q){
 }
 static Spec spec(const Rig *r){int e=(int)r->p[P_ENGINE];if(!r->kind)return a_spec(r->engine<0?e:r->engine);SpecB b=b_spec(e);Spec s={b.idle,b.red,b.shift};return s;}
 void rig_car(Rig *r,const Car *c){
+    if(r->lap)return;
     int run=!isnan(c->rpm)&&c->rpm>300,g=c->gear>=1&&c->gear<=8?c->gear:0;double pd=isnan(c->pedal)?0:clampd(c->pedal,0,1);
     int up=0,down=0;if(run&&g&&r->lastGear){up=g>r->lastGear;down=g<r->lastGear;}if(g||!run)r->lastGear=g;
     r->redline=c->redline>2000?c->redline:6500;r->lead=clampd(isnan(c->lead)?0:c->lead,0,.5);r->v=isnan(c->speed)?0:fmax(0,c->speed)/3.6;r->realBoost=c->boost;r->dct=c->dct;
@@ -68,7 +69,14 @@ static double engineRpm(const Rig *r,Spec s,double rpm){
     if(r->p[P_FIT]<.5)return rpm;
     return rpm<CAR_IDLE?rpm/CAR_IDLE*s.idle:s.idle+(rpm-CAR_IDLE)/(r->redline-CAR_IDLE)*(s.limit-s.idle);
 }
+void rig_lap(Rig *r,int on){
+    free(r->lap);r->lap=0;if(!on)return;
+    r->lap=lap_new(r->kind,(int)r->p[P_ENGINE],on==1,0x2f6e2b1);if(!r->lap)return;
+    r->on=1;r->master=r->mean=1;   /* it starts at a standstill: nothing to fade in */
+}
+int rig_lap_now(Rig *r,double *o){if(!r->lap)return 0;lap_now(r->lap,o);return 1;}
 static Frame step(Rig *r,Spec s,double dt){
+    if(r->lap){Frame f;lap_step(r->lap,r->kind?b_now(r->b):a_now(r->a),dt,r->kind?0:a_phase(r->a),&f);r->erpm=r->rpm=f.rpm;return f;}
     Frame f;memset(&f,0,sizeof f);int e=(int)r->p[P_ENGINE];
     if(r->on){
         double ahead=fmin(r->since+r->lead,r->lead+1.5*r->interval),to=r->raw+(r->lead>0?clampd(r->slope*ahead,-400,400):0);
@@ -189,7 +197,7 @@ static void unit(Rig *r,const Out *o,int at,int total,const float *beep,float *L
         else if(r->duck<1)r->duck=fmin(1,r->duck+dt/.09);
         Frame f=step(r,s,dt);r->master+=((r->on?1:0)-r->master)*lerpT(.15,dt);z0[b+1]=r->master*r->duck;
         if(!b)z0[0]=r->mean;
-        if(r->kind)b_render(r->b,&f,vol,L+i,R+i),r->fuel=f.fuel;
+        if(r->kind)b_render(r->b,&f,vol,L+i,R+i),r->lap?lap_fuel(r->lap,f.fuel):(void)(r->fuel=f.fuel);
         else{a_render(r->a,&f,L+i,R+i,PL+i,PR+i);filtersA(r,L+i,R+i,PL+i,PR+i);}
     }
     r->mean=z0[n/BLOCK];

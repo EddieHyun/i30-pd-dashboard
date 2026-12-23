@@ -5,7 +5,7 @@ were made from and tests/test_native.py fails when the sources changed without a
   python scripts/build_native.py --cli FOLDER     tests/native/cli.c for a device (armeabi-v7a, arm64-v8a), nothing committed"""
 import argparse,hashlib,os,pathlib,subprocess,sys
 ROOT=pathlib.Path(__file__).resolve().parent.parent;SRC=ROOT/"shared/native";OUT=ROOT/"apps/dashboard/jniLibs";LIB="libi30synth.so"
-C=["synth_a.c","synth_b.c","fx.c","rig.c"]
+C=["synth_a.c","synth_b.c","fx.c","lap.c","rig.c"]
 FLAGS=["-O3","-ffast-math","-fno-finite-math-only","-fPIC","-Wall","-Wextra","-ffile-prefix-map=%s=."%ROOT]
 # fx.c also needs -ffinite-math-only: clang leaves 32-bit NEON loops scalar without it (rig.c needs its NaNs: "no value")
 # arm64 goes into the phone app too: Android 15+ phones with 16 KB pages open only a 16 KB aligned library

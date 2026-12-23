@@ -69,6 +69,8 @@ final class SettingsScreen extends FrameLayout {
         if(g>=0){group=g;list=false;}else list=true;
         setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
     }
+    /** Group g's rows are on the screen. */
+    boolean at(int g){return open()&&group==g&&(land||!list);}
     /** Back: portrait inside a group → the list; else closes. false: not open. */
     boolean back(){
         if(!open())return false;
@@ -159,8 +161,9 @@ final class SettingsScreen extends FrameLayout {
     }
     private FloatPane floatPane;
     private View pane(){
-        ApplyBar.Src bs=a.barSrc(group);View v=pane0();if(bs==null)return v;
+        ApplyBar.Src bs=a.barSrc(group);View v=pane0();if(bs==null&&group!=ENGINE)return v;
         LinearLayout w=new LinearLayout(a);w.setOrientation(LinearLayout.VERTICAL);w.addView(v,new LinearLayout.LayoutParams(-1,0,1));
+        if(bs==null){w.addView(new PreviewBar(a,a.engineSet,true),new LinearLayout.LayoutParams(-1,-2));return w;}   // 미리듣기 always in view: the engines are compared by ear
         bar=new ApplyBar(a,bs);w.addView(bar,new LinearLayout.LayoutParams(-1,-2));syncChip();return w;
     }
     /** The header's word: the bar's state (변경됨 N, 정차 시 적용, 차와 같음; none without the car). */

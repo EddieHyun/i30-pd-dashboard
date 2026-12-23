@@ -748,6 +748,7 @@ public final class UiText {
         EN.put("내 차 3D","My car 3D");
         EN.put("내 차 3D · 네온 드라이브 화면에","On My car 3D · Neon Drive");
         EN.put("내 차 · 네온 드라이브","My Car · Neon Drive");
+        EN.put("내 차 주행","My car");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
         EN.put("내기","Recirc");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
@@ -1793,6 +1794,7 @@ public final class UiText {
         EN.put("시동마다 켬 · USB 카플레이 동글 안 됨","On at every start · no USB CarPlay dongle");
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
+        EN.put("시연 주행","Demo lap");
         EN.put("시작","Start");
         EN.put("시작 · 끝에 한 번씩","Once at start · once at end");
         EN.put("시험","Test");
@@ -2314,6 +2316,7 @@ public final class UiText {
         EN.put("이 페이지로 이동","Go to this page");
         EN.put("이 폰","This phone");
         EN.put("이 폰 테마","Phone theme");
+        EN.put("이 폰은 합성기 안 됨","No synth on this phone");
         EN.put("이 폰이 내는 소리 · 차 설정과 별개","What this phone plays · not the car's setting");
         EN.put("이 항목 교환 기록 지우기","Clear this item's records");
         EN.put("이 헤드유닛용 아님 · i30 PD용 파일 필요","Not for this head unit · get the i30 PD file");
@@ -2763,6 +2766,7 @@ public final class UiText {
         EN.put("직전 랩","Last lap");
         EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
         EN.put("직전 코너 최저 속도","Last corner's lowest speed");
+        EN.put("직접","By hand");
         EN.put("직접 선택","Chosen by you");
         EN.put("직접 입력","Enter");
         EN.put("직진","Straight");

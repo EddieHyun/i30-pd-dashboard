@@ -99,6 +99,8 @@ final class PhoneSound {
         t.setBufferSizeInFrames(rate*HOLD_MS/1000);return t;}
     private double val(Map<String,Double> m,int i,double none){Double d=m==null?null:m.get(Telemetry.LABELS[i]);return d==null?none:d;}
 
+    /** 미리듣기 plays: the other engine sounds of this phone rest. */
+    boolean previewing(){return a.sound.previewing()||a.engineSet.previewing();}
     private void play(Thread me){
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
         AudioManager am=(AudioManager)a.getSystemService(Context.AUDIO_SERVICE);PhoneEngine en=null;AudioTrack t=null;short[] pcm=null;java.io.OutputStream file=null;Map<String,Object> use=null;
@@ -124,7 +126,7 @@ final class PhoneSound {
             else if(t==null){t=open(en.rate,en.channels);track=t;t.addOnRoutingChangedListener(moved,a.ui);t.play();dry=0;to=false;}   // silence until the track says it plays to the car
             if(!swap)use=set;VehicleProfile prof=a.remote.model.profile();long c0=android.os.Debug.threadCpuTimeNanos();
             en.render(use,age<PhoneSoundRule.GONE_MS?rpm:Double.NaN,val(v,9,0)/100,val(v,Telemetry.BOOST,Double.NaN),val(v,7,0),(int)Math.round(val(v,8,-1)),prof.redline,prof.trans==VehicleProfile.Trans.DCT,pcm);
-            float want=go&&!swap&&to&&!both&&!a.sound.previewing()&&!a.engineSet.previewing()?PhoneSoundRule.fresh(age)*duck*volume()/100f:0,g=gain;gain=PhoneSoundRule.step(gain,want,en.block,en.rate);
+            float want=go&&!swap&&to&&!both&&!previewing()?PhoneSoundRule.fresh(age)*duck*volume()/100f:0,g=gain;gain=PhoneSoundRule.step(gain,want,en.block,en.rate);
             for(int i=0,ch=en.channels;i<en.block;i++){float k=g+(gain-g)*i/en.block;for(int c=0;c<ch;c++)pcm[i*ch+c]=(short)(pcm[i*ch+c]*k);}
             cpu+=android.os.Debug.threadCpuTimeNanos()-c0;frames+=en.block;
             if(fake){byte[] b=new byte[pcm.length*2];for(int i=0;i<pcm.length;i++){b[2*i]=(byte)pcm[i];b[2*i+1]=(byte)(pcm[i]>>8);}file.write(b);SystemClock.sleep(Math.max(0,en.block*1000L/en.rate-(SystemClock.uptimeMillis()-now)));}

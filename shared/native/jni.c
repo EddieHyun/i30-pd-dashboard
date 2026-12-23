@@ -19,6 +19,8 @@ F(jint,render)(JNIEnv *e,jclass c,jlong p,jdoubleArray in,jshortArray beep,jfloa
     (*e)->SetShortArrayRegion(e,out,0,n*2,x->s);return rig_flames(x->r);
 }
 F(jdouble,rpm)(JNIEnv *e,jclass c,jlong p){(void)e;(void)c;return rig_rpm(h(p)->r);}
+F(void,lap)(JNIEnv *e,jclass c,jlong p,jint on){(void)e;(void)c;rig_lap(h(p)->r,on);}
+F(jboolean,lapNow)(JNIEnv *e,jclass c,jlong p,jdoubleArray a){(void)c;double o[5];if(!rig_lap_now(h(p)->r,o))return 0;(*e)->SetDoubleArrayRegion(e,a,0,5,o);return 1;}
 static volatile int stop;
 F(jlong,bake)(JNIEnv *e,jclass c,jint engine,jint sr,jdouble muff,jdouble pipe,jint what){(void)e;(void)c;stop=0;return (jlong)(intptr_t)bank_make(clampi(engine,0,B_ENGINES-1),sr,muff,pipe,what,0x51f15e,&stop,0);}
 F(void,bakeStop)(JNIEnv *e,jclass c){(void)e;(void)c;stop=1;}

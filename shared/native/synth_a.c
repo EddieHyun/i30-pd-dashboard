@@ -1,4 +1,4 @@
-/* "엔진음 합성기": its Bang and EngineCore (synth_a.html), the vehicle physics left out (Frame). */
+/* "엔진음 합성기": its Bang and EngineCore (synth_a.html), the vehicle physics left out (lap.c). */
 #include "synth.h"
 typedef struct{
     int n;double fire[12];int coll[12];const char *id;
@@ -108,16 +108,18 @@ typedef struct{double a,b;}Bp;
 typedef struct{double g,k,d;}Bk;
 struct A{
     double sr,phase,due,tick,tPh,wPh,gain,next[12];int32_t seed;int id,two;const Eng *e;double t[A_N],amt;
-    Cyl cyl[12];Pipe pipe[2];Muff mb[2];Bp body[2][3],i1,i2,m,tb,v;double hx[2],hy[2];Bang bang;
+    Cyl cyl[12];Pipe pipe[2];Muff mb[2];Bp body[2][3],i1,i2,m,tb,v,st;double sPh;double hx[2],hy[2];Bang bang;
 };
 A *a_new(double sr){tables();A *a=calloc(1,sizeof*a);if(!a)return 0;a->sr=sr;a->seed=1;a->id=-1;a->bang.sr=sr;a->bang.seed=0x3c6ef35;return a;}
 void a_free(A *a){free(a);}
+double a_phase(A *a){return a->phase;}
+int a_now(A *a){return a->id;}
 void a_seed(A *a,int32_t core,int32_t bang){a->seed=core;a->bang.seed=bang;}
 void a_load(A *a,int id,const double *t){
     int same=a->id==id;const Eng *e=a->e=&E[id];double sr=a->sr,c=520;int n=e->n;
     if(!same){
         a->id=id;memset(a->cyl,0,sizeof a->cyl);memset(a->pipe,0,sizeof a->pipe);memset(a->mb,0,sizeof a->mb);
-        memset(a->body,0,sizeof a->body);Bp z={0,0};a->i1=a->i2=a->m=a->tb=a->v=z;a->hx[0]=a->hx[1]=a->hy[0]=a->hy[1]=0;a->gain=0;
+        memset(a->body,0,sizeof a->body);Bp z={0,0};a->i1=a->i2=a->m=a->tb=a->v=a->st=z;a->hx[0]=a->hx[1]=a->hy[0]=a->hy[1]=0;a->gain=0;
         int32_t s=a->bang.seed;int q=a->bang.hits;memset(&a->bang,0,sizeof a->bang);a->bang.sr=sr;a->bang.seed=s;a->bang.hits=q;
         a->due=0;a->two=0;for(int i=0;i<n;i++){a->next[i]=e->fire[i]/720;a->two|=e->coll[i];}
     }
@@ -148,7 +150,7 @@ void a_render(A *a,const Frame *f,float *L,float *R,float *PL,float *PR){
     double lv=pow(1.0/nCyl,.5)*1.5;int m1=(int)floor(.0021*sr+.5),m2=(int)floor(.0034*sr+.5);
     double fT=1800+9500*f->boost,gT=rpm>40?1:0;
     Bk kb[3];for(int q=0;q<3;q++)kb[q]=bk(sr,e->body[q][0],e->body[q][1]);
-    Bk ki1=bk(sr,e->intake,2.2),ki2=bk(sr,e->intake*2.9,3),km=bk(sr,3400,1.3),kt=bk(sr,fT*.8,2),kv=bk(sr,900+3200*f->bov,1.1);
+    Bk ki1=bk(sr,e->intake,2.2),ki2=bk(sr,e->intake*2.9,3),km=bk(sr,3400,1.3),kt=bk(sr,fT*.8,2),kv=bk(sr,900+3200*f->bov,1.1),ks=bk(sr,1500,2);
     double dr=(1.5+.5*ld)*lv*(1.7-.7*fmin(1,n*2)),bovA=.75*f->bov*(.75+.25*sin(f->bov*60)),sp2=f->boost*f->boost;
     int nb=a->two?2:1;
     /* The page went sample by sample through the cylinders. They only share the random numbers and the sums, so: the phases
@@ -218,6 +220,7 @@ void a_render(A *a,const Frame *f,float *L,float *R,float *PL,float *PR){
         double intake=(bp(&a->i1,iv,&ki1)*1.5+bp(&a->i2,iv,&ki2)*.9)*(.4+.8*n);
         a->tick*=.9965;a->wPh+=rpm/60*e->whine[0]/sr;if(a->wPh>=1)a->wPh=fmod(a->wPh,1);
         double mech=bp(&a->m,nz*a->tick,&km)*(.10+.12*n)+sin_(6.28318*a->wPh)*e->whine[1]*n*(f->gear?1:.45);
+        if(f->crank){a->sPh+=rpm*3.1/sr;if(a->sPh>=1)a->sPh-=1;mech+=(a->sPh-.5)*.10+bp(&a->st,nz,&ks)*.05;}
         double tb=0;a->tPh+=fT/sr;if(a->tPh>=1)a->tPh-=1;
         if(t[A_TURBO]>0){double bt=bp(&a->tb,nz,&kt),bv=bp(&a->v,nz,&kv);tb=t[A_TURBO]*(sin_(6.28318*a->tPh)*.035*sp2+bt*.13*sp2+bv*bovA);}
         double add=intake*t[A_INTAKE]+mech*t[A_MECH]+tb;

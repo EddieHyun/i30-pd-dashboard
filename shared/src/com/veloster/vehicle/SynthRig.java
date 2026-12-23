@@ -12,6 +12,8 @@ final class SynthRig {
     static native void param(long rig,double[] p);
     static native int render(long rig,double[] in,short[] beep,float gain,short[] out,int n);
     static native double rpm(long rig);
+    static native void lap(long rig,int on);
+    static native boolean lapNow(long rig,double[] out);
     static native long bake(int engine,int rate,double muffler,double pipe,int what);
     static native void bakeStop();
     static native void bankFree(long bank);
@@ -61,6 +63,10 @@ final class SynthRig {
     /** n frames (whole units) into out, interleaved. beep: mono at rate, or null. */
     boolean render(short[] beep,float gain,short[] out,int n){int k=render(rig,in,beep,gain,out,n);if(k<0)return false;pops=k;return true;}
     double rpmNow(){return rpm(rig);}
+    /** 시연 주행 (the phone's 미리듣기): the synthesizer's page's own car and demo drive (lap.c) in place of in's values. 1 from the starter motor on, 2 idling already, 0 off. */
+    void lap(int on){lap(rig,on);}
+    /** Its rpm, throttle, brake (0..1), gear, km/h; false: not on. */
+    boolean lapNow(double[] o){return lapNow(rig,o);}
     /** The bake's thread ends by itself; what it made goes with it. */
     synchronized void close(){if(baker!=null)bakeStop();Object[] m=made;made=null;if(m!=null&&(Long)m[0]!=0)bankFree((Long)m[0]);if(rig!=0)destroy(rig);rig=0;}
 }

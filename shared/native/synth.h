@@ -34,6 +34,7 @@ typedef struct{
     double rpm,thr,load,boost,v,torque;   /* boost: A's spool / B's boost, 0..1; v m/s; torque / peak torque (B) */
     double n0,nUp,cold,bov,bovB,fuel;     /* A: rpm/limit before this block and at the upshift, the cut's loudness, blow-off now; B: blow-off's boost, unburnt fuel (the rig takes from it) */
     int fired,cutFuel,cut,over,gear,on,ev;
+    int crank;                            /* the starter motor turns (시연 주행 only) */
 }Frame;
 
 /* ---- A ---- */
@@ -74,6 +75,14 @@ void b_bank(B*,Bank*);                     /* owned by B from here on */
 int b_ready(B*);
 void b_render(B*,Frame*,double vol,float *L,float *R);
 
+/* ---- lap: the pages' own cars and demo drives (시연 주행) ---- */
+typedef struct Lap Lap;
+double a_phase(A*);int a_now(A*);int b_now(B*);   /* the crank's place, the engine that sounds now (after a swap's fade) */
+Lap *lap_new(int kind,int engine,int crank,int32_t seed);   /* crank: from the starter motor on, else idling */
+void lap_step(Lap*,int engine,double dt,double phase,Frame*);
+void lap_fuel(Lap*,double);
+void lap_now(const Lap*,double *o5);       /* rpm, throttle, brake, gear, km/h */
+
 /* ---- fx: the Web Audio nodes ---- */
 typedef struct{double b0,b1,b2,a1,a2,x1[2],x2[2],y1[2],y2[2];}Biquad;
 void bq_low(Biquad*,double sr,double hz,double qDb);
@@ -113,5 +122,8 @@ int fx_neon(void);
 void rig_bank(Rig*,Bank*,const double *p); /* p: the params it was made for; not the current ones: freed */
 double rig_rpm(Rig*);                      /* what it sounds at: the engine's, after "엔진에 맞춤" */
 int rig_flames(Rig*);
+/* on: 시연 주행 instead of rig_car's values (1 with the starter motor, 2 already running, 0 off); now: false when it is not on */
+void rig_lap(Rig*,int on);
+int rig_lap_now(Rig*,double *o5);
 int rig_bench(int kind,int engine,double sr,double sec,double *out5);
 #endif

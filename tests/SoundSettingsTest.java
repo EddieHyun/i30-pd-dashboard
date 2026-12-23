@@ -1,3 +1,4 @@
+import com.i30pd.seconddisplay.DemoDrive;
 import com.i30pd.seconddisplay.SoundPreview;
 import com.veloster.vehicle.CarOutlet;
 import com.veloster.vehicle.EngineSynth;
@@ -71,6 +72,10 @@ public final class SoundSettingsTest {
         double r1=p.rpm;p.gear=2;p.step(.05);check(p.rpm<r1&&p.synthGear()==2,"upshift: the rpm drops");
         p.pedal=0;p.brake=true;for(int i=0;i<100;i++)p.step(.05);check(p.kmh==0,"the brake stops it");
         p.gear=6;p.pedal=100;p.brake=false;p.kmh=280;p.step(.05);check(p.rpm<=p.redline*1.01,"the rpm never past the cut");
+        // 내 차 주행: 데모 주행 in a minute: idle to near the redline, up and down the gears, a stop, and again without a jump
+        {DemoDrive d=new DemoDrive();double dt=.0232,len=DemoDrive.lapSeconds(),lo=1e9,hi=0,last=0,jump=0;int top=0,up=0,down=0,g=1;double still=0;
+            for(double t=0;t<2*len;t+=dt){d.lap(dt);double w=d.now()[0];lo=Math.min(lo,w);hi=Math.max(hi,w);jump=Math.max(jump,Math.abs(d.kmh()-last));last=d.kmh();if(d.gear()>g)up++;else if(d.gear()<g)down++;g=d.gear();top=Math.max(top,g);if(d.kmh()==0)still+=dt;}
+            check(len>=40&&len<=61&&lo<800&&hi>6000&&hi<=6500&&top>=5&&up>=8&&down>=4&&still>4&&jump<1.6,"내 차 주행: "+len+" s, "+lo+".."+hi+" rpm, gear "+top+", up "+up+" down "+down+", still "+still+" s, jump "+jump);}
         // and the synth makes sound from it (the phone's player: set, then render)
         EngineSynth sy=new EngineSynth();double v=SoundSettings.apply(new HashMap<String,Object>(),sy);float[] f=new float[512];double peak=0;
         SoundPreview q=new SoundPreview();q.gear=0;q.pedal=60;

@@ -23,9 +23,18 @@ public final class DemoDrive {
     static void scene(String s){if(s==null)return;if(s.equals("off")){scene=null;return;}
         String[] p=s.split(",");double[] d=new double[7];for(int i=0;i<7&&i<p.length;i++)d[i]=Double.parseDouble(p[i].trim());scene=d;}
     /** km/h and odometer now (SimCar: 0 km/h lets the phone's settings go in). */
-    double kmh(){return kmh;}double odo(){return odo;}
+    public double kmh(){return kmh;}double odo(){return odo;}
     /** rpm, boost, coolant, oil, fuel L/h now (SimCar's 주행 요약, the car's TripSummary). */
-    double[] now(){return new double[]{rpm,boost,cool,oil,rate};}
+    public double[] now(){return new double[]{rpm,boost,cool,oil,rate};}
+    public int gear(){return gear;}double pedal(){return ped/100;}double brake(){return brk/60;}
+    /** 내 차 주행 (소리 미리듣기, owner 12-23): a minute of this same drive: idle, the launch through the gears (sooner), a cruise, the
+     *  brake down through them, a stop, a town part; then again. {from, to, times as fast}, s of the loop. */
+    static final double[][] LAP={{10,12,1},{12,40,1.5},{40,43,1},{120,134,1},{140,162,1}};
+    private int leg;private double at=-1;
+    public void lap(double dt){
+        if(at<0||at>=LAP[leg][1]){if(at>=0)leg=(leg+1)%LAP.length;at=prevT=LAP[leg][0];}   // on from there: the car keeps its speed
+        at+=dt*LAP[leg][2];step(at);}
+    public static double lapSeconds(){double s=0;for(double[] l:LAP)s+=(l[1]-l[0])/l[2];return s;}
     /** The labels line (Telemetry.LABELS: the dashboard's own keys). */
     public static String labels(){StringBuilder b=new StringBuilder("{\"labels\":[");
         for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.LABELS[i]).append('"');}return b.append("]}").toString();}

@@ -45,7 +45,7 @@ final class SoundSheet implements ApplyBar.Src {
 
     private String prefKey(){return phone?"phone_engine":floating?"draft_float":"draft_sound";}
     private Draft dr(){if(dr==null){dr=new Draft(all().toArray(new SoundSettings.Row[0]),floating);dr.load(a.prefs.getString(prefKey(),null));}return dr;}
-    private void saveDraft(){view=null;a.prefs.edit().putString(prefKey(),dr().save()).apply();}
+    private void saveDraft(){view=null;a.prefs.edit().putString(prefKey(),dr().save()).apply();if(demoing()!=0)playing=new TreeMap<String,Object>(draft());}   // a demo goes on with it
     /** The car's values came (a cfg line): what it has now shows, a change it took goes. */
     void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();st.carCame(a.edits);}
     /** The car's values for every row (플로팅: 모양 끔 shows 버튼 숨김 끔, the dashboard's keepWayBack). */
@@ -77,7 +77,8 @@ final class SoundSheet implements ApplyBar.Src {
         if(a.cfg.car.isEmpty()){items.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));acts.add(null);}
         if(!floating)place(items,acts);
         items.add("## 차 엔진 사운드");acts.add(null);
-        items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
+        if(floating)items.add("미리듣기 — ▶");else items.add("preview");
+        acts.add(floating?new Runnable(){public void run(){preview();}}:new SettingsScreen.Card(){View view(Sheet look){return new PreviewBar(a,SoundSheet.this,false);}});
         int en=SoundSettings.get(d,SoundSettings.row("engine_sound_engine"));List<SoundSettings.Row> ch=changed();
         final int[] v=synth(d);final boolean syn=synths()&&v[SynthSet.KIND.at]!=SynthSet.OLD;
         for(SoundSettings.Row r:SoundSettings.ENGINE){
@@ -99,7 +100,6 @@ final class SoundSheet implements ApplyBar.Src {
         items.add(c.key());acts.add(c);
         String[][] e=PhoneVoice.ENGINES[k-1];
         for(int i=0;i<e.length;i++){final int n=i;items.add((i==v[er.at]?"▶ ":"")+e[i][0]+" — "+e[i][1]);acts.add(new Runnable(){public void run(){put(er,n);open();}});}
-        items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
         items.add("## "+tr(PhoneVoice.name(v))+" · "+tr("소리 조절"));acts.add(null);
         for(SoundSettings.Row r:PhoneVoice.shown(v))row(items,acts,r,d);
         items.add("기본값으로");acts.add(new Runnable(){public void run(){for(SoundSettings.Row r:PhoneVoice.resets(v))put(r,r.def);open();}});
@@ -164,10 +164,12 @@ final class SoundSheet implements ApplyBar.Src {
         final TextView t=new TextView(a);t.setTextSize(18);t.setGravity(Gravity.CENTER);t.setPadding(0,0,0,(int)(10*dp));t.setText(SynthSet.shownText(r,v,all));box.addView(t);
         final int[] now={v};final SeekBar s=new SeekBar(a);s.setMax((r.max-r.min)/r.step);s.setProgress((v-r.min)/r.step);box.addView(s);
         s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar b,int p,boolean u){now[0]=r.min+p*r.step;t.setText(SynthSet.shownText(r,now[0],all));}
+            public void onProgressChanged(SeekBar b,int p,boolean u){now[0]=r.min+p*r.step;t.setText(SynthSet.shownText(r,now[0],all));if(u&&demoing()!=0)put(r,now[0]);}   // heard at once while a demo plays
             public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
-        a.dlg(r.name).setView(box).setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){put(r,now[0]);open();}})
-            .setNeutralButton("기본값",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){put(r,r.def);open();}}).setNegativeButton("닫기",null).show();
+        final int[] end={v};   // 닫기, back: as it was
+        a.dlg(r.name).setView(box).setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){end[0]=now[0];}})
+            .setNeutralButton("기본값",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){end[0]=r.def;}}).setNegativeButton("닫기",null).show()
+            .setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){if(SoundSettings.get(draft(),r)!=end[0])put(r,end[0]);open();}});
     }
     /** A draft value; 플로팅: never the window off with 내 앱's button hidden (put back, said why). */
     void put(SoundSettings.Row r,int v){
@@ -199,7 +201,35 @@ final class SoundSheet implements ApplyBar.Src {
     private volatile Thread player;
     private final SoundPreview pv=new SoundPreview();
     private volatile Map<String,Object> playing;
+    /** 시연 주행: the synthesizer's page's own demo (lap.c), the same rpm as heard there; 내 차 주행: a minute of 데모 주행. */
+    static final int LAP=1,CAR=2;
+    private volatile int demo;
+    /** What a demo sounds at: rpm, throttle, brake, gear, km/h. */
+    final double[] now=new double[5];
+    int demoing(){return player!=null?demo:0;}
+    /** Starts one, or stops it when it plays; it goes on and on until then, or until this page is left. */
+    void demo(final int m){
+        boolean stop=demoing()==m;player=null;demo=0;if(stop)return;
+        if(m==LAP&&!PhoneEngine.can()){a.toast("이 폰은 합성기 안 됨");return;}
+        playing=new TreeMap<String,Object>(draft());final double red=redline();java.util.Arrays.fill(now,0);
+        final Thread t=new Thread("sound-demo"){public void run(){final Thread me=this;final DemoDrive d=new DemoDrive();
+            new EnginePlay(){
+                private PhoneEngine was;
+                boolean on(){return player==me&&a.front;}
+                Map<String,Object> voice(){return playing;}
+                void render(PhoneEngine en,Map<String,Object> v,short[] pcm){en.preview=true;
+                    if(m==LAP){if(en!=was){en.lap(was==null?1:2);was=en;}
+                        en.render(v,Double.NaN,0,Double.NaN,0,0,red,true,pcm);if(player==me)en.lapNow(now);return;}
+                    d.lap(en.block/(double)en.rate);double[] n=d.now();double rpm=SoundPreview.IDLE+(n[0]-SoundPreview.IDLE)*(red-SoundPreview.IDLE)/(6500-SoundPreview.IDLE);   // the demo's car has 6500
+                    en.render(v,rpm,d.pedal(),n[1],d.kmh(),d.gear(),red,true,pcm);
+                    if(player==me){now[0]=rpm;now[1]=d.pedal();now[2]=Math.min(1,d.brake());now[3]=d.gear();now[4]=d.kmh();}}
+            }.run(a);if(player==me)player=null;}};
+        demo=m;player=t;t.start();a.ui.postDelayed(new Runnable(){public void run(){if(player!=t)return;
+            if(a.screen==null||!a.screen.at(phone?SettingsScreen.ENGINE:SettingsScreen.SOUND)){player=null;return;}a.ui.postDelayed(this,150);}},150);
+    }
+    private double redline(){Object rl=a.cfg.car.get("redline");return rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;}
     void preview(){
+        player=null;demo=0;
         final float dp=a.getResources().getDisplayMetrics().density;
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
         final TextView read=new TextView(a);read.setTextSize(18);read.setSingleLine(true);read.setGravity(Gravity.CENTER);read.setPadding(0,0,0,(int)(10*dp));read.setText(" ");box.addView(read);
@@ -220,7 +250,7 @@ final class SoundSheet implements ApplyBar.Src {
         LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=(int)(10*dp);box.addView(gears,gl);
         final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr((synth(draft())[SynthSet.KIND.at]!=SynthSet.OLD?!PhoneEngine.can():SoundSettings.get(draft(),SoundSettings.row("engine_sound_engine"))>=com.veloster.vehicle.SettingsLayout.SOUND_SYNTH)?"이 엔진은 차에서만 · 폰은 기본 소리":"바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
         playing=new TreeMap<String,Object>(draft());
-        Object rl=a.cfg.car.get("redline");pv.redline=rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;
+        pv.redline=redline();
         final android.app.Dialog dl=a.dlg("미리듣기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();
         dl.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){player=null;}});
         start();

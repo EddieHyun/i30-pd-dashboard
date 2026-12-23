@@ -1,5 +1,5 @@
 /* "레이싱 엔진음 합성기": its EngineCore, Extras, recordBank, LoopPlayer, GrainPlayer, PassBy and EngineRig's mix (engine-dsp.js).
- * Left out: Vehicle (Frame instead), Driver, PhoneBoost, the starter motor, the screens' own figures. */
+ * Left out: Vehicle and Driver (lap.c), PhoneBoost, the screens' own figures. */
 #include "synth.h"
 #define TAB 4096
 #define CYL 12
@@ -260,12 +260,12 @@ static void voice(Core *c,int n,double rpmA,double rpmB,double load,double thr,i
 }
 
 /* ---- Extras: turbo, blow-off, gears, road ---- */
-typedef struct{double sr,z[8],p1,p2,bov,bovT,clk;int32_t seed;float turbo[BLOCK],road[BLOCK];}Extras;
+typedef struct{double sr,z[8],p1,p2,p3,st,bov,bovT,clk;int32_t seed;float turbo[BLOCK],road[BLOCK];}Extras;
 static void extras(Extras *x,const Eng *e,const Frame *c){
     double *z=x->z,dt=1/x->sr;int32_t sd=x->seed;int tb=e->tb.g>0,flut=e->tb.flutter;double b=tb?c->boost:0;
     double f1=(1300+e->tb.f*pow(b,.8))*dt,a1=tb?e->tb.g*pow(b,1.4)*(.35+.65*c->thr)*.055:0;
     double shaft=c->v/e->wheel/6.2832*e->final,f2=shaft*17*dt,a2=(e->whine>0?e->whine:.02)*fmin(1,shaft/30)*(.35+.65*fmin(1,fabs(c->torque)))*.10*(c->gear>0?1:.2);
-    double wr=fmin(1,c->v/75),a3=.055*wr*wr,kR=1-exp(-6.2832*(260+700*wr)*dt);
+    double wr=fmin(1,c->v/75),a3=.055*wr*wr,kR=1-exp(-6.2832*(260+700*wr)*dt),fs=c->rpm/60*132*dt;x->st+=((c->crank?1:0)-x->st)*.25;
     for(int i=0;i<BLOCK;i++){
         sd=xs(sd);double nz=sd*DN,y=0;
         if(a1>1e-5){
@@ -282,6 +282,7 @@ static void extras(Extras *x,const Eng *e,const Frame *c){
         }
         x->p2+=f2;if(x->p2>1)x->p2-=1;
         double s2=6.28318*x->p2;y+=a2*(sin_(s2)+.45*sin_(2*s2+.6)+.25*sin_(3*s2));
+        if(x->st>.002){x->p3+=fs;if(x->p3>1)x->p3-=1;double s3=6.28318*x->p3;y+=x->st*.045*(sin_(s3)+.6*sin_(2*s3)+.45*sin_(3.01*s3)+.8*nz*(.5+.5*sin_(s3)));}
         x->turbo[i]=(float)y;
         z[6]+=kR*(nz-z[6]);z[7]+=.004*(z[6]-z[7]);double r=(z[6]-z[7])*a3*3;
         if(x->clk>.001){r+=x->clk*z[6]*.16;x->clk*=.9965;}
@@ -445,10 +446,12 @@ B *b_new(double sr){
 void b_free(B *b){if(b){bank_free(b->bank);free(b->c);free(b);}}
 void b_seed(B *b,int32_t rnd){b->rnd=rnd;}
 void b_param(B *b,const ParamB *p){
-    if(p->engine!=(b->swap>=0?b->swap:b->id))b->swap=p->engine;
+    if(b->master==0){if(p->engine!=b->id)set_engine(b,p->engine);b->swap=-1;}   /* nothing sounds yet: at once */
+    else if(p->engine!=(b->swap>=0?b->swap:b->id))b->swap=p->engine;
     if(p->mode!=b->mode){b->from=has(b,b->mode)?b->mode:M_PHYS;b->x=0;b->mode=p->mode;}
     b->p=*p;b->lp.count=p->loops;b->gr.size=p->grain;b->c->pipe=p->pipe;b->c->muff=p->muff;b->c->rough=p->rough;
 }
+int b_now(B *b){return b->id;}
 int b_engine(B *b){return b->swap>=0?b->swap:b->id;}
 void b_bank(B *b,Bank *k){if(k->id!=b_engine(b)){bank_free(k);return;}bank_free(b->bank);b->bank=k;fresh(b);if(b->mode!=M_PHYS){b->from=M_PHYS;b->x=0;}}
 int b_ready(B *b){return has(b,b->mode);}
@@ -458,7 +461,7 @@ static void play(B *b,int mode,double c0,double inc,double rpm,double ld,float o
 static void bang(B *b,double power){int side=rnd01(&b->rnd)<.5?0:1;b->c->pop+=power;b->c->popB=side;b->hits++;}
 void b_render(B *b,Frame *f,double vol,float *outL,float *outR){
     Core *c=b->c;double sr=b->sr,dt=BLOCK/sr;float out[4][BLOCK],t2[4][BLOCK];
-    if(b->swap>=0){b->duck-=dt/.05;if(b->duck<=0){set_engine(b,b->swap);b->swap=-1;}}
+    if(b->swap>=0){b->duck-=dt/.05;if(b->duck<=0){b->duck=0;if(b->master<=.02*vol){set_engine(b,b->swap);b->swap=-1;}}}   /* the page swapped at once, its smoothed level still at 0.4: a click */
     else if(b->duck<1)b->duck=fmin(1,b->duck+dt/.09);
     const Eng *e=c->e;double rA=b->rpm0,rB=f->rpm,rn=rB/e->red;b->rpm0=rB;
     if(f->ev&EV_BOV){b->fx.bov=f->bovB>0?f->bovB:.8;b->fx.bovT=0;}

@@ -34,7 +34,7 @@ final class ReplaySound implements AudioManager.OnAudioFocusChangeListener {
             private double val(Map<String,Double> v,int i,double none){Double d=v.get(Telemetry.LABELS[i]);return d==null?none:d;}
             void render(PhoneEngine en,Map<String,Object> voice,short[] pcm){
                 VehicleProfile prof=a.remote.model.profile();Map<String,Double> v=a.values;en.volume=vol*duck;
-                boolean quiet=a.replayPaused||a.replayHold||!a.fresh();   // paused or dragged: the engine off
+                boolean quiet=a.replayPaused||a.replayHold||!a.fresh()||a.phoneSound.previewing();   // paused, dragged or 미리듣기: the engine off
                 en.render(voice,quiet?Double.NaN:val(v,0,Double.NaN),val(v,9,0)/100,val(v,Telemetry.BOOST,Double.NaN),val(v,7,0),(int)Math.round(val(v,8,-1)),prof.redline,prof.trans==VehicleProfile.Trans.DCT,pcm);}
         }.run(a);}finally{am.abandonAudioFocus(this);}
     }

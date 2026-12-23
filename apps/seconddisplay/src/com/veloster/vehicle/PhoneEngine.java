@@ -44,5 +44,9 @@ public final class PhoneEngine {
             if(to>level){level=to;android.util.Log.i("SecondDisplay","phone engine: "+Math.round(load*100)+" % of the time to make it, lighter: "+(to==1?"half-rate reverb":"22.05 kHz"));}}
         return ok;
     }
+    /** 시연 주행 from the next block on (SynthRig.lap); render's values are not used then. */
+    public void lap(int on){if(rig!=null)rig.lap(on);}
+    /** 시연 주행's rpm, throttle, brake, gear, km/h. */
+    public boolean lapNow(double[] o){return rig!=null&&rig.lapNow(o);}
     public void close(){if(rig!=null)rig.close();}
 }
