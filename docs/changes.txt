@@ -940,6 +940,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.11] 2026-12-23
+칸 경고음: 다른 화면·다른 앱에서도 울림, 알림에 조용히 | Tile beep: on other pages and apps too; silence in the note
+
 [phone 2.10] 2026-12-23
 배터리 충전율·전류·온도: 전체 조망·칸 배치에서 선택 | Battery charge, current, temp: overview, tiles
 

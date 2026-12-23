@@ -403,9 +403,9 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else in both (go). */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");int n=in.getIntExtra("page",0);
         if("port".equals(o)||"land".equals(o))pageAt["port".equals(o)?1:0]=n;else pageAt[0]=pageAt[1]=n;}
-    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();
+    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();ui.post(alarmShow);
         if(link!=null&&!LinkService.on)linkNote(true);}   // refused in the background (Android 12+): again now the display shows   // shown: 차 켜지면 자동 실행's note goes
-    @Override protected void onPause(){super.onPause();front=false;gearsSync();if(board!=null)board.carShown(false);replaySound.sync();}   // 재생 엔진음 stops behind
+    @Override protected void onPause(){super.onPause();front=false;gearsSync();if(board!=null)board.carShown(false);ui.post(alarmShow);replaySound.sync();}   // 재생 엔진음 stops behind
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
         View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
@@ -502,7 +502,7 @@ public final class MainActivity extends Activity {
         up=false;if(live==this)live=null;
         if(isFinishing()&&!isChangingConfigurations()){AutoStart.State s=StartReceiver.state(prefs);   // closed by the user: not again in this drive (AutoStart)
             AutoStart.closed(s,System.currentTimeMillis(),link!=null||aclCar);StartReceiver.save(prefs,s);}
-        ui.removeCallbacks(linkGone);LinkService.hide(this);   // the display closed: the link with it
+        ui.removeCallbacks(linkGone);ui.removeCallbacks(alarmShow);LinkService.hide(this);if(alarmNoted)LinkService.cancel(this);   // the display closed: the link with it
         alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
@@ -675,14 +675,34 @@ public final class MainActivity extends Activity {
         com.veloster.vehicle.ClusterRenderer.trips(s.samples,s.profile,s.at);}};
     /** The last state line's value of signal i as sent (Telemetry.displayValue), NaN when it did not send it. */
     private float val(int i){Double d=values.get(Telemetry.LABELS[i]);return d==null?Float.NaN:d.floatValue();}
-    /** 칸 경고음: the shown page's tiles over their limits (TileAlarm: when; here: the page shown and the tone). */
+    /** 칸 경고음: the tiles over their limits on every page in use (TileAlarm: when; here: the tone, and what stops it all: 설정 or
+     *  칸 편집 in front, a replay or 데모, 경고음 off). */
     private void warnings(){
         try{SettingsScreen sc=screen;Board b=board;
-            boolean on=front&&tone!=null&&prefs.getBoolean("sound",true)&&!replayPaused&&!replayHold&&b!=null&&!b.listOpen&&!b.editing&&(sc==null||!sc.open());
-            if(alarm.step(pages,on?current():null,values,SystemClock.uptimeMillis()))tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);
-            if(alarm.started())toast("화면 누르기: 경고음 멈춤");}
+            boolean on=alive&&tone!=null&&prefs.getBoolean("sound",true)&&replayFile==null&&b!=null&&!(front&&(b.editing||sc!=null&&sc.open()));
+            if(alarm.step(pages,b!=null&&b.getHeight()>b.getWidth(),on,values,SystemClock.uptimeMillis())){tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);ui.post(alarmShow);}
+            if(alarm.started()&&front&&!b.listOpen&&alarm.rings(current(),SystemClock.uptimeMillis()))toast("화면 누르기: 경고음 멈춤");}
         catch(java.util.ConcurrentModificationException|java.util.NoSuchElementException|IndexOutOfBoundsException e){/* the editor changed a page this moment (the reader can see it half done): the next line looks again */}
     }
+    /** 어느 칸 때문인지 where its tile is not in sight: a bar over another page, ☷ or 내 차, the link's notification behind another
+     *  app. From the beep until there is nothing to name (TileAlarm.sounding: 2 s after the last line too). UI thread. */
+    private final Runnable alarmShow=new Runnable(){public void run(){ui.removeCallbacks(this);if(!alive||board==null)return;
+        long now=SystemClock.uptimeMillis();List<Pages.Tile> l=alarm.sounding(front&&!board.listOpen?current():null,now);boolean rings=alarm.rings(now);
+        java.util.LinkedHashSet<String> s=new java.util.LinkedHashSet<String>();
+        for(Pages.Tile t:l){Double v=values.get(t.key);int i=TileDraw.index(t.key);if(v!=null)s.add(com.veloster.i18n.UiText.t(t.title())+" "+TileDraw.text(i,v)+(i<0?"":" "+Telemetry.UNITS[i]));}
+        String text=android.text.TextUtils.join(" · ",s);
+        alarmBar(front?text:"",rings);alarmNote(front?"":text,rings);
+        if(rings||!alarm.sounding(null,now).isEmpty())ui.postDelayed(this,500);}};   // the numbers move, the page may turn
+    /** A tap on the tile's page, on the bar, or 조용히 in the notification. */
+    void quiet(){alarm.mute();alarmShow.run();board.invalidate();}
+    private LinearLayout alarmView;private boolean alarmNoted;
+    private void alarmBar(String text,boolean rings){
+        if(text.isEmpty()){if(alarmView!=null){((android.view.ViewGroup)alarmView.getParent()).removeView(alarmView);alarmView=null;}return;}
+        if(alarmView==null){alarmView=bar(new Runnable(){public void run(){quiet();}});alarmView.setOnClickListener(new View.OnClickListener(){public void onClick(View v){quiet();}});}
+        ((TextView)alarmView.getChildAt(0)).setText(text);((TextView)alarmView.getChildAt(1)).setText(com.veloster.vehicle.PhoneText.tr(rings?"조용히":"닫기"));}
+    private void alarmNote(String text,boolean rings){
+        if(!text.isEmpty()){alarmNoted=true;LinkService.alarm(this,text,rings);}
+        else if(alarmNoted){alarmNoted=false;if(LinkService.on)LinkService.show(this,link==null?"재연결 중":heard()?"연결됨":"연결 중");else LinkService.cancel(this);}}
     /** Shift lamp: 설정's rpm when set, else the head unit's own judgement. */
     boolean shiftNow(){
         int r=prefs.getInt("shift_rpm",0);if(r<0)return false;
@@ -1025,17 +1045,22 @@ public final class MainActivity extends Activity {
     private final Runnable undoGone=new Runnable(){public void run(){if(undoView!=null){((android.view.ViewGroup)undoView.getParent()).removeView(undoView);undoView=null;}}};
     void undoBar(){
         if(edits.last.isEmpty())return;board.removeCallbacks(undoGone);undoGone.run();
+        LinearLayout b=bar(new Runnable(){public void run(){undoGone.run();undo();}});
+        ((TextView)b.getChildAt(0)).setText(com.veloster.vehicle.PhoneText.tr("차에 적용됨")+" · "+edits.lastName());((TextView)b.getChildAt(1)).setText(com.veloster.vehicle.PhoneText.tr("되돌리기"));
+        undoView=b;board.postDelayed(undoGone,UNDO_MS);
+        Log.i(TAG,"UNDO offered: "+edits.lastName());}
+    /** A bar over the bottom of whatever is shown: a line (child 0) and a button (child 1), their text the caller's. */
+    private LinearLayout bar(final Runnable press){
         Sheet look=new Sheet(this,null);LinearLayout b=new LinearLayout(this);b.setGravity(android.view.Gravity.CENTER_VERTICAL);
         b.setBackgroundColor(Sheet.col(0xf0101a20));b.setPadding(look.px(14),look.px(8),look.px(8),look.px(8));
-        TextView t=look.label(com.veloster.vehicle.PhoneText.tr("차에 적용됨")+" · "+edits.lastName(),15,Sheet.WHITE,false);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        TextView t=look.label("",15,Sheet.WHITE,false);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         b.addView(t,new LinearLayout.LayoutParams(0,-2,1));
-        TextView u=look.label(com.veloster.vehicle.PhoneText.tr("되돌리기"),15,Sheet.DARK_INK,true);u.setGravity(android.view.Gravity.CENTER);u.setPadding(look.px(16),0,look.px(16),0);
+        TextView u=look.label("",15,Sheet.DARK_INK,true);u.setGravity(android.view.Gravity.CENTER);u.setPadding(look.px(16),0,look.px(16),0);
         u.setBackgroundDrawable(look.new Box(Sheet.col(Sheet.BLUE),Sheet.col(Sheet.BLUE),false,false));
-        u.setOnClickListener(new android.view.View.OnClickListener(){public void onClick(android.view.View v){undoGone.run();undo();}});
+        u.setOnClickListener(new android.view.View.OnClickListener(){public void onClick(android.view.View v){press.run();}});
         b.addView(u,new LinearLayout.LayoutParams(-2,look.px(40)));
         android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM);
-        addContentView(b,lp);undoView=b;board.postDelayed(undoGone,UNDO_MS);
-        Log.i(TAG,"UNDO offered: "+edits.lastName());}
+        addContentView(b,lp);return b;}
     /** The last applied group back to the car's values before it (edits like any other: at 0 km/h). */
     void undo(){String n=edits.lastName();int k=edits.undo(System.currentTimeMillis());if(k==0)return;
         saveEdits();if(link!=null)sendEdits();toast((link!=null?"되돌리기 전송 · 정차 시 적용":"연결 시 전송")+" · "+n);editsChanged();Log.i(TAG,"UNDO sent "+k+": "+n);}

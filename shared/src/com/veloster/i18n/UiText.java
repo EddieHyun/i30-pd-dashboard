@@ -2554,6 +2554,7 @@ public final class UiText {
         EN.put("조수석","Passenger");
         EN.put("조수석 문","Passenger door");
         EN.put("조수석용 G·기록","G and records for the passenger");
+        EN.put("조용히","Silence");
         EN.put("조임","tightens");
         EN.put("조향","Steering");
         EN.put("조향 (MDPS)","Steering (MDPS)");

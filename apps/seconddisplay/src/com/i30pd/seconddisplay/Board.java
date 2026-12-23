@@ -72,7 +72,7 @@ final class Board extends View {
             @Override public boolean onScroll(MotionEvent e1,MotionEvent e2,float dx,float dy){   // the list: up and down when it is longer than the screen
                 if(!listOpen)return false;listScroll=Math.max(0,Math.min(PageGrid.maxScroll,listScroll+dy));invalidate();return true;}
             @Override public boolean onSingleTapUp(MotionEvent e){float x=e.getX(),y=e.getY();
-                if(Board.this.a.alarm.mute(SystemClock.uptimeMillis())){invalidate();return true;}   // 계속 경고음: the first tap anywhere only silences it (swipes and holds are theirs as before)
+                if(!listOpen&&Board.this.a.alarm.rings(Board.this.a.current(),SystemClock.uptimeMillis())){Board.this.a.quiet();return true;}   // 계속 경고음 of a tile in sight: the first tap anywhere only silences it (swipes and holds are theirs as before; elsewhere MainActivity.alarmBar has it)
                 if(gearHit(x,y)){listOpen=false;Board.this.a.menu();}
                 else if(menuHit(x,y)){listOpen=!listOpen;listScroll=0;listEdit=false;}   // ☷: the page list, as the dashboard header's
                 else if(listOpen&&listEdit){float gy=y-bar();int i=PageGrid.hit(x,gy),n=Board.this.a.list().size();
