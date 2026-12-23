@@ -20,6 +20,8 @@ final class HudCluster extends ClusterKit {
         float la=Float.isNaN(lat)?0:lat,lo=Float.isNaN(lon)?0:lon;
         fill(c,0,52,800,480,0xff020604);
         double roll=-la*0.55;float pitch=lo*170;
+        fx=CX+la*130;fy=CY+lo*130;   // the flight-path marker, where the body is thrown: braking up, a left turn right
+        float a=(float)Math.toDegrees(-roll);mx=px(CX,157,a);my=py(CY,157,a);   // the bank pointer's middle
         // ladder (rotated by hand: no canvas rotation in this code base)
         ca=(float)Math.cos(roll);sa=(float)Math.sin(roll);
         c.save();c.clipRect(262,98,538,402);   // above the YAW label (top ~404) and pointer: the -0.6 row at 426 ran into them (car 12-06)
@@ -32,17 +34,15 @@ final class HudCluster extends ClusterKit {
             String lbl=(k>0?"+":"-")+Fmt.f("%.1f",Math.abs(k)*0.2f);
             float lx=rx(-96,y,roll),rxx=rx(96,y,roll);   // a label the clip would cut in half (banked) is left out, not shown as ".8"
             float lw=width(lbl,14,android.graphics.Typeface.MONOSPACE),ly=ry(-96,y,roll),ryy=ry(96,y,roll);   // and one the top/bottom edge would cut (car 12-06: a "-0.6" sliver at 402)
-            if(le&&!inArc(lx-lw,ly-6,160)&&!inArc(lx,ly-6,160)&&lx-lw>=260&&ly-6>=98&&ly+8<=402)mono(c,lbl,lx,ly+5,14,G,Paint.Align.RIGHT);if(re&&!inArc(rxx,ryy-6,160)&&!inArc(rxx+lw,ryy-6,160)&&rxx+lw<=540&&ryy-6>=98&&ryy+8<=402)mono(c,lbl,rxx,ryy+5,14,G,Paint.Align.LEFT);
+            if(le&&!marked(lx-lw,lx,ly)&&!inArc(lx-lw,ly-6,160)&&!inArc(lx,ly-6,160)&&lx-lw>=260&&ly-6>=98&&ly+8<=402)mono(c,lbl,lx,ly+5,14,G,Paint.Align.RIGHT);if(re&&!marked(rxx,rxx+lw,ryy)&&!inArc(rxx,ryy-6,160)&&!inArc(rxx+lw,ryy-6,160)&&rxx+lw<=540&&ryy-6>=98&&ryy+8<=402)mono(c,lbl,rxx,ryy+5,14,G,Paint.Align.LEFT);
         }
         c.restore();
         // bank arc and pointer
         r.set(CX-170,CY-170,CX+170,CY+170);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(col(G));c.drawArc(r,-135,90,false,p);p.setStyle(Paint.Style.FILL);
         for(int d:new int[]{-45,-30,-20,-10,0,10,20,30,45}){float l=d%30==0||Math.abs(d)==45?14:8;line(c,px(CX,170,d),py(CY,170,d),px(CX,170+l,d),py(CY,170+l,d),2,G);}
-        float a=(float)Math.toDegrees(-roll);
         path.reset();path.moveTo(px(CX,164,a),py(CY,164,a));path.lineTo(px(CX,150,a-3),py(CY,150,a-3));path.lineTo(px(CX,150,a+3),py(CY,150,a+3));path.close();poly(c,G);
         // waterline and flight-path marker on the G vector
         line(c,CX-34,CY,CX-16,CY,2,G);line(c,CX-16,CY,CX-8,CY+10,2,G);line(c,CX-8,CY+10,CX,CY,2,G);line(c,CX,CY,CX+8,CY+10,2,G);line(c,CX+8,CY+10,CX+16,CY,2,G);line(c,CX+16,CY,CX+34,CY,2,G);
-        float fx=CX+la*130,fy=CY+lo*130;   // where the body is thrown: braking up, a left turn right
         ring(c,fx,fy,9,2,G);line(c,fx-24,fy,fx-9,fy,2,G);line(c,fx+9,fy,fx+24,fy,2,G);line(c,fx,fy-9,fx,fy-18,2,G);
         // tapes
         tape(c,60,v,5,20,3.2f,-1,"KM/H",Float.NaN,1);
@@ -77,6 +77,10 @@ final class HudCluster extends ClusterKit {
     /** The ladder's clear zone ends here: the bank arc is 170 from the centre, its pointer from 150, over 45 degrees each side. */
     private static final float ARC_CLEAR=145;private float ca=1,sa;   // the bank's cos and sin, this frame
     private static boolean inArc(float x,float y,float clear){float dx=x-CX,dy=CY-y;return dy>0&&Math.abs(dx)<dy+10&&dx*dx+dy*dy>clear*clear;}
+    private float mx,my,fx,fy;   // the bank pointer and the flight-path marker, this frame
+    /** A ladder number from l to r, y its middle, runs into the bank pointer or the flight-path marker: left out for them. */
+    private boolean marked(float l,float r,float y){
+        return r>mx-12&&l<mx+12&&y+6>my-12&&y-6<my+12||r>fx-27&&l<fx+27&&y+6>fy-20&&y-6<fy+13;}
     private boolean underArc(float x,float y){return inArc(CX+x*ca-y*sa,CY+x*sa+y*ca,ARC_CLEAR);}
     /** One side of a solid rung, 40 to far out (the horizon 200), its outer end cut back where the bank arc begins; whether it reached far. */
     private boolean rung(Canvas c,int side,float y,float far){

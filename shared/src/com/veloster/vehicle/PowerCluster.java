@@ -190,11 +190,13 @@ final class PowerCluster extends ClusterKit {
     private static final float TL=64,TR=772,TT=56,TB=372;
     private float tractionVmax(){float kt=0;for(int g=prof.topGear;g>=1&&kt==0;g--)kt=k(g);if(kt==0)return 240;return nice(prof.redline/kt,new float[]{120,160,200,220,240,260,280,300});}
     private float tractionFmax(float[] tq){float f=0;for(int g=1;g<=prof.topGear;g++){float kk=k(g);if(kk==0)continue;for(int i=0;i<PowerCurve.N;i++)f=Math.max(f,force(tq[i],kk));}return f==0?10:nice(f*1.05f,new float[]{4,6,8,10,12,14,16,18,20,24});}
+    /** The kN between two grid lines: whole, dividing the axis evenly, at most 7 steps (fifths of 16 read 3 6 10 13 16). */
+    static int kNStep(int top){int s=1;while(top%s!=0||top/s>7)s++;return s;}
     private Bitmap buildTraction(int acc,float[] tq){
         Bitmap b=target(1);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
         round(c,TL-48,TT-18,TR+16,TB+36,8,CELL);
         float vmax=tractionVmax(),fmax=tractionFmax(tq);
-        for(int i=0;i<=5;i++){float y=TB-(TB-TT)*i/5f;line(c,TL,y,TR,y,1,GRID);text(c,Telemetry.format("%.0f",fmax*i/5f),TL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);}
+        for(int i=0,st=kNStep((int)fmax);i<=fmax;i+=st){float y=TB-(TB-TT)*i/fmax;line(c,TL,y,TR,y,1,GRID);text(c,String.valueOf(i),TL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);}
         for(float v2=0;v2<=vmax;v2+=20){float x=TL+v2/vmax*(TR-TL);line(c,x,TT,x,TB,1,GRID);text(c,String.valueOf((int)v2),x,TB+20,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         text(c,"km/h",TR,TB+36,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,t("구동력 kN"),TL+2,TT-2,13,acc,Paint.Align.LEFT,Typeface.DEFAULT);   // right of the axis, clear of its top number (over it, from the card's left edge, the two ran together)
         int top=prof.topGear;
@@ -218,9 +220,9 @@ final class PowerCluster extends ClusterKit {
         return b;
     }
     private void shiftMark(Canvas c,int g,float v2,float f,float vmax,float fmax,boolean cross){
-        float x=TL+v2/vmax*(TR-TL),y=TB-clamp(f/fmax,0,1)*(TB-TT);
-        for(float yy=y;yy<TB;yy+=10)line(c,x,yy,x,Math.min(yy+5,TB),1.5f,INK[g+1]);
-        ring(c,x,y,6,2.5f,cross?FG:MUT);text(c,(int)v2+"",x,TB-6-(g%2)*16,13,cross?FG:MUT,Paint.Align.CENTER,num());
+        float x=TL+v2/vmax*(TR-TL),y=TB-clamp(f/fmax,0,1)*(TB-TT),base=TB-6-(g%2)*16,end=base-13;   // the dashes end over the speed they lead to
+        for(float yy=y;yy<end;yy+=10)line(c,x,yy,x,Math.min(yy+5,end),1.5f,INK[g+1]);
+        ring(c,x,y,6,2.5f,cross?FG:MUT);text(c,(int)v2+"",x,base,13,cross?FG:MUT,Paint.Align.CENTER,num());
     }
     /** Wheel force (kN) of a gear at a speed, NaN when that rpm is outside what the curve (learned or sheet) covers or over the redline. */
     private float forceAtV(float[] tq,float kk,float kmh){

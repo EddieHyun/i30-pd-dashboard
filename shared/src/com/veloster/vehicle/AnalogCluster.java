@@ -266,7 +266,8 @@ final class AnalogCluster extends ClusterKit {
         text(c,fmt("%+.2f",boost),BOOST_L+BAR_W/2,BAR_B+26,16,0xffffffff,Paint.Align.CENTER,num());
         text(c,fmt("%.0f",cool)+"°",COOL_L+BAR_W/2,BAR_B+26,16,hot?danger():0xffffffff,Paint.Align.CENTER,num());
         text(c,"OIL "+fmt("%.0f",oil),COOL_L+BAR_W/2,BAR_B+46,11,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-        if(hot){round(c,COOL_L-40,BAR_T-40,COOL_L+BAR_W+4,BAR_T-14,5,danger());bold(c,"H "+t("과열"),COOL_L-18+BAR_W/2,BAR_T-21,13,0xffffffff,Paint.Align.CENTER);}
+        if(hot){String s="H "+t("과열");float br=COOL_L+BAR_W+4,bw=Math.max(66,width(s,13,Typeface.DEFAULT_BOLD)+16);   // over the bar's name, as wide as its words (English ran out of it)
+            round(c,br-bw,BAR_T-52,br,BAR_T-26,5,danger());bold(c,s,br-bw/2,BAR_T-33,13,0xffffffff,Paint.Align.CENTER);}
     }
     private void vbar(Canvas c,float l,float frac,int color){
         if(Float.isNaN(frac))return;float h=(BAR_B-BAR_T-4)*clamp(frac,0,1);if(h>1)fill(c,l+2,BAR_B-2-h,l+BAR_W-2,BAR_B-2,color);

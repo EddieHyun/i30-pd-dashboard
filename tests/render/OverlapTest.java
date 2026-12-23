@@ -7,18 +7,20 @@ import java.util.*;
 /** 잘림 · 겹침 (12-23 layout check): names, units and values that ran into each other keep a gap, at their longest values, in both languages. */
 public final class OverlapTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    static final Map<String,float[]> at=new LinkedHashMap<String,float[]>();static final List<float[]> all=new ArrayList<float[]>();
+    static final Map<String,float[]> at=new LinkedHashMap<String,float[]>();static final List<float[]> all=new ArrayList<float[]>(),rungs=new ArrayList<float[]>();
     static void draw(Telemetry m,int s,int look,boolean media){
         if(look>=0)PitRenderer.look(s,look);PitRenderer p=new PitRenderer();boolean sym=s>ClusterPicker.F1;p.setSymmetric(sym);p.setPage(sym?ClusterPicker.page(s):0);
-        at.clear();all.clear();p.draw(new Canvas(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB).createGraphics()),800,480,s==ClusterPicker.F1,m,5000,0,media,null);
+        at.clear();all.clear();rungs.clear();p.draw(new Canvas(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB).createGraphics()),800,480,s==ClusterPicker.F1,m,5000,0,media,null);
     }
     static float[] box(String s){float[] b=at.get(s);check(b!=null,"drawn: "+s+" in "+at.keySet());return b;}
     /** Clear space from a text to the nearest one right of it on its row (a value is drawn digit by digit). */
     static void gap(String l,float px){float[] a=box(l);float near=1e9f;
         for(float[] b:all)if(b!=a&&Math.abs(b[2]-a[2])<16&&b[0]>a[0]+1&&b[0]<near)near=b[0];
         check(near<1e9f&&a[1]+px<=near,l+" ends "+a[1]+", the next starts "+near);}
+    /** Whether the number (10 tall, from its baseline up) comes within r of a point. */
+    static boolean hit(float[] b,float x,float y,float r){float dx=Math.max(0,Math.max(b[0]-x,x-b[1])),dy=Math.max(0,Math.max(b[2]-10-y,y-b[2]));return dx*dx+dy*dy<r*r;}
     public static void main(String[] a){
-        Canvas.textHook=(s,b)->{float[] k=b.clone();at.put(s,k);all.add(k);};
+        Canvas.textHook=(s,b)->{float[] k=b.clone();at.put(s,k);all.add(k);if(s.matches("[+-]0[.][2468]"))rungs.add(k);};
         Telemetry m=new Telemetry();long t=5000;
         float[][] v={{0,4000},{7,130},{8,4},{Telemetry.GEAR_SELECTOR,3},{9,100},{10,100},{Telemetry.THROTTLE_POS,100},{2,112},{Telemetry.BOOST,-1.2f},{Telemetry.INTAKE,68},{Telemetry.CLUTCH_ODD,188},{Telemetry.CLUTCH_EVEN,196}};
         for(float[] q:v)m.tm((int)q[0],q[1],true,t);
@@ -31,6 +33,13 @@ public final class OverlapTest {
         draw(m,ClusterPicker.CLASSIC,ClusterRenderer.CLASSIC_IDS[1],false);check(box("x1000 r/min")[2]>262+34,"순정: under the hub");
         draw(m,ClusterPicker.ANALOG,0,false);check(box("x1000 r/min")[2]>214,"클래식 다이얼: under the hub");
         draw(m,ClusterPicker.ANALOG,4,false);check(box("x1000 r/min")[2]>214,"레이스 다이얼: under the hub");
+        // 레이스 과열: the badge (7 under its words) over the bar's name (9 tall; its still picture starts at y 52)
+        m.tm(2,112,true,t);draw(m,ClusterPicker.ANALOG,4,false);check(box("H 과열")[2]-52+7+9<=box("냉각수")[2],"레이스 다이얼: the badge clear of 냉각수");
+        for(int top:new int[]{4,6,8,10,12,14,16,18,20,24}){int st=PowerCluster.kNStep(top);check(top%st==0&&top/st>=4&&top/st<=7,"견인력: the axis to "+top+" by "+st);}
+        // HUD: at any lean no ladder number on the bank pointer (157 from 400,270) or on the G marker's ring
+        for(int i=-20;i<=20;i+=2)for(int j=-6;j<=6;j+=3){float la=i*.05f,lo=j*.1f;Telemetry g=new Telemetry();g.tm(11,la,true,t);g.tm(12,lo,true,t);draw(g,13,-1,false);
+            float px=400+157*(float)Math.sin(la*.55),py=270-157*(float)Math.cos(la*.55);
+            for(float[] q:rungs)check(!hit(q,px,py,8)&&!hit(q,400+la*130,270+lo*130,9),"HUD: a ladder number at "+q[0]+","+q[2]+" on a marker, "+la+" / "+lo+" G");}
         for(float[] r:Tiles.RECTS[Tiles.RETRO])check(r[0]>=12&&r[2]<=788,"레트로's cells inside its panels' edges");
         PitRenderer.look(ClusterPicker.CLASSIC,classic);PitRenderer.look(ClusterPicker.ANALOG,analog);PitRenderer.look(ClusterPicker.TACHO,tacho);Canvas.textHook=null;
         System.out.println("PASS OverlapTest");
