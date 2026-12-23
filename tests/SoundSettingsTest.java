@@ -41,7 +41,8 @@ public final class SoundSettingsTest {
         {SoundSettings.Row e=SoundSettings.row("engine_sound_engine");Map<String,Object> m=new HashMap<String,Object>();
             check(e.def==0&&SoundSettings.get(m,e)==0&&e.names[e.index(19)].equals("차분한 순정+")&&e.value(e.index(19))==19,"차분한 순정+ = 19, the default still 0");
             int u=0;for(SoundSettings.Row r:SoundSettings.ENGINE){check(!SoundSettings.unused(r.key,17)&&!SoundSettings.unused(r.key,0),"the old engines use every row: "+r.key);if(SoundSettings.unused(r.key,19))u++;}
-            check(u==10&&!SoundSettings.unused("engine_sound_volume",19)&&!SoundSettings.unused("engine_sound_lead_ms",19)&&!SoundSettings.unused("engine_sound_loud",19)&&SoundSettings.unused("engine_sound_hpf",19)&&SoundSettings.unused("engine_sound_exhaust",19),"10 rows not used: "+u);}
+            check(SoundSettings.unused("engine_sound_turbo",9)&&SoundSettings.unused("engine_sound_mix",12)&&!SoundSettings.unused("engine_sound_mix",17),"no turbo, a recording: as on the car");
+            check(u==10&&!SoundSettings.unused("engine_sound_volume",19)&&!SoundSettings.unused("engine_sound_loud",19)&&SoundSettings.unused("engine_sound_hpf",19)&&SoundSettings.unused("engine_sound_exhaust",19),"10 rows not used: "+u);}
         // the car: right type and range waits for 0 km/h, the rest refused
         RemoteEditsTest.Car car=new RemoteEditsTest.Car();car.speed=50;
         check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":1,\"at\":5000,\"key\":\"engine_sound_volume\",\"v\":150}",car)).equals("waiting"),"volume waits while driving");

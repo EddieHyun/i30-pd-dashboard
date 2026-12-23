@@ -104,7 +104,7 @@ final class SoundLink {
             }finally{
                 close(p);route=-1;
                 synchronized(this){if(thread==Thread.currentThread())thread=null;}
-                EngineSound.pathType=-1;EngineSynth.voiced=false;EngineSound.revActive=false;
+                EngineSound.pathType=-1;EngineSound.onMusic=false;EngineSynth.voiced=false;EngineSound.revActive=false;
                 android.util.Log.i("VehicleDash","Engine sound: link to :sound closed"+(failed?" (failed, in the app from now)":""));
             }
         }
@@ -118,7 +118,7 @@ final class SoundLink {
         }
         private void state(DataInputStream in)throws IOException{
             if(in.readByte()!='T')throw new IOException("bad state record");
-            int r=in.readInt(),pt=in.readInt();boolean voiced=in.readBoolean(),rev=in.readBoolean();long flame=in.readLong();
+            int r=in.readInt(),pt=in.readInt();boolean voiced=in.readBoolean(),rev=in.readBoolean();long flame=in.readLong();EngineSound.onMusic=in.readBoolean();
             route=r;EngineSound.pathType=pt;EngineSynth.voiced=voiced;EngineSound.revActive=rev;
             if(flame!=EngineSynth.flameAt)EngineSynth.flameAt=flame;stateAt=SystemClock.uptimeMillis();
         }
@@ -216,7 +216,7 @@ final class SoundLink {
                     if(late!=stalled){stalled=late;android.util.Log.w("VehicleDash","Engine sound (:sound): "+(late?"no values from the app for "+STALL_MS+" ms, off":"values again"));}
                     synchronized(want){s.play(stalled||at<0?-1:want[0]);}   // no values yet: quiet until the first   // also retries a thread that ended by itself, as soundTick does in the app
                     int r=s.route();if(r<0&&s.sounding())r=-2;   // -2: off but still fading out (the app plays here only after -1)
-                    out.writeByte('T');out.writeInt(r);out.writeInt(EngineSound.pathType);out.writeBoolean(EngineSynth.voiced);out.writeBoolean(EngineSound.revActive);out.writeLong(EngineSynth.flameAt);out.flush();
+                    out.writeByte('T');out.writeInt(r);out.writeInt(EngineSound.pathType);out.writeBoolean(EngineSynth.voiced);out.writeBoolean(EngineSound.revActive);out.writeLong(EngineSynth.flameAt);out.writeBoolean(EngineSound.onMusic);out.flush();
                     SystemClock.sleep(STATE_MS);
                 }
             }catch(IOException e){/* the app went: the reader sees it too */}

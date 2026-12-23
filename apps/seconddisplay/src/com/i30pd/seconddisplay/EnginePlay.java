@@ -11,6 +11,8 @@ abstract class EnginePlay {
     abstract boolean on();
     /** The sound's settings; another map: changed. */
     abstract Map<String,Object> voice();
+    /** How loud, 0..1 (폰 엔진음 크기); a change is ramped. */
+    float level(){return 1;}
     /** The next block into pcm. */
     abstract void render(PhoneEngine en,Map<String,Object> voice,short[] pcm);
     /** Until on() is false. The calling thread's; its writes keep the pace. */
@@ -28,7 +30,7 @@ abstract class EnginePlay {
                 if(t.getState()!=AudioTrack.STATE_INITIALIZED){a.toast("소리 재생 실패");return;}
                 t.play();}
             if(!swap)use=v;render(en,use,pcm);
-            float g=gain;gain=PhoneSoundRule.step(gain,go&&!swap?1:0,en.block,en.rate);
+            float g=gain;gain=PhoneSoundRule.step(gain,go&&!swap?level():0,en.block,en.rate);
             if(g<1||gain<1)for(int i=0,ch=en.channels;i<en.block;i++){float k=g+(gain-g)*i/en.block;for(int c=0;c<ch;c++)pcm[i*ch+c]=(short)(pcm[i*ch+c]*k);}
             if(a.phoneSound.fake||a.phoneSound.silent){   // a test: made, never heard
                 for(short x:pcm)loud=Math.max(loud,Math.abs(x));java.util.Arrays.fill(pcm,(short)0);

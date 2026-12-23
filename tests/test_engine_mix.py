@@ -568,7 +568,7 @@ public class EngineMixRuntime {
    check(!val(fed,5,SystemClock.now).valid,"a signal the sound does not read: never valid");cases++;}
   // state back: route, path, voiced, REV, flame onto the app's statics
   {final java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);
-   for(int k=0;k<40;k++){o.writeByte('T');o.writeInt(5);o.writeInt(0x41);o.writeBoolean(true);o.writeBoolean(true);o.writeLong(123456);}
+   for(int k=0;k<40;k++){o.writeByte('T');o.writeInt(5);o.writeInt(0x41);o.writeBoolean(true);o.writeBoolean(true);o.writeLong(123456);o.writeBoolean(true);}
    final java.io.InputStream st=new java.io.ByteArrayInputStream(bo.toByteArray());
    EngineSound s=sound();SoundLink.Client c=new SoundLink.Client(s,new SoundLink.Dialer(){public SoundLink.Pipe dial(){return new SoundLink.Pipe(st,new java.io.ByteArrayOutputStream(),new java.io.ByteArrayOutputStream());}});
    c.want(0);final SoundLink.Client cc=c;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return cc.route()==5;}},2000),"route from :sound");

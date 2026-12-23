@@ -33,7 +33,7 @@ public final class SoundSettings {
     /** The 10 − / + rows of the 사운드 pane: VehicleDash.SOUND_KEYS order, SettingsLayout.SOUND_MIN..DEFAULT. */
     public static final String[] SOUND_KEYS={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms",
         "engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
-    static final String[] SOUND_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
+    static final String[] SOUND_NAMES={"소리 크기","엔진 비중","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
     public static final Row[] ENGINE,FX;
     /** 엔진: SOUND_ENGINES and 차분한 순정+ (19; 18 = 내 차 녹음 is only the car's to pick). */
     private static Row engines(){
@@ -43,7 +43,7 @@ public final class SoundSettings {
         Row r=new Row("engine_sound_engine","엔진",CHOICE,0,SettingsLayout.SOUND_CALM,1,0,names,"");r.vals=vals;return r;}
     /** A row the chosen engine does not use (SettingsLayout.soundUnused), by its key. */
     public static boolean unused(String key,int engine){
-        for(int k=0;k<SOUND_KEYS.length;k++)if(SOUND_KEYS[k].equals(key))return SettingsLayout.soundUnused(SettingsLayout.SOUND_VOLUME+k,engine);
+        for(int k=0;k<SOUND_KEYS.length;k++)if(SOUND_KEYS[k].equals(key))return SettingsLayout.soundUnused(SettingsLayout.SOUND_VOLUME+k,engine);   // the whistle and blow-off of an engine without a turbo too (the phone showed them, 12-23)
         return key.equals("engine_sound_exhaust")?SettingsLayout.soundUnused(SettingsLayout.SOUND_EXHAUST,engine):key.equals("engine_sound_hpf")&&SettingsLayout.soundUnused(SettingsLayout.SOUND_BASS,engine);}
     static{
         Row[] e=new Row[11+SOUND_KEYS.length];int n=0;
@@ -52,8 +52,8 @@ public final class SoundSettings {
         for(int k=0;k<SOUND_KEYS.length;k++)e[n++]=r(SOUND_KEYS[k],SOUND_NAMES[k],SettingsLayout.SOUND_MIN[k],SettingsLayout.SOUND_MAX[k],SettingsLayout.SOUND_STEP[k],SettingsLayout.SOUND_DEFAULT[k],k==5?"ms":"%");
         e[n]=new Row("engine_sound_hpf","저음",CHOICE,0,SettingsLayout.BASS_HZ.length-1,1,SettingsLayout.BASS_DEFAULT,SettingsLayout.BASS_NAMES,"");e[n++].vals=SettingsLayout.BASS_HZ;
         e[n++]=new Row("engine_sound_loud","음악 중 크게",BOOL,0,1,1,1,null,"");
-        e[n++]=b("engine_sound_fast","빠른 반응");e[n++]=c("engine_sound_route","출력 경로",SettingsLayout.SOUND_ROUTES);
-        e[n]=new Row("engine_sound_place","소리 위치",CHOICE,0,SettingsLayout.SOUND_PLACES.length-1,1,SettingsLayout.PLACE_AUTO,SettingsLayout.SOUND_PLACES,"");   // 자동 by default
+        e[n++]=new Row("engine_sound_fast","반응 속도",BOOL,0,1,1,0,SettingsLayout.SOUND_SPEEDS,"");e[n++]=c("engine_sound_route","출력 경로",SettingsLayout.SOUND_ROUTES);
+        e[n]=new Row("engine_sound_place","스피커",CHOICE,0,SettingsLayout.SOUND_PLACES.length-1,1,SettingsLayout.PLACE_AUTO,SettingsLayout.SOUND_PLACES,"");   // 자동 by default
         e[n++].vals=SettingsLayout.SOUND_PLACE_VALUES;
         e[n++]=c("engine_sound_yield","안내·통화 양보",SettingsLayout.SOUND_YIELDS);e[n++]=c("engine_sound_boost","속도 따라 키우기",SettingsLayout.SOUND_BOOSTS);
         ENGINE=e;
@@ -84,7 +84,7 @@ public final class SoundSettings {
         return v[0]/100.0;
     }
     /** The car's voice for the phone's own engine sound (재생 · 데모 엔진음, owner 12-10): its engine, exhaust and effect
-     *  amounts only, nothing that silences it there. 엔진 사운드 끔 and 음량 are never read (the phone's 엔진음 button and its
-     *  media volume decide); 엔진음 0 % (only the whistle and the blow-off left) takes the default. No car values: the default sound. */
+     *  amounts only, nothing that silences it there. 엔진 사운드 끔 and 크기 are never read (the phone's 엔진음 button and its
+     *  media volume decide); 엔진 비중 0 % (only the whistle and the blow-off left) takes the default. No car values: the default sound. */
     public static void voice(java.util.Map<String,Object> m,EngineSynth s){apply(m,s);if(s.engineVol<=0)s.engineVol=SettingsLayout.SOUND_DEFAULT[1]/100.0;}
 }

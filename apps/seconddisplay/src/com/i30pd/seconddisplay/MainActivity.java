@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
     /** 정비 기록 · 설정 edited here, waiting to go to the car (Edits). UI thread. */
     final Edits edits=new Edits();
     final SoundSheet sound=new SoundSheet(this,false),floatSet=new SoundSheet(this,true),engineSet=new SoundSheet(this);
+    final EnginePage engine=new EnginePage(this);
     /** 설정 → 차 화면 (테마 · 시계 · 변속 · 음악 화면: CarScreen), sent with the same [차에 적용] bar. */
     final CarSheet carSheet=new CarSheet(this);   // 소리 설정 · 미리듣기, 플로팅 설정 · 미리보기
     Transport transport;
@@ -1069,7 +1070,7 @@ public final class MainActivity extends Activity {
         saveEdits();if(link!=null)sendEdits();toast((link!=null?"되돌리기 전송 · 정차 시 적용":"연결 시 전송")+" · "+n);editsChanged();Log.i(TAG,"UNDO sent "+k+": "+n);}
     private void editsChanged(){sound.state();floatSet.state();carSheet.state();if(screen!=null)screen.refresh();}   // the [차에 적용] bars: where the edits are, the time they finished
     /** The group's [차에 적용] bar (null: a phone-only group). */
-    ApplyBar.Src barSrc(int g){return g==SettingsScreen.SOUND?sound:g==SettingsScreen.FLOAT?floatSet:g==SettingsScreen.CAR?carSheet:null;}
+    ApplyBar.Src barSrc(int g){return g==SettingsScreen.SOUND||g==SettingsScreen.ENGINE&&!engine.phone?sound:g==SettingsScreen.FLOAT?floatSet:g==SettingsScreen.CAR?carSheet:null;}
     static String recText(com.veloster.vehicle.MaintItems.Rec r){
         if(r==null||!r.any()&&r.dot<=0)return "기록 없음";
         StringBuilder b=new StringBuilder();if(r.km>=0)b.append(String.format(Locale.US,"%,d km",r.km));
@@ -1303,8 +1304,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,new SettingsScreen.Chips("기록 보관 기간",new String[]{"7일","30일","90일","1년","무기한"},d,false,new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}}));}
                 break;
             case SettingsScreen.SOUND:sound.rows(it,ac);break;
-            case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
-            case SettingsScreen.ENGINE:engineSet.phoneRows(it,ac);break;
+            case SettingsScreen.ENGINE:engine.rows(it,ac);break;
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.CAR:carSheet.rows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();

@@ -22,21 +22,15 @@ public final class MyCarPackTest {
         int n=SettingsLayout.SOUND_ENGINES.length;
         // no pack: as before
         SettingsLayout.soundMyCar=false;
-        check(n==18&&SettingsLayout.SOUND_MYCAR==n&&SettingsLayout.engines()==n+1&&SettingsLayout.spickCount(SettingsLayout.SPK_ENGINE)==n+1&&SettingsLayout.engineAt(n-1)==n-1&&SettingsLayout.engineAt(n)==SettingsLayout.SOUND_CALM,"no pack: 18 engines and 차분한 순정+ in the sheet");
+        check(n==18&&SettingsLayout.SOUND_MYCAR==n&&SettingsLayout.engines()==n+1&&SettingsLayout.engineAt(n-1)==n-1&&SettingsLayout.engineAt(n)==SettingsLayout.SOUND_CALM,"no pack: 18 engines and 차분한 순정+ in the sheet");
         for(int s=-40;s<=60;s++)check(SettingsLayout.engine(s)==(s==SettingsLayout.SOUND_CALM?s:before(s)),"no pack: saved "+s+" reads as before");
         for(int i=0;i<n;i++)check(SettingsLayout.engineName(i).equals(SettingsLayout.SOUND_ENGINES[i])&&SettingsLayout.hasTurbo(i)==SettingsLayout.SOUND_HAS_TURBO[i],"names and turbo rows of 0..17 unchanged");
         check(SoundSettings.row("engine_sound_engine").names.length==n+1&&!SoundSettings.row("engine_sound_engine").ok(18)&&SoundSettings.row("engine_sound_engine").clamp(18)==18&&SoundSettings.row("engine_sound_engine").index(18)<0&&SoundSettings.row("engine_sound_engine").ok(19),"the phone's list: 0..17 and 19; the car's 18 reads as itself, never sent");
         // the pack there: last in the sheet, its own name, a turbo engine
         SettingsLayout.soundMyCar=true;
-        check(SettingsLayout.engines()==n+2&&SettingsLayout.spickCount(SettingsLayout.SPK_ENGINE)==n+2&&SettingsLayout.engine(18)==18&&SettingsLayout.engine(17)==17&&SettingsLayout.engine(20)==before(20)&&SettingsLayout.engineAt(18)==18&&SettingsLayout.engineAt(19)==19,"pack: 20 engines, 18 kept");
-        check(SettingsLayout.engineName(18).equals("4기통 터보 · 내 차 녹음")&&SettingsLayout.hasTurbo(18),"pack: name, turbo rows");
-        int S=SettingsLayout.SPICK;SettingsLayout.spick=SettingsLayout.SPK_ENGINE;
-        check(SettingsLayout.count(S)==n+3,"every engine, then 완료");
-        float w=SettingsLayout.itemW(S),h=SettingsLayout.itemH(S);check(h>=40&&w>=120,"tiles big enough ("+w+" x "+h+")");
-        for(int i=0;i<SettingsLayout.count(S);i++){float l=SettingsLayout.left(S,i),tp=SettingsLayout.top(S,i);
-            check(l>=SettingsLayout.PANE_L&&l+w<=SettingsLayout.PANE_R+0.01f&&tp>=SettingsLayout.TOP+SettingsLayout.TITLE_H&&tp+h<=SettingsLayout.BOTTOM+0.01f,"tile "+i+" inside the pane");
-            check(SettingsLayout.item(S,l+w/2,tp+h/2)==i,"tile "+i+" hits itself");}
-        SettingsLayout.spick=-1;SettingsLayout.soundMyCar=false;
+        check(SettingsLayout.engines()==n+2&&SettingsLayout.engine(18)==18&&SettingsLayout.engine(17)==17&&SettingsLayout.engine(20)==before(20)&&SettingsLayout.engineAt(18)==18&&SettingsLayout.engineAt(19)==19,"pack: 20 engines, 18 kept");
+        check(SettingsLayout.engineName(18).equals("내 차 녹음")&&SettingsLayout.hasTurbo(18),"pack: name, turbo rows");
+        SettingsLayout.soundMyCar=false;   // its tile: SoundPaneTest
         // the pack format: a copy of the built-in loops in a folder plays; a changed PCM is refused
         Path dir=Files.createTempDirectory("mycar");
         try{

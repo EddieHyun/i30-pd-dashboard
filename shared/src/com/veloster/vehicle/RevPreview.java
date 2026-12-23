@@ -1,23 +1,32 @@
 package com.veloster.vehicle;
 
 /**
- * 주차 REV 미리 듣기 (시험, 2026-12-03): while 설정 → 엔진 사운드 → REV is held and the car stands still, the engine sound
- * follows a virtual engine instead of the real one, so the sound settings can be heard without driving. Held: a virtual
- * pedal eases to 60 %, the rpm climbs (faster in the low gears) and shifts up near the redline; let go: the pedal drops,
- * the rpm falls and the gears come down with a blip, back to idle. At the redline in top gear it bounces on the cut.
+ * 미리듣기 (2026-12-03 as REV 미리 듣기, held down; owner 12-23: one tap on, another off): while 설정 → 엔진 사운드 is open and the
+ * car stands still, the engine sound follows a virtual engine instead of the real one, so the settings can be heard without
+ * driving, also with 엔진 사운드 off (nothing saved changes). foot() presses and lifts by itself: up through the gears to 4th,
+ * off, down with a blip to idle, a second there, again. Pressed: the pedal eases to 60 %, the rpm climbs (faster in the low
+ * gears) and shifts up near the redline; lifted: the pedal drops, the rpm falls and the gears come down.
  * Our own model (i30 PD 6-speed ratios); no Android: host-tested. EngineSound steps it on its audio thread.
  */
 public final class RevPreview {
-    /** Set by the settings view: the REV row is held down. Cleared on finger up, on leaving the settings, and by
-     *  EngineSound when the car moves (the real values take over at once). */
+    /** The preview is on. Set by a tap on 미리듣기; cleared by the next tap, on leaving the pane or the app, and as soon as the car
+     *  moves or its speed is not known (VehicleDash.revCheck, and EngineSound on its own: the real values take over at once). */
     public static volatile boolean held;
     static final double IDLE=720,PEDAL=.6;
     /** i30 PD 6MT (1st 3.308; the rest close to the published set): only their steps matter here. */
     static final double[] RATIO={0,3.308,1.962,1.257,0.976,0.778,0.643};
     public double rpm=IDLE,pedal,boost=-.5;public int gear=1;
     private double shiftLeft,shiftFrom,shiftTo,hold;
+    /** Standing still by the car's own speed (the dashboard's, never the navi's), fresh: the only time a preview may play. */
+    public static boolean still(boolean valid,long ageMs,float kmh){return valid&&ageMs<=2000&&kmh<0.5f;}
+    private boolean foot=true;private double idle;
+    /** The virtual foot after dt seconds: on the pedal? */
+    public boolean foot(double dt){
+        if(foot){if(gear>=4&&shiftLeft<=0&&rpm>=4000)foot=false;}
+        else if(gear==1&&rpm<IDLE+80){idle+=dt;if(idle>=1){idle=0;foot=true;}}
+        return foot;}
     /** Back to idle in 1st (when the preview starts). */
-    public void reset(){rpm=IDLE;pedal=0;boost=-.5;gear=1;shiftLeft=0;hold=0;}
+    public void reset(){rpm=IDLE;pedal=0;boost=-.5;gear=1;shiftLeft=0;hold=0;foot=true;idle=0;}
     /** One step of dt seconds; down = the button is held. */
     public void step(double dt,boolean down,double redline){
         double top=Math.max(3000,redline);

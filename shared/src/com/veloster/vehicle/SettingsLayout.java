@@ -33,10 +33,10 @@ public final class SettingsLayout {
     public static final int LINK=SPICK+1;
     public static final int LINK_BACK=0,LINK_NOW=1,LINK_LOG=2;
     /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
-    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5,SPK_EXHAUST=6,SPK_KIND=7;
+    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4;
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
-    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_KIND?SynthSet.KINDS.length:t==SPK_ENGINE?soundKind()==SynthSet.OLD?engines():SynthSet.engine(soundKind()).names.length:t==SPK_EXHAUST?SOUND_EXHAUSTS.length:0;}
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
@@ -75,7 +75,7 @@ public final class SettingsLayout {
      *  팝 연발 길이 (the overrun pop window, 100 % = as before), 리미터 · 변속 크랙 · 다운시프트 버블 (0 % = off), and the
      *  REV row, held down to hear the engine sound revving while parked (RevPreview). */
     public static final int SOUND_STEP_LAST=SOUND_BUBBLE;
-    /** 엔진 사운드 shows SOUND_MAIN (출력 경로 stays in it, owner 12-10), its last row 고급 (SOUND_ADV) opens SOUND_MORE under it. */
+    /** The 세부 chip, SoundPane ("tap" SOUND_ADV opens it). */
     public static final int SOUND_ADV=SOUND_LOUD+1;
     /** 소리 종류 (owner 12-23): 기존 소리 or one of the two synthesizers (SynthSet); 엔진 and the rows under it are the chosen one's
      *  only. A synthesizer's rows are SOUND_SYN + SynthSet.Row.at (synth()), 기본값으로 puts them back. */
@@ -84,29 +84,14 @@ public final class SettingsLayout {
     /** The synthesizer setting row i shows, or null. */
     public static SoundSettings.Row synth(int cat,int i){return cat==SOUND&&i>=SOUND_SYN&&i-SOUND_SYN<SynthSet.ROWS.length?SynthSet.ROWS[i-SOUND_SYN]:null;}
     private static int[] synVals,synRows;private static int synMain;
-    /** The synthesizer's pane: SOUND_MAIN with its own rows for the old sounds' 배기 · 저음 · 음악 중 크게 · 엔진음 · 팝, then the 고급 ones that still apply.
-     *  Made again only when a value changed (SynthSet.vals is a new array then). */
-    private static int[] synthRows(){
-        int[] v=SynthSet.vals;if(v==synVals)return synRows;
-        SoundSettings.Row[] s=SynthSet.shown(v);int[] a={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_KIND,SOUND_ENGINE,SOUND_VOLUME},b={SOUND_RESET,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},m={SOUND_LEAD,SOUND_FAST,SOUND_REV};
-        int[] r=new int[a.length+s.length+b.length+m.length];int n=0;for(int x:a)r[n++]=x;for(SoundSettings.Row x:s)r[n++]=SOUND_SYN+x.at;for(int x:b)r[n++]=x;synMain=n;for(int x:m)r[n++]=x;
-        synRows=r;synVals=v;return r;
-    }
-    private static int soundRow(int p){
-        if(soundKind()!=SynthSet.OLD){int[] r=synthRows();return p<r.length?r[p]:-1;}
-        return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
-    private static int soundCount(){
-        if(soundKind()!=SynthSet.OLD){int n=synthRows().length;return soundAdv?n:synMain;}
-        return SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0);}
-    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_KIND,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_BASS,SOUND_LOUD,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
-        SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
-    public static volatile boolean soundAdv;
     /** 저음 (owner 12-22 "너무 붕붕거려"): the steps in one place, each the Hz SourceTone cuts below (engine_sound_hpf, the same key
      *  the A/B by TEST set used, so a car with 90 saved, the owner's pick, shows +4). BASS_DEFAULT is the sound as it was. Picked for even steps of
      *  the part under 150 Hz: 2..6 dB each at 650..1000 rpm (SourceToneTest). Any other saved Hz plays as it is and shows as Hz. */
     public static final int[] BASS_HZ={225,200,175,150,135,120,105,90,75,60,30};
     public static final String[] BASS_NAMES={"-3","-2","-1","0","+1","+2","+3","+4","+5","+6","+7"};
     public static final int BASS_DEFAULT=150;
+    /** The step nearest to a saved Hz (its place on the bar). */
+    public static int bassIndex(int hz){int b=0;for(int k=1;k<BASS_HZ.length;k++)if(Math.abs(BASS_HZ[k]-hz)<Math.abs(BASS_HZ[b]-hz))b=k;return b;}
     public static String bassName(int hz){for(int k=0;k<BASS_HZ.length;k++)if(BASS_HZ[k]==hz)return BASS_NAMES[k];return hz+" Hz";}
     /** 저음 after a tap in zone z (1 −, 2 +, 0 default): the next step under or over it, also from a Hz between two. */
     public static int bassStep(int hz,int z){
@@ -114,10 +99,10 @@ public final class SettingsLayout {
         if(z==2){for(int k=0;k<n;k++)if(BASS_HZ[k]<hz)return BASS_HZ[k];return hz;}
         for(int k=n-1;k>=0;k--)if(BASS_HZ[k]>hz)return BASS_HZ[k];return hz;
     }
-    /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
-    public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat==FX&&diesel&&p>FX_CHIME_SOUND)return p==FX_CHIME_SOUND+1?FX_DPF:p-1;if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return soundRow(p);}
+    /** The row at position p of pane cat: 화면 옵션 and 알림음 map, the rest are their positions (엔진 사운드 has its own layout, SoundPane). */
+    public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat==FX&&diesel&&p>FX_CHIME_SOUND)return p==FX_CHIME_SOUND+1?FX_DPF:p-1;return p;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
-    public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
+    public static final String[] SOUND_YIELDS={"끔","줄이기","멈추기"},SOUND_BOOSTS={"끔","약","중","강"},SOUND_SPEEDS={"보통","빠름"};   // 약 · 중 · 강: +3 · +6 · +9 dB
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click, drag start tones and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
     public static final int FX_VOL_DEFAULT=70,BEEP_VOL_DEFAULT=70;
     public static volatile int fxVol=FX_VOL_DEFAULT;
@@ -126,9 +111,9 @@ public final class SettingsLayout {
     public static final int[] SOUND_MIN={10,0,0,0,0,0,30,0,0,0},SOUND_MAX={200,100,200,200,200,150,300,200,200,200},SOUND_STEP={10,10,10,10,10,10,10,10,10,10},SOUND_DEFAULT={70,100,100,100,100,80,100,0,0,0};
     /** EngineSynth.ENGINES and EXHAUSTS names, in their order. */
     public static final String[] SOUND_ENGINES={"1.6 터보 4기통","직렬 6기통 터보","V6 트윈터보","V8 크로스플레인","V8 플랫플레인",
-        "4기통 · 2.0 터보 핫해치","4기통 · 고회전 캠 전환","4기통 · 수평대향 터보","4기통 · 랠리 안티랙","4기통 · 경량 자연흡기","4기통 · 디젤 터보",
-        "녹음 · GT FUSION V8","녹음 · V8","녹음 · Honda 3.2 V6","녹음 · BAC Mono","녹음 · Ferrari 458","녹음 · BMW M1 Procar",   // 녹음: RecordedEngine.NAMES (NEMESIS, the phone brings the pack)
-        "4기통 터보 · 물리 모델"};   // SOUND_LOOPS: LoopEngine, its pack in the APK
+        "2.0 터보 핫해치","고회전 캠 전환","수평대향 터보","랠리 안티랙","경량 자연흡기","디젤 터보",
+        "녹음 GT FUSION V8","녹음 V8","녹음 Honda V6","녹음 BAC Mono","녹음 Ferrari 458","녹음 BMW M1",   // 녹음: RecordedEngine.NAMES (NEMESIS, the phone brings the pack)
+        "물리 모델 4기통"};   // SOUND_LOOPS: LoopEngine, its pack in the APK
     /** The synth's engines (EngineSynth.engines()) come first; the NEMESIS recordings after them. */
     public static final int SOUND_SYNTH=11;
     /** The engine played by LoopEngine (2026-12-20): after the recordings, as indexes are saved. */
@@ -140,7 +125,7 @@ public final class SettingsLayout {
      *  or a release ("녹음은 하되 공개는 안 함"), so this engine is not in SOUND_ENGINES (the phone's list, SoundSettings):
      *  the car's sheet shows it after them only while that pack is there (soundMyCar). Without it, everything is as before. */
     public static final int SOUND_MYCAR=18;
-    public static final String MYCAR_NAME="4기통 터보 · 내 차 녹음";
+    public static final String MYCAR_NAME="내 차 녹음";
     public static volatile boolean soundMyCar;
     /** 차분한 순정+ (ExhaustEngine, owner 12-22): after 내 차 녹음's 18, which is kept for it, as indexes are saved. */
     public static final int SOUND_CALM=19;
@@ -150,13 +135,16 @@ public final class SettingsLayout {
     public static int engineAt(int tile){return tile>=engines()-1?SOUND_CALM:tile;}
     public static String engineName(int i){return i==SOUND_CALM?CALM_NAME:i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
     public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
-    /** Rows 차분한 순정+ does not use: its exhaust and bass are in the sound, and it has no whistle, blow-off, pops, limiter or
-     *  added shift effects (the old rows would only double what it already does). Their saved values stay for the other engines. */
+    /** Rows an old engine does not use. 차분한 순정+: its exhaust and bass are in the sound, and it has no whistle, blow-off, pops,
+     *  limiter or added shift effects. A 녹음 (RecordedEngine.render) follows rpm, pedal and volume only: those, and 지연 보정
+     *  (owner 12-23). An engine without a turbo: the whistle and the blow-off. Their saved values stay for the other engines. */
     public static boolean soundUnused(int row,int engine){
-        return engine==SOUND_CALM&&(row==SOUND_EXHAUST||row==SOUND_BASS||row>=SOUND_MIX&&row<=SOUND_BOV||row>=SOUND_POP_LEN&&row<=SOUND_BUBBLE);}
+        boolean calm=engine==SOUND_CALM,rec=engine>=SOUND_SYNTH&&engine<SOUND_LOOPS;
+        return (calm||rec)&&(row==SOUND_EXHAUST||row>=SOUND_MIX&&row<=SOUND_BOV||row>=SOUND_POP_LEN&&row<=SOUND_BUBBLE)
+            ||calm&&row==SOUND_BASS||rec&&row==SOUND_LEAD||(row==SOUND_TURBO||row==SOUND_BOV)&&!hasTurbo(engine);}
     /** A saved engine_sound_engine as played and shown: 0..17 as before (out of range wraps as it always did), 18 only with its pack, 19. */
     public static int engine(int saved){return saved>=0&&saved<SOUND_ENGINES.length||saved==SOUND_MYCAR&&soundMyCar||saved==SOUND_CALM?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}
-    public static final String[] SOUND_EXHAUSTS={"순정","스포츠 머플러","중통 제거","풀 배기 · 팝앤뱅"};
+    public static final String[] SOUND_EXHAUSTS={"순정","스포츠","중통 제거","풀 배기"};
     /** A − / + row's value after a tap in zone z (1 −, 2 +, 0 default). */
     public static int soundStep(int row,int value,int z){
         int k=row-SOUND_VOLUME;
@@ -248,10 +236,10 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_TRANS+1;   // after the paints: the 8-bit sky (Weather), the two plates, 변속기
-            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?soundCount():1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1+(diesel?1:0);case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1+(diesel?1:0);case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE||spick==SPK_EXHAUST||spick==SPK_KIND?3:4):cat==THEME?7:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브; SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
+    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?5:cat==SPICK?4:cat==THEME?7:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브; SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H+THEME_PREV_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;
@@ -268,7 +256,7 @@ public final class SettingsLayout {
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 12 rows in three groups (터널 내기 알림 12-16)   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
+    public static boolean rowScroll(int cat){return cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 12 rows in three groups (터널 내기 알림 12-16)   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
     /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
     public static final float SEG_W=84,SEG_H=34;
     public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
@@ -279,13 +267,7 @@ public final class SettingsLayout {
     public static final float SW_W=46,SW_H=26;
     /** A row with a value, − and + (and the [기본값] chip while changed). */
     public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM||i>=0&&(i==RPM_DYNO_MASS||i==RPM_DYNO_K))
-        ||cat==SOUND&&(i>=SOUND_VOLUME&&i<=SOUND_STEP_LAST||i==SOUND_BASS||slider(cat,i))||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
-    /** A synthesizer's slider: the bar between the name and the value (dragged), − and + move one step. Its default is a mark on the
-     *  bar and 기본값으로 puts all back, so no [기본값] chip. */
-    public static boolean slider(int cat,int i){SoundSettings.Row r=synth(cat,i);return r!=null&&r.kind==SoundSettings.RANGE;}
-    public static final float BAR_L=PANE_L+142,BAR_R=PANE_R-2*70-12-14-84,BAR_PAD=12;
-    public static boolean onBar(float x){return x>=BAR_L-BAR_PAD&&x<=BAR_R+BAR_PAD;}
-    public static float barAt(float x){return Math.max(0,Math.min(1,(x-BAR_L)/(BAR_R-BAR_L)));}
+        ||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
     public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:cat==NAVI?BOTTOM-NAVI_NOTE_H:BOTTOM;   // 진단 keeps a line under its rows for the credit, 내비 two for the patch note
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
     /** Under the 내비 rows: two lines on what the patch is and its warning (PitRenderer). */

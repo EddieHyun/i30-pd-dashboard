@@ -225,7 +225,9 @@ final class EngineSound implements Runnable {
     /** 시험 effects in percent (0 = off): limiter, upshift crack, downshift bubble; the pop window in percent (100 = as before). */
     volatile double limiterVol,crackVol,bubbleVol,popLen=1;
     void trialFx(int limiterPercent,int crackPercent,int bubblePercent,int popLenPercent){limiterVol=limiterPercent/100.0;crackVol=crackPercent/100.0;bubbleVol=bubblePercent/100.0;popLen=popLenPercent/100.0;}
-    /** True while REV 미리 듣기 drives the sound (the settings dim nothing on it; for the log and tests). */
+    /** The sound comes out on the music's own output (SRC), where 반응 속도 changes nothing (the ring's own lead). For the settings. */
+    static volatile boolean onMusic;
+    /** True while 미리듣기 drives the sound (the settings dim nothing on it; for the log and tests). */
     static volatile boolean revActive;
     void trims(int popPercent,int turboPercent,int bovPercent,int leadMs){popRate=popPercent/100.0;turboVol=turboPercent/100.0;bovVol=bovPercent/100.0;lead=leadMs/1000.0;}
 
@@ -567,7 +569,7 @@ final class EngineSound implements Runnable {
                     if(want!=o.r||ses2!=o.session){swapR=want;swapS=ses2;}}
                 if(rig!=null&&swapR<0&&o.fadeOut<0&&hiRate!=synthRateNow()){swapR=o.r;swapS=o.session;}
                 if(rig==null&&o.ring!=null&&swapR<0&&o.fadeOut<0&&o.ring.up!=(ring44?UP44:1)){swapR=o.r;swapS=o.session;}   // engine_sound_ring44 changed: the same output at the other rate, over a fade
-                final int blk=o.blk;
+                onMusic=o.r==SRC;final int blk=o.blk;
                 if(o.ring!=null){   // the ring: render only when its lead is short, else wait for the track to play some
                     int pos=place(o),up4=o.ring.up;long up=SystemClock.uptimeMillis();
                     if(pos!=o.ring.head){if(o.still>0){android.util.Log.i("VehicleDash","Engine sound: the ring moves again after "+(up-o.still)+" ms"+(o.reopens>0?" (new track "+o.reopens+")":""));o.still=0;}o.moved=up;o.ran=true;}
@@ -589,13 +591,13 @@ final class EngineSound implements Runnable {
                 boolean live=rpm.valid&&rpm.ageMs<=1000&&!reverse;
                 src.sample(7,now,speed);
                 VehicleProfile prof=src.profile();
-                // REV 미리 듣기: only standing still on the car's own speed (the dashboard's, never the navi's); moving, or the
-                // button let go and the virtual engine back at idle, hands straight back to the real values.
-                boolean still=speed.valid&&speed.ageMs<=2000&&speed.value<0.5;
+                // 미리듣기: only standing still on the car's own speed; moving, or switched off and the virtual engine back at
+                // idle, hands straight back to the real values.
+                boolean still=RevPreview.still(speed.valid,speed.ageMs,speed.value);
                 if(!still)RevPreview.held=false;
                 boolean revHeld=RevPreview.held&&volume>0;
                 if(revHeld&&!revOn){rev.reset();rev.rpm=live?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;}
-                if(revOn){rev.step(blk/(double)EngineSynth.RATE,revHeld,prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
+                if(revOn){double sec=blk/(double)EngineSynth.RATE;rev.step(sec,revHeld&&rev.foot(sec),prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
                 revActive=revOn;
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
@@ -687,7 +689,7 @@ final class EngineSound implements Runnable {
             }
         }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
         finally{
-            EngineSynth.voiced=false;pathType=-1;cpu.close();synthShed=false;if(rig!=null)rig.close();
+            EngineSynth.voiced=false;pathType=-1;onMusic=false;cpu.close();synthShed=false;if(rig!=null)rig.close();
             if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
             close(o,false);pathType=-1;
         }

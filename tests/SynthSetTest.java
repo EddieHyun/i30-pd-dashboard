@@ -6,18 +6,19 @@ import java.util.*;
 public class SynthSetTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     private static int[] with(Object... kv){Map<String,Object> m=new HashMap<String,Object>();for(int i=0;i<kv.length;i+=2)m.put((String)kv[i],kv[i+1]);return SynthSet.read(m);}
-    private static List<Integer> rows(){List<Integer> l=new ArrayList<Integer>();for(int p=0;p<SettingsLayout.count(SettingsLayout.SOUND);p++)l.add(SettingsLayout.row(SettingsLayout.SOUND,p));return l;}
+    /** 소리 조절's settings (SettingsLayout rows) for these values, both chips. */
+    private static List<Integer> rows(){List<Integer> l=new ArrayList<Integer>();for(SoundPane.Cell c:SoundPane.cells(SynthSet.vals,0))if(c.row>=0&&c.type!=SoundPane.TILE&&c.type!=SoundPane.CHIP)l.add(c.row);return l;}
     public static void main(String[] a)throws Exception{
         // an update: the old keys only, any engine: 기존 소리, the same number, the rows as they were with 소리 종류 added
         for(int e:new int[]{0,5,11,17,18,19}){int[] v=with("engine_sound",true,"engine_sound_engine",e,"engine_sound_exhaust",2);check(v[SynthSet.KIND.at]==SynthSet.OLD,"an update keeps the old sounds");}
         check(SettingsLayout.SOUND_ENGINES.length==18&&SettingsLayout.SOUND_MYCAR==18&&SettingsLayout.SOUND_CALM==19&&SettingsLayout.SOUND_LOOPS==17&&SettingsLayout.SOUND_ENGINES[11].startsWith("녹음"),"0..19 as they were");
-        SynthSet.vals=SynthSet.read(null);SettingsLayout.soundAdv=true;List<Integer> old=rows();check(old.size()==SettingsLayout.SOUND_MAIN.length+SettingsLayout.SOUND_MORE.length&&old.contains(SettingsLayout.SOUND_EXHAUST)&&old.get(3)==SettingsLayout.SOUND_KIND,"the old rows");
+        SynthSet.vals=SynthSet.read(null);List<Integer> old=rows();for(int r=0;r<=SettingsLayout.SOUND_REV;r++)check(old.contains(r)||r==SettingsLayout.SOUND_KIND||r==SettingsLayout.SOUND_ENGINE||r==SettingsLayout.SOUND_ADV,"every old row: "+r);
         // the originals' lists, defaults (synth_a.c is checked against the pages by tests/native) and ranges
         check(SynthSet.A_ENGINES.length==8&&SynthSet.B_ENGINES.length==9,"17 engines");
         String c=new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth_a.c").toPath()),"UTF-8");
         java.util.regex.Matcher m=java.util.regex.Pattern.compile(",DEF\\(([^)]*)\\)").matcher(c);int e=0;
-        while(m.find()){String[] d=m.group(1).split(",");Map<String,Object> none=new HashMap<String,Object>();none.put("engine_sound_kind",1);none.put("engine_sound_a",e);int[] v=SynthSet.read(none);SoundSettings.Row[] s=SynthSet.shown(v);
-            for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k+3].at],"engine "+e+" default "+k);e++;}
+        while(m.find()){String[] d=m.group(1).split(",");Map<String,Object> none=new HashMap<String,Object>();none.put("engine_sound_kind",1);none.put("engine_sound_a",e);int[] v=SynthSet.read(none);SoundSettings.Row[] s=SynthSet.SL_A[e];
+            for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k].at],"engine "+e+" default "+k);e++;}
         check(e==8,"8 rows of defaults");
         Set<String> keys=new HashSet<String>();for(SoundSettings.Row r:SynthSet.ROWS){check(keys.add(r.key)&&r.key.startsWith("engine_sound_")&&SoundSettings.row(r.key)==r&&r.def>=r.min&&r.def<=r.max&&(r.max-r.min)%r.step==0&&(r.def-r.min)%r.step==0,r.key);
             check(CarOutlet.synced(r.key),"the phone may set "+r.key);}
@@ -32,7 +33,7 @@ public class SynthSetTest {
         // the old sounds' correction (owner 12-23): neither its rows nor its keys for a synthesizer, on the car and the phone; the synthesizers' own 저음 instead, untouched unless picked
         check(!ra.contains(SettingsLayout.SOUND_BASS)&&!ra.contains(SettingsLayout.SOUND_LOUD)&&SynthSet.oldOnly("engine_sound_hpf")&&SynthSet.oldOnly("engine_sound_loud")&&!SynthSet.oldOnly("engine_sound_volume"),"저음 · 음악 중 크게 are the old sounds'");
         check(ra.contains(SettingsLayout.SOUND_SYN+SynthSet.BASS.at)&&SynthSet.BASS.def==0&&SynthSet.BASS_HZ[0]==0&&SynthSet.BASS_HZ.length==SynthSet.BASS.names.length&&with("engine_sound_kind",2,"engine_sound_hpf",150,"engine_sound_bass",50,"engine_sound_loud",true)[SynthSet.BASS.at]==0,"원본 그대로, whatever the old sounds have saved");
-        int sliders=0;for(int r:ra){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s!=null)check(s==SynthSet.BASS||s.key.startsWith("engine_sound_a_"),"A's only");if(SettingsLayout.slider(SettingsLayout.SOUND,r))sliders++;}check(sliders==9,"A's nine sliders: "+sliders);
+        int sliders=0;for(int r:ra){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s!=null)check(s==SynthSet.BASS||s.key.startsWith("engine_sound_a_"),"A's only");if(s!=null&&s.kind==SoundSettings.RANGE)sliders++;}check(sliders==9,"A's nine sliders: "+sliders);
         for(int mode=0;mode<3;mode++){SynthSet.vals=with("engine_sound_kind",2,"engine_sound_b_mode",mode);int n=0;String three="";
             for(int r:rows()){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s==null)continue;check(s==SynthSet.BASS||s.key.startsWith("engine_sound_b_"),"B's only");if(s.kind==SoundSettings.RANGE)n++;if(s.key.endsWith("_loops")||s.key.endsWith("_grain")||s.key.endsWith("_rough"))three+=s.key.substring(15);}
             check(n==7&&three.equals(mode==0?"loops":mode==1?"grain":"rough"),"B mode "+mode+": "+n+" "+three);}
@@ -43,6 +44,6 @@ public class SynthSetTest {
         SoundSettings.Row p=SoundSettings.row("engine_sound_b_pipe");check(SynthSet.step(p,60,1)==60&&SynthSet.step(p,60,2)==65&&SynthSet.at(p,0)==60&&SynthSet.at(p,1)==170&&SynthSet.at(p,.5f)==115,"steps of the page");
         SynthSet.vals=v;Set<String> back=new HashSet<String>();for(SoundSettings.Row r:SynthSet.resets(v))back.add(r.key);check(back.size()==11&&back.contains("engine_sound_synth_bass")&&back.contains("engine_sound_a_v10_pipe")&&back.contains("engine_sound_a_v10_fit")&&!back.contains("engine_sound_a_v8f_pipe"),"이 엔진 기본값으로: this engine's only");
         // (the marker a phone knows the car by, engine_sound_kind always in the cfg: CarBtOutTest)
-        SynthSet.vals=SynthSet.read(null);SettingsLayout.soundAdv=false;System.out.println("SynthSetTest OK");
+        SynthSet.vals=SynthSet.read(null);System.out.println("SynthSetTest OK");
     }
 }

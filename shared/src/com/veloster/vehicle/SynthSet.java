@@ -1,20 +1,24 @@
 package com.veloster.vehicle;
 
 /**
- * 엔진 사운드's two synthesizers (owner 12-23: 엔진음 합성기 = A, 레이싱 합성기 = B, shared/native): which sound family plays
- * (engine_sound_kind; missing = 기존 소리, so an update changes nothing), each family's engine and its sliders with the original
+ * 엔진 사운드's two synthesizers (owner 12-23: 로드 = A, 트랙 = B, shared/native): which sound family plays
+ * (engine_sound_kind; missing = 기존, so an update changes nothing), each family's engine and its sliders with the original
  * pages' ranges, steps and defaults, stored as whole numbers (SoundSettings.Row, so the phone edits the same keys). A's sliders
- * are kept per engine, B's for all its engines, 회전수 맞춤 per engine in both. No Android: host-tested.
+ * are kept per engine, B's for all its engines, 회전수 (엔진 고유) per engine in both. No Android: host-tested.
  */
 public final class SynthSet {
     private SynthSet(){}
     public static final int OLD=0,A=1,B=2;
-    public static final String[] KINDS={"기존 소리","엔진음 합성기","레이싱 합성기"};
+    public static final String[] KINDS={"기존","로드","트랙"};
     /** In rig.c's order (synth_a.c E, synth_b.c). */
-    public static final String[] A_ENGINES={"직렬 4기통 터보","수평대향 4기통","직렬 6기통","V8 크로스플레인","V8 플랫플레인","V10 레이스카","V12","V트윈 45°"},
-        B_ENGINES={"직렬 4기통","박서 4기통 터보","직렬 6기통 터보","박서 6기통","V8 크로스","V8 플랫","V10","V12","로터리"};
+    public static final String[] A_ENGINES={"핫해치 4기통","부등장 박서","고회전 6기통","머슬카 V8","미드십 V8","레이스카 V10","GT V12","크루저 V트윈"},
+        B_ENGINES={"2.0 직렬 4기통","2.0 박서 터보","2.6 직렬 6 터보","4.0 박서 6기통","7.0 V8 크로스","4.5 V8 플랫","3.0 V10 포뮬러","6.5 V12","1.3 로터리"};
+    /** The line under an engine's name: what it is, as the pages called it (A), or how it breathes (B). */
+    private static final String[] A_ABOUT={"직렬 4기통 터보","수평대향 4기통","직렬 6기통","V8 크로스플레인","V8 플랫플레인","V10 레이스카","V12","V트윈 45°"},
+        B_ABOUT={"자연흡기","터보","트윈터보","자연흡기","자연흡기","자연흡기","자연흡기","자연흡기","자연흡기"};
+    public static String about(int kind,int e){return kind==A?A_ABOUT[e]:kind==B?B_ABOUT[e]:"";}
     private static final String[] A_ID={"i4t","b4","i6","v8x","v8f","v10","v12","vt"},B_ID={"i4","b4t","i6t","f6","v8x","v8f","v10","v12","r2"};
-    /** The pages open on V8 플랫플레인. */
+    /** The pages open on the flat-plane V8. */
     static final int A_FIRST=4,B_FIRST=5;
     /** B's exhaust length in metres at 1 (배기관 길이 shows length x this). */
     private static final double[] B_SEC={1.3,1.85,1.05,1.22,1.43,1.7,.5,1.4,1.3};
@@ -24,7 +28,7 @@ public final class SynthSet {
     private static final int[] AMIN={4,0,0,0,0,0,0,0,0},AMAX={50,100,150,200,200,150,150,200,200};
     static final int[][] ADEF={{26,50,25,100,70,80,100,60,60},{30,45,100,100,50,50,100,60,60},{24,38,25,100,50,0,100,90,60},{32,42,40,100,60,0,100,60,60},
         {18,25,25,100,70,0,100,80,60},{8,0,25,100,80,0,100,70,80},{21,28,25,100,50,0,100,80,60},{12,30,25,100,70,0,100,60,60}};
-    private static final String[] BK={"exhaust","intake","mech","turbo","pipe","muffler","rough"},BN={"배기음","흡기음","기계음","터보와 기어","배기관 길이","머플러","연소 편차"};
+    private static final String[] BK={"exhaust","intake","mech","turbo","pipe","muffler","rough"},BN={"배기음","흡기음","기계음","터보와 기어","배기관 길이","머플러","연소 불규칙"};
     private static final int[] BMIN={0,0,0,0,60,0,0},BMAX={160,160,160,160,170,90,30},BSTEP={5,5,5,5,5,5,1},BDEF={100,100,100,100,100,35,10};
     static final int LOOP=0,GRAIN=1,PHYS=2;
 
@@ -32,17 +36,17 @@ public final class SynthSet {
     static final SoundSettings.Row[][] SL_A=new SoundSettings.Row[8][];
     static final SoundSettings.Row[] SL_B=new SoundSettings.Row[7],FIT_A=new SoundSettings.Row[8],FIT_B=new SoundSettings.Row[9];
     static final SoundSettings.Row VIEW_A=c("engine_sound_a_view","듣는 위치",new String[]{"배기구 뒤","운전석","터널"},0),
-        MODE=c("engine_sound_b_mode","만드는 방식",new String[]{"루프","그래뉼러","물리 합성"},PHYS),LOOPS=r("engine_sound_b_loops","루프 수",2,12,1,6),GRAINS=r("engine_sound_b_grain","그레인 길이",1,12,1,4),
-        VIEW_B=c("engine_sound_b_view","듣는 자리",new String[]{"추격","실내","배기구","트랙 옆"},0),SPACE=c("engine_sound_b_space","공간",new String[]{"무향","서킷","터널"},1),
+        MODE=c("engine_sound_b_mode","합성 방식",new String[]{"루프","그래뉼러","물리"},PHYS),LOOPS=r("engine_sound_b_loops","루프 수",2,12,1,6),GRAINS=r("engine_sound_b_grain","그레인 길이",1,12,1,4),
+        VIEW_B=c("engine_sound_b_view","듣는 위치",new String[]{"추격","실내","배기구","트랙 옆"},0),SPACE=c("engine_sound_b_space","공간",new String[]{"무향","서킷","터널"},1),
         /** Both families' own 저음 (owner 12-23: the old sounds' 저음 · 저음 더 · 음악 중 크게 were made for them, these play as their pages do). */
-        BASS=c("engine_sound_synth_bass","저음",new String[]{"원본 그대로","조금 줄임","많이 줄임"},0);
+        BASS=c("engine_sound_synth_bass","저음",new String[]{"원본","조금 줄임","많이 줄임"},0);
     /** BASS: what is cut under this many Hz, 0 = nothing. */
     static final int[] BASS_HZ={0,60,150};
     /** Every setting here; Row.at is its place. */
     public static final SoundSettings.Row[] ROWS;
     static{
         java.util.List<SoundSettings.Row> l=new java.util.ArrayList<SoundSettings.Row>();l.add(KIND);l.add(ENGINE_A);l.add(ENGINE_B);l.add(VIEW_A);
-        String[] fit={"실제","맞춤"};
+        String[] fit={"내 차","엔진 고유"};
         for(int e=0;e<8;e++){SL_A[e]=new SoundSettings.Row[9];for(int k=0;k<9;k++)l.add(SL_A[e][k]=r("engine_sound_a_"+A_ID[e]+"_"+AK[k],AN[k],AMIN[k],AMAX[k],1,ADEF[e][k]));
             l.add(FIT_A[e]=c("engine_sound_a_"+A_ID[e]+"_fit","회전수",fit,e==5?1:0));}   // V10: idles at 3800 of its own, the car's 750 would be a stutter
         for(int k=0;k<7;k++)l.add(SL_B[k]=r("engine_sound_b_"+BK[k],BN[k],BMIN[k],BMAX[k],BSTEP[k],BDEF[k]));
@@ -59,13 +63,16 @@ public final class SynthSet {
         int[] v=new int[ROWS.length];for(int i=0;i<v.length;i++){Object o=m==null?null:m.get(ROWS[i].key);v[i]=o instanceof Integer?ROWS[i].clamp((Integer)o):ROWS[i].def;}return v;}
     /** This process's values: read by VehicleDash (soundLoad, soundPrefs), changed by its settings. */
     public static volatile int[] vals=read(null);
-    /** The rows shown for v, after 소리 종류 and 엔진 (which the settings draw themselves): only the chosen family's, and of 루프 수 ·
-     *  그레인 길이 · 연소 편차 only the one its 만드는 방식 uses, as on the page. */
-    public static SoundSettings.Row[] shown(int[] v){
-        int k=v[KIND.at];if(k==OLD)return new SoundSettings.Row[0];
-        if(k==A){int e=v[ENGINE_A.at];SoundSettings.Row[] s=SL_A[e];return new SoundSettings.Row[]{BASS,VIEW_A,FIT_A[e],s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],s[8]};}
-        int m=v[MODE.at];SoundSettings.Row[] s=SL_B;
-        return new SoundSettings.Row[]{BASS,VIEW_B,SPACE,FIT_B[v[ENGINE_B.at]],MODE,m==LOOP?LOOPS:m==GRAIN?GRAINS:s[6],s[0],s[1],s[2],s[3],s[4],s[5]};
+    /** 소리 조절's 자주 쓰는 것 for v: the listening place, then the sliders heard at once. Both screens (SoundPane, the phone's
+     *  EnginePage) read these two lists. 기존: none (its rows are SettingsLayout's). */
+    public static SoundSettings.Row[] main(int[] v){
+        int k=v[KIND.at];if(k==OLD)return new SoundSettings.Row[0];SoundSettings.Row[] s=k==A?SL_A[v[ENGINE_A.at]]:SL_B;
+        return k==A?new SoundSettings.Row[]{VIEW_A,s[6],s[7],s[8],s[5],s[4],s[1]}:new SoundSettings.Row[]{VIEW_B,s[0],s[1],s[2],s[3],s[5],s[4]};}
+    /** 세부: the rest; of 루프 수 · 그레인 길이 · 연소 불규칙 only the one the 합성 방식 uses, as on the page. */
+    public static SoundSettings.Row[] fine(int[] v){
+        int k=v[KIND.at],m=v[MODE.at];if(k==OLD)return new SoundSettings.Row[0];
+        if(k==A){int e=v[ENGINE_A.at];SoundSettings.Row[] s=SL_A[e];return new SoundSettings.Row[]{FIT_A[e],BASS,s[0],s[2],s[3]};}
+        return new SoundSettings.Row[]{SPACE,MODE,FIT_B[v[ENGINE_B.at]],BASS,m==LOOP?LOOPS:m==GRAIN?GRAINS:SL_B[6]};
     }
     /** What 기본값으로 puts back: A = this engine's sliders and 회전수 (the listening place is for all engines), B = all but its engine, both 저음. */
     public static SoundSettings.Row[] resets(int[] v){

@@ -47,7 +47,7 @@ public final class SettingsLayoutTest {
                 check(h>=40,"cat "+cat+" items tall enough to tap");
             }
         }
-        for(int pc:new int[]{SettingsLayout.SOUND,SettingsLayout.FX,SettingsLayout.NAVI,SettingsLayout.MODE}){   // the − / + panes keep a tappable row and scroll: every row reachable
+        for(int pc:new int[]{SettingsLayout.FX,SettingsLayout.NAVI,SettingsLayout.MODE}){   // the − / + panes keep a tappable row and scroll: every row reachable
         // The 사운드 pane keeps a tappable row and scrolls: every row is reachable when scrolled into the viewport.
         check(SettingsLayout.itemH(pc)>=40,"pane "+pc+" rows tall enough to tap");
         check(SettingsLayout.maxPaneScroll(pc)>0,"the sound pane scrolls (its rows overflow)");
@@ -125,7 +125,7 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.CAT_H>=28,"categories tall enough to tap (28 since 내비 made thirteen rows; 31 with twelve)");
         check(SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1&&SettingsLayout.NAVI_ALPHA==7&&SettingsLayout.NAVI_MINI==SettingsLayout.NAVI_HUD+1&&SettingsLayout.NAVI_SAFETY==SettingsLayout.NAVI_HUD+2&&SettingsLayout.NAVI_ALPHAS.length==SettingsLayout.NAVI_ALPHA_NAMES.length&&SettingsLayout.NAVI_ALPHAS[0]==255&&SettingsLayout.NAVI_PATCH_STATES.length==6&&SettingsLayout.CATS[SettingsLayout.NAVI].equals("내비"),"내비 pane: state, 설치, 원래대로, OSD, 안내 카드, 앞길 지도, 제한속도 · 카메라, opacity (opaque first)");
         // 효과음: the four sounds that are not the engine
-        check(SettingsLayout.count(SettingsLayout.FX)==13&&SettingsLayout.FX_DRAG==SettingsLayout.FX_CLICK+1&&SettingsLayout.count(SettingsLayout.SOUND)==(SettingsLayout.ENGINE_SOUND?SettingsLayout.SOUND_MAIN.length+(SettingsLayout.soundAdv?SettingsLayout.SOUND_MORE.length:0):1)&&SettingsLayout.SOUND_REV==SettingsLayout.SOUND_BOOST+1&&SettingsLayout.SOUND_STEP_LAST==SettingsLayout.SOUND_BUBBLE&&SettingsLayout.SOUND_FAST==SettingsLayout.SOUND_STEP_LAST+1&&SettingsLayout.SOUND_BOOST==SettingsLayout.SOUND_YIELD+1&&SettingsLayout.SOUND_YIELD==SettingsLayout.SOUND_FAST+1,"effects pane, engine sound pane ends at 양보 and 속도 따라 키우기");
+        check(SettingsLayout.count(SettingsLayout.FX)==13&&SettingsLayout.FX_DRAG==SettingsLayout.FX_CLICK+1&&SettingsLayout.count(SettingsLayout.SOUND)==(SettingsLayout.ENGINE_SOUND?0:1)&&SettingsLayout.SOUND_REV==SettingsLayout.SOUND_BOOST+1&&SettingsLayout.SOUND_STEP_LAST==SettingsLayout.SOUND_BUBBLE&&SettingsLayout.SOUND_FAST==SettingsLayout.SOUND_STEP_LAST+1&&SettingsLayout.SOUND_BOOST==SettingsLayout.SOUND_YIELD+1&&SettingsLayout.SOUND_YIELD==SettingsLayout.SOUND_FAST+1,"effects pane, engine sound pane ends at 양보 and 속도 따라 키우기");
         // 차량 색 shown by colour family: every paint once
         {boolean[] seen=new boolean[CarPaint.IDS.length];check(SettingsLayout.PAINT_ORDER.length==CarPaint.IDS.length,"a slot per paint");
             for(int p:SettingsLayout.PAINT_ORDER){check(p>=0&&p<seen.length&&!seen[p],"paint "+p+" once");seen[p]=true;}
@@ -138,7 +138,7 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.screenZone(SettingsLayout.upBtnL()+5)==1&&SettingsLayout.screenZone(SettingsLayout.downBtnL()+5)==2&&SettingsLayout.screenZone(SettingsLayout.upBtnL()-5)==4&&SettingsLayout.screenZone(SettingsLayout.useL()-20)==0
             &&SettingsLayout.useL()+SettingsLayout.USE_W<=SettingsLayout.upBtnL(),"▲, ▼ side by side; the 사용 chip left of them, no 맨 위로 (12-14 owner: the grip drags), the rest of the row nothing");
         check(SettingsLayout.autoScroll(SettingsLayout.TOP+5)<0&&SettingsLayout.autoScroll(SettingsLayout.BOTTOM-5)>0&&SettingsLayout.autoScroll(260)==0,"auto-scroll near the edges only");
-        check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&SettingsLayout.scrolls(SettingsLayout.SOUND)&&SettingsLayout.scrolls(SettingsLayout.FX)&&!SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"the panes that scroll");
+        check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&!SettingsLayout.scrolls(SettingsLayout.SOUND)&&SettingsLayout.scrolls(SettingsLayout.FX)&&!SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"the panes that scroll");
         // 플로팅: size / transparency bars snap to their stops
         check(SettingsLayout.F_SCALES.length==(FloatSettings.SCALE_MAX-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP+1&&SettingsLayout.F_SCALES[(100-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP].equals("100 %"),"배율 stops 80 ... 150 %, 100 % among them");
         for(int r=0;r<SettingsLayout.F_STEP_LABELS.length;r++){float[] m=SettingsLayout.floatStepBox(r,false),p=SettingsLayout.floatStepBox(r,true);   // 크기 tab: − value + per row

@@ -148,7 +148,7 @@ public final class Sheet {
         TextView t=(TextView)v;int s=Math.min(t.getSelectionStart(),t.getSelectionEnd()),e=Math.max(t.getSelectionStart(),t.getSelectionEnd());
         return s>=0&&e>s&&e<=t.getText().length()&&TextDrag.blank(t.getText().subSequence(s,e));}};
     /** Inputs inside a dialog's own view, in the same colours. */
-    private void style(View v){
+    void style(View v){
         if(ROW.equals(v.getTag()))return;
         if(v instanceof TextView){TextView t=(TextView)v;if(!(v instanceof EditText))t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));   // typed text stays as typed (a tile named 부스트 came back Boost)
             if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));

@@ -24,18 +24,19 @@ public final class PhoneSoundTest {
         check(PhoneSoundRule.both(false,true)&&!PhoneSoundRule.both(true,true)&&!PhoneSoundRule.both(false,false)&&!PhoneSoundRule.both(false,null),"never both at once");
         float g=1;int n=0;while(g>0){float w=PhoneSoundRule.step(g,0,1024,44100);check(g-w<.2f,"no jump");g=w;n++;}check(n>=5&&n<=7,"out in about 120 ms: "+n);
         check(PhoneSoundRule.lighter(0,.5)==0&&PhoneSoundRule.lighter(0,.8)==1&&PhoneSoundRule.lighter(1,.8)==2&&PhoneSoundRule.lighter(2,2)==2,"lighter only when it cannot keep up");
-        // the phone's own engine: 직렬 4기통 터보 at the page's values before a choice, all 17 and nothing of the old sounds, kept as text
+        // the phone's own engine: 핫해치 4기통 at the page's values before a choice, all 17 and nothing of the old sounds, kept as text
         Draft d=new Draft(PhoneVoice.ROWS,false);int[] v=SynthSet.read(d.view(PhoneVoice.BASE));
-        check(v[SynthSet.KIND.at]==SynthSet.A&&v[SynthSet.ENGINE_A.at]==0&&PhoneVoice.name(v).equals("직렬 4기통 터보"),"the first engine");
+        check(v[SynthSet.KIND.at]==SynthSet.A&&v[SynthSet.ENGINE_A.at]==0&&PhoneVoice.name(v).equals("핫해치 4기통"),"the first engine");
         int[] def=SynthSet.read(null);for(SoundSettings.Row r:SynthSet.ROWS)check(r==SynthSet.KIND||r==SynthSet.ENGINE_A||v[r.at]==def[r.at],"the page's own value: "+r.key);
-        int n17=0;for(int k=1;k<=2;k++){check(PhoneVoice.ENGINES[k-1].length==SynthSet.engine(k).names.length,"every engine named");
-            for(int e=0;e<PhoneVoice.ENGINES[k-1].length;e++,n17++){d.put(PhoneVoice.BASE,SynthSet.KIND,k);d.put(PhoneVoice.BASE,SynthSet.engine(k),e);
-                Draft back=new Draft(PhoneVoice.ROWS,false);back.load(d.save());int[] w=SynthSet.read(back.view(PhoneVoice.BASE));
-                check(w[SynthSet.KIND.at]==k&&w[SynthSet.engine(k).at]==e&&PhoneVoice.name(w).equals(PhoneVoice.ENGINES[k-1][e][0]),"kept: "+k+" "+e);
-                check(PhoneVoice.name(w).split(" ")[0].equals(SynthSet.engine(k).names[e].split(" ")[0])||k==2&&e==8,"the same engine as the synthesizer's: "+k+" "+e);
-                for(SoundSettings.Row r:PhoneVoice.shown(w))check(!r.key.contains("bass"),"no 저음 row");
-                check(PhoneVoice.shown(w).size()==SynthSet.shown(w).length-1&&PhoneVoice.resets(w).size()==SynthSet.resets(w).length-1,"every other slider");}}
+        int n17=0;for(int k=1;k<=2;k++)for(int e=0;e<SynthSet.engine(k).names.length;e++,n17++){d.put(PhoneVoice.BASE,SynthSet.KIND,k);d.put(PhoneVoice.BASE,SynthSet.engine(k),e);
+            Draft back=new Draft(PhoneVoice.ROWS,false);back.load(d.save());int[] w=SynthSet.read(back.view(PhoneVoice.BASE));
+            check(w[SynthSet.KIND.at]==k&&w[SynthSet.engine(k).at]==e&&PhoneVoice.name(w).equals(SynthSet.engine(k).names[e]),"kept: "+k+" "+e);
+            java.util.List<SoundSettings.Row> all=new java.util.ArrayList<SoundSettings.Row>(PhoneVoice.only(SynthSet.main(w)));all.addAll(PhoneVoice.only(SynthSet.fine(w)));
+            for(SoundSettings.Row r:all)check(!r.key.contains("bass"),"no 저음 row");
+            check(all.size()==SynthSet.main(w).length+SynthSet.fine(w).length-1&&PhoneVoice.resets(w).size()==SynthSet.resets(w).length-1,"every other slider");}
         check(n17==17,"17 engines");
+        {Draft x=new Draft(PhoneVoice.ROWS,false);x.load("engine_sound_kind=2\nengine_sound_b=5\nengine_sound_b_exhaust=120\n");int[] w=SynthSet.read(x.view(PhoneVoice.BASE));
+            check(PhoneVoice.name(w).equals("4.5 V8 플랫")&&w[SoundSettings.row("engine_sound_b_exhaust").at]==120,"an update keeps the engine and its sliders: "+x.save());}
         // the sweep in a recording: late, quieter, a cabin's echoes and road noise over it, by its own rate
         java.util.Random r=new java.util.Random(1223);int rate=LagProbe.RATE,at=12345,span=rate/2;
         for(int noise:new int[]{0,300,1200}){short[] rec=new short[rate];double low=0;

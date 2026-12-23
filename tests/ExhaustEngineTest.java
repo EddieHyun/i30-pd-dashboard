@@ -32,7 +32,11 @@ public final class ExhaustEngineTest {
         float[] over=run(open(),6900,1,3,2);for(float v:over)check(Math.abs(v)<=1,"bounded");
         // the settings
         check(SettingsLayout.SOUND_CALM==19&&SettingsLayout.engine(19)==19&&!SettingsLayout.hasTurbo(19)&&SettingsLayout.engineName(19).equals("차분한 순정+"),"engine 19, no whistle or blow-off of the synth's");
-        for(int r=0;r<=SettingsLayout.SOUND_ADV;r++)for(int k=0;k<=18;k++)check(!SettingsLayout.soundUnused(r,k),"every row as before for engine "+k);
+        int[] fx={SettingsLayout.SOUND_MIX,SettingsLayout.SOUND_POP,SettingsLayout.SOUND_LEAD,SettingsLayout.SOUND_POP_LEN,SettingsLayout.SOUND_LIMITER,SettingsLayout.SOUND_CRACK,SettingsLayout.SOUND_BUBBLE};
+        for(int k=0;k<=18;k++){boolean rec=k>=11&&k<17;   // a recording is played as it is (12-23); 17, 18 go through the synth
+            for(int r:fx)check(SettingsLayout.soundUnused(r,k)==rec,"row "+r+" for engine "+k);
+            check(SettingsLayout.soundUnused(SettingsLayout.SOUND_TURBO,k)==(rec||!SettingsLayout.hasTurbo(k))&&SettingsLayout.soundUnused(SettingsLayout.SOUND_BOV,k)==(rec||!SettingsLayout.hasTurbo(k)),"the whistle and blow-off of a turbo only: "+k);
+            for(int r:new int[]{SettingsLayout.SOUND_VOLUME,SettingsLayout.SOUND_BASS,SettingsLayout.SOUND_LOUD,SettingsLayout.SOUND_PLACE})check(!SettingsLayout.soundUnused(r,k),"always: "+r+" for engine "+k);}
         int n=0;for(int r=0;r<=SettingsLayout.SOUND_ADV;r++)if(SettingsLayout.soundUnused(r,19))n++;
         check(n==10&&!SettingsLayout.soundUnused(SettingsLayout.SOUND_VOLUME,19)&&!SettingsLayout.soundUnused(SettingsLayout.SOUND_LEAD,19)&&!SettingsLayout.soundUnused(SettingsLayout.SOUND_LOUD,19),"10 rows dim: "+n);
         System.out.println("ExhaustEngineTest: "+checks+" checks passed (idle "+db(idle,full)+" dB, steady "+db(cruise,full)+" dB against full throttle, peak "+top+")");

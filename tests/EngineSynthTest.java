@@ -174,12 +174,13 @@ public final class EngineSynthTest {
             check(!java.util.Arrays.equals(la,lb),"limiter cuts at the redline");
             float[] c=new float[30000],d=new float[30000];drive(0,OFF,true,true,low,c);drive(0,new double[]{1,0,0,1},true,true,low,d);
             check(java.util.Arrays.equals(c,d),"no limiter below it");}
-        {   // REV 미리 듣기: held, the virtual engine climbs and shifts up, never past the redline; let go, back to idle in 1st
-            com.veloster.vehicle.RevPreview r=new com.veloster.vehicle.RevPreview();double max=0;int top=0;
-            for(int i=0;i<8*86;i++){r.step(512.0/EngineSynth.RATE,true,6500);max=Math.max(max,r.rpm);top=Math.max(top,r.gear);}
-            check(top>=3&&max<=6500&&r.pedal>.55,"REV climbs and shifts: gear "+top+" max "+max);
-            for(int i=0;i<15*86;i++)r.step(512.0/EngineSynth.RATE,false,6500);
-            check(r.gear==1&&r.rpm<800&&r.pedal<.01,"REV let go: idle in 1st ("+r.gear+", "+r.rpm+")");}
+        {   // 미리듣기: one tap, no finger on it (12-23): up through the gears, let go at the top, idling a second, again; stopped: idle in 1st
+            com.veloster.vehicle.RevPreview r=new com.veloster.vehicle.RevPreview();double max=0,dt=512.0/EngineSynth.RATE;int top=0,runs=0;boolean was=false;
+            for(int i=0;i<40*86;i++){boolean f=r.foot(dt);if(f&&!was)runs++;was=f;r.step(dt,f,6500);max=Math.max(max,r.rpm);top=Math.max(top,r.gear);}
+            check(top>=3&&max<=6500&&runs>=2,"climbs, shifts, begins again: gear "+top+" max "+max+" runs "+runs);
+            for(int i=0;i<15*86;i++)r.step(dt,false,6500);
+            check(r.gear==1&&r.rpm<800&&r.pedal<.01,"stopped: idle in 1st ("+r.gear+", "+r.rpm+")");
+            check(com.veloster.vehicle.RevPreview.still(true,100,0)&&!com.veloster.vehicle.RevPreview.still(true,100,5),"at a standstill only");}
         System.out.println("PASS "+checks+" engine synth checks; lag "+Math.round(plain[0])+" -> "+Math.round(comp[0])+" rpm");
     }
 }
