@@ -12,6 +12,7 @@ public final class SoundSettings {
         public final String key,name,unit;public final int kind,min,max,step,def;public final String[] names;
         /** A CHOICE's stored values when they are not 0..names-1 (FloatSettings: -1 자동, signal numbers); null: the index. */
         public int[] vals;
+        int at=-1;   // SynthSet.ROWS: its place
         Row(String key,String name,int kind,int min,int max,int step,int def,String[] names,String unit){
             this.key=key;this.name=name;this.kind=kind;this.min=min;this.max=max;this.step=step;this.def=def;this.names=names;this.unit=unit;}
         /** A value made valid (as the dashboard clamps what it reads). */
@@ -63,7 +64,7 @@ public final class SoundSettings {
     /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
     public static Row remote(String key){Row r=row(key);return r!=null?r:FloatSettings.row(key);}
     public static Row row(String key){
-        if(key==null)return null;for(Row x:ENGINE)if(x.key.equals(key))return x;for(Row x:FX)if(x.key.equals(key))return x;return null;
+        if(key==null)return null;for(Row x:ENGINE)if(x.key.equals(key))return x;for(Row x:FX)if(x.key.equals(key))return x;for(Row x:SynthSet.ROWS)if(x.key.equals(key))return x;return null;
     }
     /** A stored value as an int (Boolean: 1 / 0; missing or wrong type: the row's default). */
     public static int get(java.util.Map<String,Object> m,Row r){

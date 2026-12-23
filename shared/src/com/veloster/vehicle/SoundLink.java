@@ -161,6 +161,7 @@ final class SoundLink {
         out.writeDouble(s.popRate);out.writeDouble(s.turboVol);out.writeDouble(s.bovVol);out.writeDouble(s.lead);out.writeDouble(s.engineMix);
         out.writeDouble(s.limiterVol);out.writeDouble(s.crackVol);out.writeDouble(s.bubbleVol);out.writeDouble(s.popLen);
         out.writeInt(EnginePackIn.gen);
+        out.writeInt(EngineSound.synthRate);int[] v=s.synth;out.writeInt(v.length);for(int x:v)out.writeInt(x);
     }
     static void applySettings(DataInputStream in,EngineSound s)throws IOException{
         EngineSound.fast=in.readBoolean();EngineSound.yieldMode=in.readInt();EngineSound.boostLevel=in.readInt();EngineSound.place=in.readInt();
@@ -170,6 +171,8 @@ final class SoundLink {
         s.popRate=in.readDouble();s.turboVol=in.readDouble();s.bovVol=in.readDouble();s.lead=in.readDouble();s.engineMix=in.readDouble();
         s.limiterVol=in.readDouble();s.crackVol=in.readDouble();s.bubbleVol=in.readDouble();s.popLen=in.readDouble();
         EnginePackIn.gen=in.readInt();
+        EngineSound.synthRate=in.readInt();int n=in.readInt();if(n!=SynthSet.ROWS.length)throw new IOException("settings "+n);
+        int[] was=s.synth,v=was;for(int i=0;i<n;i++){int y=in.readInt();if(y!=v[i]){if(v==was)v=was.clone();v[i]=y;}}if(v!=was)s.synth=v;   // the same array while nothing changed: nothing allocated
     }
 
     // ---- the :sound process's side

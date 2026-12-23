@@ -749,6 +749,8 @@ public final class PitRenderer {
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
+                    SoundSettings.Row fam=t2==SettingsLayout.SPK_KIND?SynthSet.KIND:t2==SettingsLayout.SPK_ENGINE?SynthSet.engine(SettingsLayout.soundKind()):null;
+                    if(fam!=null){name=fam.names[i];sel=i==SynthSet.vals[fam.at];break;}
                     int en=t2==SettingsLayout.SPK_ENGINE?SettingsLayout.engineAt(i):0,cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_ENGINE?soundEngine:t2==SettingsLayout.SPK_EXHAUST?soundExhaust:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
                     name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_ENGINE?SettingsLayout.engineName(en):t2==SettingsLayout.SPK_EXHAUST?SettingsLayout.SOUND_EXHAUSTS[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=(t2==SettingsLayout.SPK_ENGINE?en:i)==cur;break;}
@@ -764,12 +766,17 @@ public final class PitRenderer {
                         sw=sel?1:0;value=UiText.t("학습")+" "+PowerCurve.shared().shade(profile.redline).pct+" %";break;}
                     name=i==SettingsLayout.RPM_SHIFT?"변속 목표":"레드라인";
                     sub=i==SettingsLayout.RPM_SHIFT?"레이스 SHIFT ▲ · F1 LED":"SHIFT 경고 · 빨간 구간";break;
-                case SettingsLayout.SOUND:{
+                case SettingsLayout.SOUND:{SoundSettings.Row syn=SettingsLayout.synth(cat,i);
                     if(!SettingsLayout.ENGINE_SOUND){name="엔진 사운드";dim=true;value="사용 안 함";}
                     else if(i==SettingsLayout.SOUND_ON){name="엔진 사운드";sub="항상 = 플로팅 창에서도";seg=SettingsLayout.TRI;segSel=!soundOn?0:SettingsLayout.floatSound?2:1;}
                     else if(i==SettingsLayout.SOUND_ADV){name="고급";sub="지연 보정 · 반응 속도 · 터보 · 시험 줄";value=SettingsLayout.soundAdv?"▲":"▼";}
                     else if(i==SettingsLayout.SOUND_PLACE){name="소리 위치";dim=!soundOn||soundRoute!=0;sub="스피커";seg=SettingsLayout.SOUND_PLACES;segSel=SettingsLayout.placeIndex(EngineSound.place);}
                     else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;sub=soundRoute==0?"소리 위치 따름":"시험 · 다른 헤드유닛용";value=SettingsLayout.SOUND_ROUTES[soundRoute];}
+                    else if(i==SettingsLayout.SOUND_KIND){name="소리 종류";dim=!soundOn;value=UiText.t(SynthSet.KINDS[SettingsLayout.soundKind()])+"  ›";}
+                    else if(i==SettingsLayout.SOUND_RESET){name="기본값으로";dim=!soundOn;sub=SettingsLayout.soundKind()==SynthSet.A?"이 엔진 슬라이더 · 회전수":"슬라이더 · 방식 · 자리 · 공간";value="";}
+                    else if(syn!=null){name=syn.name;dim=!soundOn;
+                        if(syn.kind==SoundSettings.CHOICE){seg=syn.names;segSel=SynthSet.vals[syn.at];if(syn.key.endsWith("_fit"))sub="맞춤 = 엔진 고유 회전수로";}}
+                    else if(i==SettingsLayout.SOUND_ENGINE&&SettingsLayout.soundKind()!=SynthSet.OLD){SoundSettings.Row er=SynthSet.engine(SettingsLayout.soundKind());name="엔진";dim=!soundOn;value=UiText.t(er.names[SynthSet.vals[er.at]])+"  ›";}
                     else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=UiText.t(SettingsLayout.engineName(soundEngine))+(soundEngine>=SettingsLayout.SOUND_SYNTH&&soundEngine<SettingsLayout.SOUND_LOOPS&&!EnginePackIn.ready?" · "+UiText.t("음원팩 없음"):"")+"  ›";}
                     else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_EXHAUSTS[soundExhaust])+"  ›";}   // a sheet like 엔진 (12-14)
                     else if(i==SettingsLayout.SOUND_FAST){sel=EngineSound.fast;name="소리 반응 속도";dim=!soundOn;sub="소리 끊기면 보통으로";value=EngineSound.fast?"빠름":"보통";}
@@ -784,7 +791,7 @@ public final class PitRenderer {
                     else{name=SOUND_ROW_NAMES[i-SettingsLayout.SOUND_VOLUME];sub=SOUND_ROW_SUBS[i-SettingsLayout.SOUND_VOLUME];
                         boolean noTurbo=(i==SettingsLayout.SOUND_TURBO||i==SettingsLayout.SOUND_BOV)&&!SettingsLayout.hasTurbo(soundEngine);
                         dim=!soundOn||noTurbo;}
-                    if(SettingsLayout.ENGINE_SOUND&&SettingsLayout.soundUnused(i,soundEngine)){dim=true;sub="이 엔진에는 안 쓰임";}
+                    if(SettingsLayout.ENGINE_SOUND&&SettingsLayout.soundKind()==SynthSet.OLD&&SettingsLayout.soundUnused(i,soundEngine)){dim=true;sub="이 엔진에는 안 쓰임";}
                     break;}
                 case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10), then the chime and the effects
                     if(i==SettingsLayout.FX_BEEP){name="변속 알림음";sub="변속 목표에서 · 항상 = 플로팅에서도";seg=SettingsLayout.TRI;segSel=!beepOn?0:SettingsLayout.floatBeep?2:1;}
@@ -885,10 +892,11 @@ public final class PitRenderer {
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices
                 else text(c,UiText.t(sub),tx,t+h/2+17,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
             if(step){
-                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
+                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):cat==SettingsLayout.SOUND?SettingsLayout.synth(cat,i)!=null?synthValue(SettingsLayout.synth(cat,i)):soundValue(i):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 if(rw!=null)rw.value=v;
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
+                if(SettingsLayout.slider(cat,i)){slideBar(c,SettingsLayout.synth(cat,i),t+h/2,dim);continue;}
                 boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME;
                 if(!dim&&stepChanged(cat,i)){defBox[0]=SettingsLayout.defL();defBox[1]=t+(h-SettingsLayout.DEF_H)/2;defBox[2]=defBox[0]+SettingsLayout.DEF_W;defBox[3]=defBox[1]+SettingsLayout.DEF_H;
                     chip(c,defBox,UiText.t(chime?"끔":"기본값"),null,false,false);}   // only while it differs: the chime's turns it off
@@ -1794,7 +1802,17 @@ public final class PitRenderer {
     }
     /** A settings − / + button: wide, the sign large and centred in the accent (the small grey sign was easy to miss). */
     /** The sound sheet's title, by SettingsLayout.spick. */
-    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","엔진","배기"};
+    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","엔진","배기","소리 종류"};
+    /** A synthesizer value as shown: made again only when a value or the language changed. */
+    private final String[] synText=new String[SynthSet.ROWS.length];private int[] synFor;private String synLang;
+    private String synthValue(SoundSettings.Row r){
+        int[] v=SynthSet.vals;if(v!=synFor||!UiText.language().equals(synLang)){synFor=v;synLang=UiText.language();java.util.Arrays.fill(synText,null);}
+        String s=synText[r.at];if(s==null)s=synText[r.at]=SynthSet.shownText(r,v[r.at],v);return s;}
+    /** The slider's bar: the part under the value filled, its default a mark. */
+    private void slideBar(Canvas c,SoundSettings.Row r,float cy,boolean dim){
+        float l=SettingsLayout.BAR_L,w=SettingsLayout.BAR_R-l,x=l+w*(SynthSet.vals[r.at]-r.min)/(r.max-r.min),d=l+w*(r.def-r.min)/(r.max-r.min);
+        box(c,l,cy-3,l+w,cy+3,0xff2a3338);if(x>l)box(c,l,cy-3,x,cy+3,dim?0xff566068:BLUE);
+        box(c,d-1,cy-10,d+1,cy+10,MUTED);paint.setColor(T(dim?0xff566068:WHITE));c.drawCircle(x,cy,10,paint);}
     /** A 켬 / 끔 switch (12-10), right edge r, centred on cy: filled with the knob right while on. */
     private void drawSwitch(Canvas c,float r,float cy,boolean on,boolean dim){drawSwitch(c,r,cy,SettingsLayout.SW_W,SettingsLayout.SW_H,on,dim);}
     private void drawSwitch(Canvas c,float r,float cy,float w,float h,boolean on,boolean dim){

@@ -272,6 +272,25 @@ public final class VehicleDash extends View implements Runnable {
     private long introStart;
     private float downX,downY;
     /** The choice cell (SettingsLayout.segHit) both ends of the tap are on, or -1. */
+    /** A synthesizer setting: shown, heard and (e) saved. */
+    private void synthPut(SoundSettings.Row r,int x,SharedPreferences.Editor e){
+        int[] v=SynthSet.vals.clone();v[r.at]=r.clamp(x);SynthSet.vals=v;if(sound!=null)sound.synth=v;if(e!=null)e.putInt(r.key,v[r.at]);}
+    /** The slider under the finger (SettingsLayout.slider's bar), null: none; held: past 16 px sideways it follows, saved on the way up. */
+    private SoundSettings.Row slide;private boolean sliding;
+    private SoundSettings.Row slideAt(float x,float y){
+        if(!picker||!editing||settingsPane()!=SettingsLayout.SOUND||floatEdit>=0||!SettingsLayout.ENGINE_SOUND||!SettingsLayout.onBar(x))return null;
+        int i=SettingsLayout.row(SettingsLayout.SOUND,SettingsLayout.item(SettingsLayout.SOUND,x,y,settingsScroll));return SettingsLayout.slider(SettingsLayout.SOUND,i)?SettingsLayout.synth(SettingsLayout.SOUND,i):null;}
+    /** MOVE and UP of a finger that went down on a slider's bar; true: taken (the pane does not scroll). A tap on the bar goes there too. */
+    private boolean slideTouch(int act,float x,float y){
+        if(slide==null)return false;
+        if(act==MotionEvent.ACTION_CANCEL){if(sliding)synthSave(slide);slide=null;sliding=false;return false;}
+        if(!sliding&&act==MotionEvent.ACTION_MOVE){if(Math.abs(y-downY)>=10&&Math.abs(y-downY)>Math.abs(x-downX)){slide=null;return false;}   // a scroll that began on the bar
+            if(Math.abs(x-downX)<10)return true;sliding=true;touching=false;}
+        synthPut(slide,SynthSet.at(slide,SettingsLayout.barAt(x)),null);invalidate();
+        if(act==MotionEvent.ACTION_UP){synthSave(slide);slide=null;sliding=false;touching=false;}
+        return true;
+    }
+    private void synthSave(SoundSettings.Row r){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt(r.key,SynthSet.vals[r.at]).apply();}
     private int segTap(float x,int n){int k=SettingsLayout.segHit(x,n);return k==SettingsLayout.segHit(downX,n)?k:-1;}
     private long lastDiagnostic,lastFullDiagnostic;
     /** Frame cost since the last diagnostics line (logcat VehicleDash every 5 s), to judge the heavier layouts on the car. */
@@ -572,6 +591,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The saved 엔진 사운드 choices into the view (then applySound): at start, and on TEST set of a sound key. */
     private void soundLoad(SharedPreferences p){
         try{soundOn=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false);
+            SynthSet.vals=SynthSet.read(p.getAll());
             soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));
             SettingsLayout.soundMyCar=EngineSound.myCarThere();soundEngine=SettingsLayout.engine(p.getInt("engine_sound_engine",0));
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
@@ -595,10 +615,11 @@ public final class VehicleDash extends View implements Runnable {
         EngineSound.smooth=Math.max(0,Math.min(100,p.getInt("engine_sound_smooth",0)))/100.0;
         EngineSound.ring44=p.getInt("engine_sound_ring44",0)==1;
         EngineSound.lateOld=p.getInt("engine_sound_late_old",0)==1;
+        EngineSound.synthRate=p.getInt("engine_sound_synth_rate",44100)<44100?22050:44100;
     }
     /** Hands the saved sound choices to the audio thread. */
     private void applySound(){
-        sound.volume(soundVal(SettingsLayout.SOUND_VOLUME));sound.engineMix(soundVal(SettingsLayout.SOUND_MIX));sound.voice(soundEngine,soundExhaust);
+        sound.volume(soundVal(SettingsLayout.SOUND_VOLUME));sound.engineMix(soundVal(SettingsLayout.SOUND_MIX));sound.voice(soundEngine,soundExhaust);sound.synth=SynthSet.vals;
         sound.trims(soundVal(SettingsLayout.SOUND_POP),soundVal(SettingsLayout.SOUND_TURBO),soundVal(SettingsLayout.SOUND_BOV),soundVal(SettingsLayout.SOUND_LEAD));
         sound.trialFx(soundVal(SettingsLayout.SOUND_LIMITER),soundVal(SettingsLayout.SOUND_CRACK),soundVal(SettingsLayout.SOUND_BUBBLE),soundVal(SettingsLayout.SOUND_POP_LEN));
     }
@@ -1218,7 +1239,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The saved 엔진 사운드 choices onto the synth (the view's applySound, from the preferences). */
     private static void soundPrefs(SharedPreferences p,EngineSound s){
         try{int[] v=new int[SOUND_KEYS.length];for(int k=0;k<v.length;k++)v[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));
-            int b=SettingsLayout.SOUND_VOLUME;s.volume(v[0]);s.engineMix(v[SettingsLayout.SOUND_MIX-b]);
+            int b=SettingsLayout.SOUND_VOLUME;s.synth=SynthSet.vals=SynthSet.read(p.getAll());s.volume(v[0]);s.engineMix(v[SettingsLayout.SOUND_MIX-b]);
             SettingsLayout.soundMyCar=EngineSound.myCarThere();s.voice(SettingsLayout.engine(p.getInt("engine_sound_engine",0)),Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0))));
             s.trims(v[SettingsLayout.SOUND_POP-b],v[SettingsLayout.SOUND_TURBO-b],v[SettingsLayout.SOUND_BOV-b],v[SettingsLayout.SOUND_LEAD-b]);
             s.trialFx(v[SettingsLayout.SOUND_LIMITER-b],v[SettingsLayout.SOUND_CRACK-b],v[SettingsLayout.SOUND_BUBBLE-b],v[SettingsLayout.SOUND_POP_LEN-b]);
@@ -2073,6 +2094,18 @@ public final class VehicleDash extends View implements Runnable {
                     while(SystemClock.uptimeMillis()<end){keep[k++%keep.length]=new byte[256*1024];n++;if((n&15)==0)SystemClock.sleep(2);}
                     testLog("TEST gc done: "+n+" x 256 KB in "+secs+" s");}},"test-gc").start();
                 testLog("TEST gc "+secs+" s");return;}
+            if(verb.equals("synthbench")){   // the two synthesizers' CPU on this head unit (owner 12-23): into memory, no output is opened
+                if(moving){testLog("TEST refused synthbench: driving");return;}
+                if(!SynthRig.there()){testLog("TEST synthbench: no library here (the old sounds play)");return;}
+                final String only=w.length>1?w[1].toLowerCase(java.util.Locale.US):"all";final int rate=w.length>2&&w[2].equals("22050")?22050:44100;
+                if(!only.equals("a")&&!only.equals("b")&&!only.equals("all")){testLog("TEST synthbench [a|b|all] [22050]");return;}
+                new Thread(new Runnable(){public void run(){long t0=SystemClock.uptimeMillis();
+                    testLog("TEST synthbench "+rate+" Hz"+(SynthRig.neon()?" neon":" no neon")+", ms of CPU per s of sound, "+android.os.Build.CPU_ABI+", "+Runtime.getRuntime().availableProcessors()+" cores");
+                    for(int k=SynthSet.A;k<=SynthSet.B;k++){if(!only.equals("all")&&only.equals("a")!=(k==SynthSet.A))continue;
+                        String[] n=k==SynthSet.A?SynthSet.A_ENGINES:SynthSet.B_ENGINES;
+                        for(int e=0;e<n.length;e++){double[] r=SynthRig.bench(k-1,e,rate,1.5);if(r==null){testLog("TEST synthbench: not enough memory");return;}
+                            testLog("TEST synthbench "+(k==SynthSet.A?"a":"b")+" "+n[e]+": "+Math.round(r[0]*1000)+(k==SynthSet.A?"":" physics, "+Math.round(r[1]*1000)+" loops, "+Math.round(r[2]*1000)+" grains, bake "+Math.round(r[3]*1000)+" / "+Math.round(r[4]*1000)+" ms"));}}
+                    testLog("TEST synthbench done in "+(SystemClock.uptimeMillis()-t0)/1000+" s");}},"test-synth").start();return;}
             if(verb.equals("hscan")||verb.equals("bt")){final boolean bt=verb.equals("bt");String how=w.length>1?w[1]:"";
                 if(how.equals("back")){if(bt)CarBtOut.uncut();else HSCAN_CUT.end(now);testLog("TEST "+verb+" back");return;}
                 if(!bt&&how.equals("stop")){Thread f=fakeRun;if(f!=null&&f.getName().equals("test-hscan-play"))fakeRun=null;testLog("TEST hscan stop"+(f==null?": none playing":""));return;}
@@ -2267,6 +2300,7 @@ public final class VehicleDash extends View implements Runnable {
     private static String rowKey(int pane,PitRenderer.Row r){
         String[] ns=pane==SettingsLayout.MODE?new String[]{"MODE_"}:pane==SettingsLayout.RPM?new String[]{"RPM_"}:pane==SettingsLayout.SOUND?new String[]{"SOUND_"}:pane==SettingsLayout.FX?new String[]{"FX_"}
             :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE","PAINT_TRANS"}:new String[0];
+        if(SettingsLayout.synth(pane,r.i)!=null)return SettingsLayout.synth(pane,r.i).key;   // a synthesizer's row: its settings key
         String k=ns.length==0?null:TestShortcut.key(SettingsLayout.class,r.i,ns);return k!=null?k:"#"+r.p;
     }
     private static String shown(PitRenderer.Row r){
@@ -2334,6 +2368,7 @@ public final class VehicleDash extends View implements Runnable {
             if(SettingsLayout.stepRow(pane,i)){float by=tp+(h-SettingsLayout.STEP_H)/2;
                 t.add(k+".minus",name+" −","",SettingsLayout.stepMinusL(),by,SettingsLayout.stepMinusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
                 t.add(k+".plus",name+" +","",SettingsLayout.stepPlusL(),by,SettingsLayout.stepPlusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
+                if(SettingsLayout.slider(pane,i)){t.add(k+".bar",name,"",SettingsLayout.BAR_L,by,SettingsLayout.BAR_R,by+SettingsLayout.STEP_H,A|Taps.SWIPE);continue;}
                 float dy=tp+(h-SettingsLayout.DEF_H)/2;t.add(k+".default",name+" "+UiText.t("기본값"),"",SettingsLayout.defL(),dy,SettingsLayout.defL()+SettingsLayout.DEF_W,dy+SettingsLayout.DEF_H,A);}
             if(rw!=null&&rw.seg!=null)for(int g=0;g<rw.seg.length;g++){float sy=tp+(h-SettingsLayout.SEG_H)/2;
                 t.add(k+".seg"+g,UiText.t(rw.seg[g]),g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
@@ -2506,6 +2541,7 @@ public final class VehicleDash extends View implements Runnable {
             removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;touching=true;downX=x;downY=y;lastMoveY=y;header.down(x,y);
             if(!blocked&&!picker&&header.onStrip(x,y))postDelayed(clusterHold,600);
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
+            slide=slideAt(x,y);sliding=false;
             gripRow=-1;dragRow=-1;removeCallbacks(dragTick);
             if(picker&&editing&&pickSlot<0&&SettingsLayout.spick<0&&floatEdit<0&&settingsCat==SettingsLayout.SOUND&&SettingsLayout.ENGINE_SOUND&&soundOn
                 &&SettingsLayout.row(SettingsLayout.SOUND,SettingsLayout.item(SettingsLayout.SOUND,x,y,SettingsLayout.rowScroll(SettingsLayout.SOUND)?settingsScroll:0))==SettingsLayout.SOUND_REV){RevPreview.held=true;invalidate();}   // REV 미리 듣기: held while the finger is down
@@ -2521,6 +2557,7 @@ public final class VehicleDash extends View implements Runnable {
             removeCallbacks(musicHold);musicHeld=false;musicDir=!blocked&&!picker&&symmetric?renderer.musicHoldDir(x,y):0;if(musicDir!=0)postDelayed(musicHold,450);
             return true;
         }
+        if(slideTouch(event.getAction(),x,y))return true;
         if(event.getAction()==MotionEvent.ACTION_MOVE&&gripRow>=0){   // a row held by its grip: drag it once the finger has moved
             if(dragRow<0&&Math.abs(y-downY)>=16){dragRow=gripRow;touching=false;postDelayed(dragTick,30);}
             if(dragRow>=0){dragY=y;invalidate();}
@@ -2607,6 +2644,8 @@ public final class VehicleDash extends View implements Runnable {
                 if(i>=SettingsLayout.spickCount(t))SettingsLayout.spick=-1;
                 else if(t==SettingsLayout.SPK_BEEP){beepSound=i;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);}
                 else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
+                else if(t==SettingsLayout.SPK_KIND){synthPut(SynthSet.KIND,i,e);settingsScroll=Math.min(settingsScroll,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));sound.play(soundWanted()?soundRoute:-1);}
+                else if(t==SettingsLayout.SPK_ENGINE&&SettingsLayout.soundKind()!=SynthSet.OLD)synthPut(SynthSet.engine(SettingsLayout.soundKind()),i,e);
                 else if(t==SettingsLayout.SPK_ENGINE){soundEngine=SettingsLayout.engineAt(i);applySound();e.putInt("engine_sound_engine",soundEngine);sound.play(soundWanted()?soundRoute:-1);}
                 else if(t==SettingsLayout.SPK_EXHAUST){soundExhaust=Math.min(i,EngineSynth.exhausts()-1);applySound();e.putInt("engine_sound_exhaust",soundExhaust);sound.play(soundWanted()?soundRoute:-1);}
                 else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔
@@ -2692,7 +2731,12 @@ public final class VehicleDash extends View implements Runnable {
                         e.putInt("engine_sound_place",EngineSound.place);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}
-                    else if(SettingsLayout.soundUnused(i,soundEngine))break;   // dim: its saved value is the other engines'
+                    else if(i==SettingsLayout.SOUND_KIND){SettingsLayout.spick=SettingsLayout.SPK_KIND;break;}   // the sheet
+                    else if(i==SettingsLayout.SOUND_RESET){for(SoundSettings.Row q:SynthSet.resets(SynthSet.vals))synthPut(q,q.def,e);break;}
+                    else if(SettingsLayout.synth(SettingsLayout.SOUND,i)!=null){SoundSettings.Row q=SettingsLayout.synth(SettingsLayout.SOUND,i);int x0=SynthSet.vals[q.at];
+                        if(q.kind==SoundSettings.CHOICE){int sg=segTap(x,q.names.length);if(sg>=0)synthPut(q,sg,e);break;}
+                        int z=SettingsLayout.stepZone(x);if((z==1||z==2)&&z==SettingsLayout.stepZone(downX))synthPut(q,SynthSet.step(q,x0,z),e);break;}   // the bar: synthSlide
+                    else if(SettingsLayout.soundKind()==SynthSet.OLD&&SettingsLayout.soundUnused(i,soundEngine))break;   // dim: its saved value is the other engines'
                     else if(i==SettingsLayout.SOUND_BASS){int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                         int hz=SettingsLayout.bassStep((int)EngineSound.toneCut,z);EngineSound.toneCut=hz;e.putInt("engine_sound_hpf",hz);
                         if(EngineSound.bass>0){EngineSound.bass=0;e.putInt("engine_sound_bass",0);}}   // the hidden 저음 더 moved the cut itself: off, so the step is what plays

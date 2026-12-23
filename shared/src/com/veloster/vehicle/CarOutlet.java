@@ -274,6 +274,7 @@ public final class CarOutlet {
         if(ui!=null)for(java.util.Map.Entry<String,?> e:ui.entrySet()){Object v=e.getValue();
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
+        if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);   // always there: how a phone knows this car has the synthesizers (SoundSheet)
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back
         if(!m.equals(cfg)){cfg=java.util.Collections.unmodifiableMap(m);cfgSeq++;}
     }

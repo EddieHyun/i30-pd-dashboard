@@ -355,6 +355,16 @@ public final class TabsPreview {
         SettingsLayout.spick=SettingsLayout.SPK_ENGINE;rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);save(out,"9_settings_sheet_engine",rec,model,now,false,false);
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_sheet_engine_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");SettingsLayout.spick=-1;
         SettingsLayout.spick=SettingsLayout.SPK_EXHAUST;save(out,"9_settings_sheet_exhaust",rec,model,now,false,false);SettingsLayout.spick=-1;   // 배기: a sheet like 엔진 (12-14)
+        {   // 소리 종류 (owner 12-23): its sheet, each synthesizer's engines and sliders, one with values moved
+            java.util.Map<String,Object> m=new java.util.HashMap<String,Object>();SettingsLayout.spick=SettingsLayout.SPK_KIND;save(out,"9_settings_sheet_kind",rec,model,now,false,false);
+            for(int k=0;k<3;k++){m.put("engine_sound_kind",k);SynthSet.vals=SynthSet.read(m);
+                SettingsLayout.spick=SettingsLayout.SPK_ENGINE;save(out,"9_settings_synth"+k+"_engines",rec,model,now,false,false);SettingsLayout.spick=-1;
+                for(int s=0,y=0;s<4;s++,y+=300){float max=SettingsLayout.maxPaneScroll(SettingsLayout.SOUND);rec.setOrder(null,Math.min(y,max));save(out,"9_settings_synth"+k+"_"+s,rec,model,now,false,false);
+                    if(k>0){com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_synth"+k+"_"+s+"_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");}if(y>=max)break;}
+                rec.setOrder(null,0);}
+            m.put("engine_sound_kind",1);m.put("engine_sound_a",5);m.put("engine_sound_a_v10_pipe",50);m.put("engine_sound_a_v10_pops",0);m.put("engine_sound_a_v10_turbo",100);SynthSet.vals=SynthSet.read(m);
+            rec.setOrder(null,200);save(out,"9_settings_synth1_moved",rec,model,now,false,false);rec.setOrder(null,0);SynthSet.vals=SynthSet.read(null);
+        }
         SettingsLayout.soundAdv=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_adv",rec,model,now,false,false);rec.setOrder(null,0);SettingsLayout.soundAdv=false;   // 고급 open, scrolled to its end
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_dev_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.devOpen=false;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner

@@ -15,6 +15,7 @@ import com.veloster.vehicle.EngineSynth;
 import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.FloatSettings;
 import com.veloster.vehicle.SoundSettings;
+import com.veloster.vehicle.SynthSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,7 +50,10 @@ final class SoundSheet implements ApplyBar.Src {
     private Map<String,Object> draft(){return draftMap();}
     private List<SoundSettings.Row> all(){List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();
         if(floating){for(SoundSettings.Row r:FloatSettings.ROWS)l.add(r);return l;}
-        for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);return l;}
+        for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);for(SoundSettings.Row r:SynthSet.ROWS)l.add(r);return l;}
+    /** The car has the two synthesizers (it always sends 소리 종류 then): an older car shows only the old sounds, as before. */
+    private boolean synths(){return a.cfg.car.containsKey(SynthSet.KIND.key);}
+    private int[] synth(Map<String,Object> d){return SynthSet.read(d);}
     /** Rows the phone changed and the car does not have yet. */
     List<SoundSettings.Row> changed(){Draft d=dr();boolean was=!d.isEmpty();List<SoundSettings.Row> l=d.changed(a.cfg.car);if(was&&d.isEmpty())saveDraft();return l;}
     static String value(SoundSettings.Row r,int v){
@@ -69,7 +73,12 @@ final class SoundSheet implements ApplyBar.Src {
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
         items.add("## 엔진 사운드");acts.add(null);
         int en=SoundSettings.get(d,SoundSettings.row("engine_sound_engine"));List<SoundSettings.Row> ch=changed();
-        for(SoundSettings.Row r:SoundSettings.ENGINE)if(ch.contains(r)||!SoundSettings.unused(r.key,en))row(items,acts,r,d);   // the rows this engine uses, and what waits to be sent
+        final int[] v=synth(d);final boolean syn=synths()&&v[SynthSet.KIND.at]!=SynthSet.OLD;
+        for(SoundSettings.Row r:SoundSettings.ENGINE){
+            if(r.key.equals("engine_sound_engine")&&synths()){row(items,acts,SynthSet.KIND,d);
+                if(syn){row(items,acts,SynthSet.engine(v[SynthSet.KIND.at]),d);for(SoundSettings.Row x:SynthSet.shown(v))row(items,acts,x,d);
+                    items.add("기본값으로");acts.add(new Runnable(){public void run(){for(SoundSettings.Row x:SynthSet.resets(v))put(x,x.def);open();}});}}
+            if(ch.contains(r)||(syn?!SynthSet.oldOnly(r.key):!SoundSettings.unused(r.key,en)))row(items,acts,r,d);}   // the rows this engine uses, and what waits to be sent
         if(!floating){   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car (EnginePackOut)
             if(EnginePackOut.carHas<0)EnginePackOut.ask(a);
             items.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);acts.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});}
@@ -92,12 +101,13 @@ final class SoundSheet implements ApplyBar.Src {
         if(r.kind==SoundSettings.CHOICE&&r.names.length<=5){   // a few choices: chips (점검 5단계, P6)
             SettingsScreen.Chips c=new SettingsScreen.Chips(r.name,r.names,r.index(v),ch,new MainActivity.Pick(){public void picked(int i){put(r,r.value(i));open();}});
             items.add(c.key());acts.add(c);return;}
-        items.add((ch?"▶ ":"")+(r.key.equals("engine_sound")?"켜기":r.name)+" — "+value(r,v)+(r.kind==SoundSettings.BOOL?"":Sheet.OPENS));   // ›: a list opens (a switch does not)   // ▶: changed, not sent (the row lit); Sheet translates each side. 엔진 사운드's switch: 켜기 under its heading of the same name (owner 12-12); the bar and the answers keep the full name
+        items.add((ch?"▶ ":"")+(r.key.equals("engine_sound")?"켜기":r.name)+" — "+(slider(r)?SynthSet.shownText(r,v,synth(d)):value(r,v))+(r.kind==SoundSettings.BOOL?"":Sheet.OPENS));   // ›: a list opens (a switch does not)   // ▶: changed, not sent (the row lit); Sheet translates each side. 엔진 사운드's switch: 켜기 under its heading of the same name (owner 12-12); the bar and the answers keep the full name
         acts.add(new Runnable(){public void run(){edit(r);}});
     }
     void edit(final SoundSettings.Row r){
         final Map<String,Object> d=draft();int v=SoundSettings.get(d,r);
         if(r.kind==SoundSettings.BOOL){put(r,v!=0?0:1);open();return;}
+        if(slider(r)){slide(r,v,synth(d));return;}
         final List<Integer> vals=new ArrayList<Integer>();
         if(r.kind==SoundSettings.CHOICE)for(int i=0;i<r.names.length;i++)vals.add(r.value(i));
         else{if(r.key.equals("speed_chime_kmh")){vals.add(0);for(int k=com.veloster.vehicle.SpeedChime.MIN;k<=r.max;k+=r.step)vals.add(k);}
@@ -105,6 +115,18 @@ final class SoundSheet implements ApplyBar.Src {
         String[] names=new String[vals.size()];
         for(int i=0;i<names.length;i++)names[i]=(vals.get(i)==v?"▶ ":"")+tr(value(r,vals.get(i)))+(r.kind==SoundSettings.RANGE&&vals.get(i)==r.def?" · "+tr("기본"):"");
         a.choose(r.name,names,new MainActivity.Pick(){public void picked(int i){put(r,vals.get(i));open();}});
+    }
+    private static boolean slider(SoundSettings.Row r){return r.at>=0&&r.kind==SoundSettings.RANGE;}
+    /** A synthesizer's slider: the page's range and step. */
+    private void slide(final SoundSettings.Row r,int v,final int[] all){
+        final float dp=a.getResources().getDisplayMetrics().density;LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+        final TextView t=new TextView(a);t.setTextSize(18);t.setGravity(Gravity.CENTER);t.setPadding(0,0,0,(int)(10*dp));t.setText(SynthSet.shownText(r,v,all));box.addView(t);
+        final int[] now={v};final SeekBar s=new SeekBar(a);s.setMax((r.max-r.min)/r.step);s.setProgress((v-r.min)/r.step);box.addView(s);
+        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int p,boolean u){now[0]=r.min+p*r.step;t.setText(SynthSet.shownText(r,now[0],all));}
+            public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+        a.dlg(r.name).setView(box).setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){put(r,now[0]);open();}})
+            .setNeutralButton("기본값",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){put(r,r.def);open();}}).setNegativeButton("닫기",null).show();
     }
     /** A draft value; 플로팅: never the window off with 내 앱's button hidden (put back, said why). */
     void put(SoundSettings.Row r,int v){
@@ -155,7 +177,7 @@ final class SoundSheet implements ApplyBar.Src {
             g[i].setOnClickListener(new View.OnClickListener(){public void onClick(View v){pv.gear=k;for(int j=0;j<7;j++)g[j].setChecked(j==k);}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.rightMargin=i<6?(int)(4*dp):0;gears.addView(g[i],lp);}
         LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=(int)(10*dp);box.addView(gears,gl);
-        final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr(SoundSettings.get(draft(),SoundSettings.row("engine_sound_engine"))>=com.veloster.vehicle.SettingsLayout.SOUND_SYNTH?"이 엔진은 차에서만 · 폰은 기본 소리":"바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
+        final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr(synths()&&synth(draft())[SynthSet.KIND.at]!=SynthSet.OLD||SoundSettings.get(draft(),SoundSettings.row("engine_sound_engine"))>=com.veloster.vehicle.SettingsLayout.SOUND_SYNTH?"이 엔진은 차에서만 · 폰은 기본 소리":"바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
         playing=new TreeMap<String,Object>(draft());
         Object rl=a.cfg.car.get("redline");pv.redline=rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;
         final android.app.Dialog dl=a.dlg("미리듣기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();

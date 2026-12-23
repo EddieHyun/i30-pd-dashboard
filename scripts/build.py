@@ -189,6 +189,10 @@ def main():
         archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         for name, data in assets.items():
             archive.writestr(name, data, compress_type=zipfile.ZIP_DEFLATED)
+        # 엔진 사운드's synthesizers (shared/native): built beforehand by scripts/build_native.py and committed (tests/test_native.py
+        # checks that they belong to the sources); Android unpacks the one for its CPU at install
+        for so in sorted((app / "jniLibs").glob("*/*.so")):
+            archive.write(so, "lib/" + so.relative_to(app / "jniLibs").as_posix(), compress_type=zipfile.ZIP_DEFLATED)
     print("Created unsigned APK: " + str(target))
     print("Not installable as-is. See docs/BUILD.md for API17 signing and vehicle compatibility limits.")
 

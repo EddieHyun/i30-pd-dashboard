@@ -31,7 +31,7 @@ public final class SettingsSheetTest {
         // a tap on a sound plays it with the same channel and volume as before
         check(v.contains("beepSound=i;e.putInt(\"shift_beep_sound\",beepSound);beep.play(")&&v.contains("SpeedChime.sound=i;e.putInt(\"speed_chime_sound\",i);beep.playChime("),"a sound plays when picked, same keys");
         // 고급: 출력 경로 stays in view (owner 12-10), every row once, the trial rows folded
-        boolean[] seen=new boolean[SettingsLayout.SOUND_ADV+1];
+        boolean[] seen=new boolean[SettingsLayout.SOUND_KIND+1];
         for(int x:SettingsLayout.SOUND_MAIN){check(!seen[x],"row "+x+" once");seen[x]=true;}
         for(int x:SettingsLayout.SOUND_MORE){check(!seen[x],"row "+x+" once");seen[x]=true;}
         for(int x=0;x<seen.length;x++)check(seen[x],"엔진 사운드 row "+x+" shown or under 고급");
