@@ -18,18 +18,19 @@ public final class GaugeRenderer extends PlateKit {
     public static final float GRID_T=53,GRID_B=93;
     private static final int MAX=24;   // Pages.MAX_GAUGES
     private GaugeLayout layout;private boolean dense;
-    static float min(int i,String u){return i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT?-max(i,u):i==Telemetry.BAT_TEMP?-20:"G".equals(u)?-2:i==Telemetry.CAT_TEMP?0:"°C".equals(u)?-40:i==Telemetry.STEERING?-540:i==Telemetry.SPARK?-20:i==Telemetry.STEER_TORQUE?-5:i==Telemetry.YAW?-50:i==Telemetry.SHIFT_HINT?-7:0;}
+    static float min(int i,String u){return i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT?-max(i,u):i==Telemetry.BAT_TEMP?-20:"G".equals(u)?-2:i==Telemetry.CAT_TEMP||i==Telemetry.DPF_TEMP||i==Telemetry.EGT_CAT?0:"°C".equals(u)?-40:i==Telemetry.STEERING?-540:i==Telemetry.SPARK?-20:i==Telemetry.STEER_TORQUE?-5:i==Telemetry.YAW?-50:i==Telemetry.SHIFT_HINT?-7:0;}
     static float max(int i,String u){
         if(i>=Telemetry.TCS&&i<=Telemetry.ABS)return 1;
         if(i==Telemetry.ELSD)return 6553.5f;if(i==Telemetry.GRADE)return Telemetry.gradeUnit==1?Tiles.GRADE_SPAN_DEG:Tiles.GRADE_SPAN;
         if(i==Telemetry.BAT_VOLTAGE)return 18;if(i==Telemetry.BAT_CURRENT)return Tiles.BAT_SPAN;if(i==Telemetry.BAT_TEMP)return 60;if(i==Telemetry.STEERING_SPEED)return 1020;
+        if(i==Telemetry.DPF_TEMP||i==Telemetry.EGT_CAT)return Tiles.EGT_SPAN;if(i==Telemetry.DPF_SOOT)return Tiles.SOOT_SPAN;if(i==Telemetry.DPF_DP)return Tiles.DPF_DP_SPAN;   // the diesel's, as its tile bars
+        if(i==Telemetry.DPF_SINCE_KM||i==Telemetry.DPF_AVG_KM)return 1000;if(i==Telemetry.YAW)return 50;if(i==Telemetry.SHIFT_HINT)return 7;if(i==Telemetry.ODOMETER)return 999999;   // before the units and the lamps (0 / 1, from DOOR_DRIVER on) below
         if("psi".equals(u))return 60;
         if("rpm".equals(u))return 8000;if("km/h".equals(u))return 300;if("%".equals(u))return 100;
         if(i==Telemetry.CLUTCH_ODD||i==Telemetry.CLUTCH_EVEN)return 250;if(i==Telemetry.CAT_TEMP)return 1000;if("°C".equals(u))return 160;if("G".equals(u))return 2;if("PS".equals(u)||"hp".equals(u))return 350;
         if(i==Telemetry.TORQUE)return Telemetry.displayValue(i,500);if(i!=Telemetry.STEER_TORQUE&&("Nm".equals(u)||"N·m".equals(u)))return 500;if("kPa".equals(u))return 250;
         if("bar".equals(u))return i==10?100:2.5f;if(i==Telemetry.STEERING)return 540;
         if(i==Telemetry.RANGE)return 800;if(i==Telemetry.SPARK)return 50;if(i==Telemetry.STEER_TORQUE)return 5;if(i==Telemetry.BRAKE_SWITCH||i>=Telemetry.DOOR_DRIVER)return i==Telemetry.WIPER?2:1;if("L/h".equals(u))return 40;if("km/L".equals(u))return 30;
-        if(i==Telemetry.DPF_SINCE_KM||i==Telemetry.DPF_AVG_KM)return 1000;if(i==Telemetry.YAW)return 50;if(i==Telemetry.SHIFT_HINT)return 7;if(i==Telemetry.ODOMETER)return 999999;
         return i==8?7:100;   // gear: the 7DCT has 7 forward gears
     }
     private static String axis(float value){return Fmt.f(value==(int)value?"%.0f":"%.1f",value);}

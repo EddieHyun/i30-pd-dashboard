@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1224b] 2026-12-24
+디젤 게이지: 배기 온도 700 °C, DPF 포집량 20 g까지 | Diesel gauges: exhaust to 700 °C, soot to 20 g
+디젤 게이지: 재생 후 거리 1000 km, 차압 50 kPa까지 | Diesel gauges: 1000 km since regen, DPF pressure 50 kPa
+
 [car test-1224a] 2026-12-24
 퍼포먼스: 새 모습, 속도 · 기어 · RPM 크게 | Performance: new look, larger speed, gear and RPM
 게이지: 새 모습, 숫자 칸에 최근 1분 추이 | Gauges: new look, last minute's trend in number cells
@@ -995,6 +999,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.26] 2026-12-24
+디젤 게이지: 눈금 최대값을 실제 범위로 | Diesel gauges: scales match the real range
 
 [phone 2.25] 2026-12-24
 퍼포먼스 · 게이지 · 기록: 차와 같은 새 모습 | Performance, Gauges, Records: the car's new look

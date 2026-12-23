@@ -136,6 +136,13 @@ public final class FaceOverlapTest {
         Theme.select("n");pc.reset();
     }
 
+    /** The diesel's 게이지 scales: its tile bars' own, and a distance goes past 1 km (they stood at 160 °C, 1 g and 1 km, the needle at the end). */
+    static void scales(){
+        for(int s:new int[]{Telemetry.DPF_TEMP,Telemetry.EGT_CAT,Telemetry.DPF_SOOT,Telemetry.DPF_DP}){String u=Telemetry.UNITS[s];float lo=GaugeRenderer.min(s,u),hi=GaugeRenderer.max(s,u);
+            check(Tiles.fraction(s,lo)==0&&Tiles.fraction(s,hi)==1,Telemetry.LABELS[s]+" "+lo+" to "+hi+": not its tile bar's scale");}
+        for(int s:new int[]{Telemetry.DPF_SINCE_KM,Telemetry.DPF_AVG_KM})check(GaugeRenderer.max(s,Telemetry.UNITS[s])==1000,Telemetry.LABELS[s]+" to "+GaugeRenderer.max(s,Telemetry.UNITS[s]));
+    }
+
     /** 숫자's last minute: only what came, broken where nothing did. */
     static void trend(){
         Telemetry m=new Telemetry();long t=1_000_000;float[] o=new float[2000];int s=2;long hole=Telemetry.staleMs(s);
@@ -153,7 +160,7 @@ public final class FaceOverlapTest {
         long t=50_000_000;PitRenderer.stillOn=false;   // one pass: what is over what
         LambdaCluster.FACE_BOLD=android.graphics.Typeface.createFromFile("apps/dashboard/res/raw/chakra_petch_bold.ttf");   // the scales' figures, as the apps load it
         String[] only=System.getProperty("face.only","ko,en").split(",");
-        trend();
+        trend();scales();
         try{for(String lang:only){UiText.configure(lang,lang);t+=1_000_000_000L;
                 performance(lang,t);records(lang,t+300_000_000L);gauges(lang,t+500_000_000L);}}
         finally{UiText.configure("ko","ko");}

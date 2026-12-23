@@ -162,13 +162,16 @@ public final class Tiles {
     static final int GRADE_SPAN=15,GRADE_SPAN_DEG=8;
     /** 배터리 전류's scale either way, A. */
     static final int BAT_SPAN=50;
+    /** The diesel's scales from 0, for the tile bars and 게이지 alike: exhaust °C (ED03 and 21 03 read 99 to 1300, a regeneration runs
+     *  near 600), soot g (as a DAG3 counts it: 9 to 13 seen, a regeneration starts by about 16), DPF delta pressure kPa (ED03 reads to 110). */
+    static final int EGT_SPAN=700,SOOT_SPAN=20,DPF_DP_SPAN=50;
     /** Where the reading sits on the tile's bar, 0..1, NaN for signals without a sensible scale. */
     public static float fraction(int s,float v){
         float lo,hi;
         if(s==0){lo=0;hi=8000;}else if(s==Telemetry.OIL_ECU||s==1){lo=40;hi=140;}else if(s==2){lo=40;hi=120;}else if(s==Telemetry.INTAKE){lo=0;hi=80;}
         else if(s==Telemetry.AMBIENT){lo=-20;hi=40;}else if(s==Telemetry.CAT_TEMP){lo=0;hi=900;}
-        else if(s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN){lo=0;hi=250;}else if(s==Telemetry.DPF_TEMP||s==Telemetry.EGT_CAT){lo=0;hi=700;}
-        else if(s==Telemetry.DPF_SOOT){lo=0;hi=20;}else if(s==Telemetry.DPF_DP){lo=0;hi=50;}
+        else if(s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN){lo=0;hi=250;}else if(s==Telemetry.DPF_TEMP||s==Telemetry.EGT_CAT){lo=0;hi=EGT_SPAN;}
+        else if(s==Telemetry.DPF_SOOT){lo=0;hi=SOOT_SPAN;}else if(s==Telemetry.DPF_DP){lo=0;hi=DPF_DP_SPAN;}
         else if(s==Telemetry.BOOST){lo=-0.2f;hi=2f;}else if(s==10){lo=0;hi=100;}else if(s==Telemetry.BAT_VOLTAGE){lo=10;hi=15;}   // boost: -0.2 to 2.0 bar (owner 12-16, BoostCluster.LO), the PD's idle (about -0.02) a sliver near the start
         else if(s>=Telemetry.TPMS_FL&&s<=Telemetry.TPMS_RR){lo=0;hi=45;}else if(s>=Telemetry.TIRE_TEMP_FL&&s<=Telemetry.TIRE_TEMP_RR){lo=0;hi=90;}else if(s==11||s==12||s==CORNER_MAX_LAT){return Float.isNaN(v)?Float.NaN:Math.abs(v)/1.5f;}
         else if(s==Telemetry.BAT_TEMP){lo=-20;hi=60;}else if(s==Telemetry.BAT_CURRENT)return Math.abs(v)/BAT_SPAN;
