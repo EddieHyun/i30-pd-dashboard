@@ -5,7 +5,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 
 /** N앰프 (from upstream e06f4977 · c62ab394): a player face with the music session's waveform and 32-band spectrum
- *  (AmpCapture: the Visualizer on the stock player's session only), the iPod's next tracks (IpodQueueReader), and ten
+ *  (AmpCapture: the Visualizer on the stock player's session only), the iPod's play order or the USB titles (AmpLibrary), and ten
  *  read-only vehicle sliders. Transport keys go to the active stock player (VehicleDash.requestMedia). On the PD: the oil
  *  slider is the ECU oil temperature, power and torque are the computed ones; no wheel preview (the PD's TUNE wheel is
  *  not read); TCS / ESC / ABS keys show the PD's OFF / warning lamps (Telemetry: no control activity on the PD). */
@@ -35,17 +35,12 @@ final class NAmpCluster extends ClusterKit {
     private float fall=1;
     private float sensitivity;
     AmpSpectrum spectrum;
-    String[] next;
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
-        super.trim();resetPeaks();peak=false;face=recycle(face);spectrum=null;next=null;playing=false;
-        source=last=lastArtist=titleLine="";movingUntil=0;position=-1;count=0;
-        java.util.Arrays.fill(history,null);java.util.Arrays.fill(times,null);
-        java.util.Arrays.fill(rows,null);java.util.Arrays.fill(lengths,null);
-        rate=rowCount=0;
-        selected=status=-1;temperatures=false;cmd=NONE;
+        // out of sight: the picture and the readers' data go; the peaks, the tracks played and what is picked stay (from upstream 4b9485ce)
+        super.trim();face=recycle(face);spectrum=null;queue=null;playing=false;movingUntil=0;position=-1;rate=rowCount=0;cmd=NONE;resetList();
     }
     static int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
@@ -55,8 +50,8 @@ final class NAmpCluster extends ClusterKit {
         String title=music==null?"":music.title;
         String artist=music==null?"":music.artist;
         if(!source.equals(input)){
-            source=input;last=lastArtist=titleLine="";count=0;next=null;
-            movingUntil=0;position=-1;selected=-1;
+            source=input;last=lastArtist=titleLine="";count=0;queue=null;
+            movingUntil=0;position=-1;resetList();
         }
         if(!last.equals(title)||!lastArtist.equals(artist)){
             if(!last.isEmpty()&&(!last.equals(title)||!artist.isEmpty()&&!lastArtist.isEmpty())){
@@ -64,7 +59,7 @@ final class NAmpCluster extends ClusterKit {
                 System.arraycopy(times,0,times,1,times.length-1);times[0]=duration;
                 history[0]=titleLine;count=Math.min(history.length,count+1);
             }
-            if(!last.equals(title)){selected=-1;movingUntil=0;position=-1;}
+            if(!last.equals(title)){resetList();movingUntil=0;position=-1;}
             last=title;lastArtist=artist;
             titleLine=artist.isEmpty()?title:artist+" - "+title;
         }
@@ -72,7 +67,9 @@ final class NAmpCluster extends ClusterKit {
         if(music==null||music.playState>=0||pos<position)movingUntil=0;
         else if(position>=0&&pos>position&&music.timeAgeMs>=0)movingUntil=now+1600-music.timeAgeMs;
         position=pos;
-        playing=music!=null&&(music.playState==1||now<movingUntil)&&(len<=0||pos<len);
+        // Bluetooth: MediaState judges by the position, not the stock flag (climbing = playing, two reports at one place =
+        // paused, at once). Past the end while it still climbs: the length is the track before's (from upstream afe7f018).
+        playing=music!=null&&(music.playState==1||now<movingUntil)&&(len<=0||pos<len||pos>len&&music.playState==1&&"Bluetooth".equals(source));
         long secs=pos<0?-1:(remaining&&len>0?Math.max(0,len-pos):pos)/1000;
         if(second!=secs){second=secs;time=secs<0?"--:--":(secs<600?"0":"")+MediaState.time(secs*1000);}
         if(total!=len){total=len;duration=len>0?MediaState.time(len):"--:--";}
@@ -323,39 +320,60 @@ final class NAmpCluster extends ClusterKit {
         }
     }
 
-    private final String[] rows=new String[13],lengths=new String[13];
-    private int selected=-1,rowCount,nowRow;
-    private void add(String name,String len){rows[rowCount]=name;lengths[rowCount++]=len;}
+    // The playlist (from upstream 4b9485ce): the whole iPod play order or the USB titles, else the tracks played here; a
+    // finger drags it, its bar too (scroll). VISIBLE_ROWS are drawn, however long it is.
+    private static final int VISIBLE_ROWS=11,LIST_TOP=118,ROW_HEIGHT=22;
+    private int selected=-1,rowCount,nowRow,first=-1,rangeStart=-1,rangeTotal=-1;
+    private float top;
+    private boolean showHistory;
+    private String range="";
+    private AmpQueue queue;
+    private void resetList(){first=selected=rangeStart=-1;}
+    void setQueue(AmpQueue q){if(q!=queue){queue=q;resetList();}}
+    private int maxFirst(){return Math.max(0,rowCount-VISIBLE_ROWS);}
     private void list(Canvas c){
-        rowCount=0;
-        int future=next==null?0:next.length;
-        int recent=Math.min(count,12-Math.max(1,future));
-        for(int i=recent-1;i>=0;i--)add(history[i],times[i]);
-        nowRow=rowCount;
-        add(titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine,duration);
-        if(next!=null)for(String name:next)add(name,"");
-        if(selected>=rowCount)selected=-1;
-        int focus=selected<0?Math.max(0,nowRow):selected;
-        for(int i=0;i<rowCount;i++){
-            int y=96+i*22;
+        boolean historyOnly=showHistory||queue==null;
+        rowCount=historyOnly?count+1:queue.titles.length;
+        nowRow=historyOnly?count:queue.current;
+        if(first<0)top=first=Math.max(0,nowRow-2);
+        if(first>maxFirst())top=first=maxFirst();
+        int end=Math.min(rowCount,first+VISIBLE_ROWS);
+        if(rangeStart!=first||rangeTotal!=rowCount){rangeStart=first;rangeTotal=rowCount;range=(first+1)+"–"+end+" / "+rowCount;}
+        String label=historyOnly?t("최근 재생"):queue.ids==null?t("USB · 제목순"):nowRow<0?t("iPod · 위치 미확인"):t("iPod · 재생 목록");
+        bold(c,label,510,110,13,GOLD,Paint.Align.LEFT);
+        mono(c,range,770,110,range.length()>15?11:13,STEEL,Paint.Align.RIGHT);
+        fill(c,505,114,774,115,0xff333744);
+        int focus=selected<0?nowRow:selected;
+        int left=rowCount>=10000?562:rowCount>=1000?552:rowCount>=100?544:536;
+        for(int i=first;i<end;i++){
+            int y=LIST_TOP+(i-first)*ROW_HEIGHT;
             boolean chosen=i==focus;
-            if(chosen)fill(c,504,y,775,y+22,BLUE);
+            if(chosen)fill(c,504,y,775,y+ROW_HEIGHT,BLUE);
             int ink=i==nowRow?WHITE:GREEN;
-            String number=(i+1)+".";
-            mono(c,number,531,y+16,14,ink,Paint.Align.RIGHT);
-            float w=lengths[i].isEmpty()?232:187;
-            if(chosen)marquee(c,rows[i],536,y+16,w,15,ink,Typeface.DEFAULT,25);
+            String name,len="";
+            if(i==nowRow){name=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;len=duration;}
+            else if(historyOnly){name=history[count-1-i];len=times[count-1-i];}
+            else{name=queue.titles[i];if(name==null){name="--";ink=HI;}}   // a row the stock player did not name keeps its place
+            mono(c,(i+1)+".",left-5,y+16,14,ink,Paint.Align.RIGHT);
+            float w=(len.isEmpty()?768:723)-left;
+            if(chosen)marquee(c,name,left,y+16,w,15,ink,Typeface.DEFAULT,25);
             else{
-                c.save();c.clipRect(536,y,536+w,y+22);
-                text(c,rows[i],536,y+16,15,ink,Paint.Align.LEFT,Typeface.DEFAULT);c.restore();
+                c.save();c.clipRect(left,y,left+w,y+ROW_HEIGHT);
+                text(c,name,left,y+16,15,ink,Paint.Align.LEFT,Typeface.DEFAULT);c.restore();
             }
-            if(!lengths[i].isEmpty())mono(c,lengths[i],771,y+16,14,ink,Paint.Align.RIGHT);
+            if(!len.isEmpty())mono(c,len,771,y+16,14,ink,Paint.Align.RIGHT);
         }
-        if(next==null)text(c,t("다음 곡 정보 없음"),510,111+22*rowCount,14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
-        int y=94+focus*280/Math.max(1,rowCount-1);
+        if(queue==null&&end-first<VISIBLE_ROWS)text(c,t("다음 곡 정보 없음"),510,LIST_TOP+16+ROW_HEIGHT*(end-first),14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
+        int y=94+Math.round(280f*first/Math.max(1,maxFirst()));
         fill(c,781,y,792,y+32,0xff93763d);
         rim(c,781,y,792,y+32,0xffffe290,0xff5b4424);
         fill(c,784,y+3,788,y+28,0xffd3b66d);
+    }
+    /** A finger down at (downX, downY) moved to y, dy since its last move: the list follows it, or its bar goes there. */
+    boolean scroll(float downX,float downY,float y,float dy){
+        if(!playlist||maxFirst()==0||downX<500||downY<92||downY>(status>=0?381:411))return false;
+        top=clamp(downX>=768?maxFirst()*(y-110)/280:top-dy/ROW_HEIGHT,0,maxFirst());
+        first=Math.round(top);selected=-1;return true;
     }
 
     // The PD sends the TCS / ESC OFF lamps and the ABS warning (Telemetry 22-24), not control activity: lit = that lamp.
@@ -416,8 +434,10 @@ final class NAmpCluster extends ClusterKit {
                 else{status=key==status?-1:key;temperatures=false;}
             }else if(y>=381&&status>=0)status=-1;
             else if(!playlist)playlist=true;
-            else if(y>=96&&y<=411){
-                int row=(int)(y-96)/22;
+            else if(y<90){if(queue!=null){showHistory=!showHistory;resetList();}}   // its title: 최근 재생 / the whole list
+            else if(y<LIST_TOP)resetList();   // back to the track playing
+            else if(y<360){
+                int row=first+(int)(y-LIST_TOP)/ROW_HEIGHT;
                 selected=row>=rowCount||row==selected?-1:row;
             }
             return true;

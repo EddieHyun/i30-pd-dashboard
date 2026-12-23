@@ -1749,18 +1749,18 @@ public final class VehicleDash extends View implements Runnable {
     /** 모드 색: the drive mode's accent over the theme, from the one sample (the dashboard's frame, the floating window's tick). */
     public static void modeLook(Telemetry.Sample s){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor?m:-1);Theme p=themePreview;Theme.show(p!=null?p:Theme.forMode(m));}   // 모드 테마: the mode's theme (Crossfade fades it in)
     public static void modeLook(Telemetry.Sample[] q){modeLook(q!=null&&q.length>Telemetry.DRIVE_MODE?q[Telemetry.DRIVE_MODE]:null);}
-    // ---- N앰프 (from upstream e06f4977 · c62ab394): the Visualizer and the iPod queue only while it shows -------------
+    // ---- N앰프 (from upstream e06f4977 · c62ab394): the Visualizer and the iPod / USB list only while it shows -------------
     private AmpCapture ampCapture;
-    private IpodQueueReader ampQueue;
+    private AmpLibrary ampQueue;
     private void ampTick(long now){
-        if(ampCapture==null){ampCapture=new AmpCapture();ampQueue=new IpodQueueReader();}
+        if(ampCapture==null){ampCapture=new AmpCapture();ampQueue=new AmpLibrary();}
         NAmpCluster a=renderer.amp;
-        a.next=ampQueue.update(activity.getApplicationContext(),mediaState.snapshot(now),now);
+        a.setQueue(ampQueue.update(activity.getApplicationContext(),mediaState.snapshot(now),now));
         a.spectrum=ampCapture.select(a.session());   // 0 (paused, radio, CarPlay ...): no capture
     }
     private void stopAmp(){
         if(ampCapture==null)return;
-        ampCapture.select(0);ampQueue.clear();renderer.amp.spectrum=null;renderer.amp.next=null;
+        ampCapture.select(0);ampQueue.clear();renderer.amp.spectrum=null;renderer.amp.setQueue(null);
     }
     private void requestMedia(int command){if(!blocked)mediaKey(activity,command,activity);}
     /** A media key (-1 previous, 1 next, 2 play, 3 pause, 4 stop, 5 mute, 0 play/pause toggle) to the source shown, off the
@@ -2524,6 +2524,10 @@ public final class VehicleDash extends View implements Runnable {
             settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(settingsCat),settingsScroll-(y-lastMoveY)));lastMoveY=y;
             if(Math.abs(y-downY)>=10)touching=false;   // a drag that scrolls is not a tap
             invalidate();return true;
+        }
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&!blocked&&!picker&&renderer.ampShown()){   // N앰프's playlist follows the finger
+            if(touching&&Math.abs(y-downY)<12)return true;
+            if(renderer.amp.scroll(downX,downY,y,y-lastMoveY)){touching=false;lastMoveY=y;invalidate();return true;}
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&header.move(x,y,event.getEventTime())){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;invalidate();return true;}
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;}return true;}

@@ -68,7 +68,7 @@ public final class PitRenderer {
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
     private final TrainCluster train=new TrainCluster();private final ApexCluster apex=new ApexCluster();   // 파워트레인 (36)
-    final NAmpCluster amp=new NAmpCluster();   // N앰프 (39): VehicleDash gives it the spectrum and the next tracks
+    final NAmpCluster amp=new NAmpCluster();   // N앰프 (39): VehicleDash gives it the spectrum and the playlist
     /** N앰프 on screen now (VehicleDash: the Visualizer runs only then). */
     public boolean ampShown(){return symmetric&&more(page)==amp;}
     private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),train,apex,new BoostCluster(),amp};   // RetroCluster: 레트로 8종 (upstream 6289e95)
