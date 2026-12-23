@@ -24,7 +24,7 @@ public final class SynthSet {
     private static final double[] B_SEC={1.3,1.85,1.05,1.22,1.43,1.7,.5,1.4,1.3};
     /** A's nine sliders (rig.c P_A order): key, name, hint, least, most, unit; each engine's defaults (synth_a.html E[].d). Steps of 1. */
     private static final String[] AK={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},
-        AN={"배기관 길이","머플러","헤더 길이 편차","연소 불규칙","백파이어","터보","배기음","흡기음","기계음"};
+        AN={"배기관 길이","머플러","헤더 길이 편차","연소 불규칙","팝 빈도","터보","배기음","흡기음","기계음"};
     private static final int[] AMIN={4,0,0,0,0,0,0,0,0},AMAX={50,100,150,200,200,150,150,200,200};
     static final int[][] ADEF={{26,50,25,100,70,80,100,60,60},{30,45,100,100,50,50,100,60,60},{24,38,25,100,50,0,100,90,60},{32,42,40,100,60,0,100,60,60},
         {18,25,25,100,70,0,100,80,60},{8,0,25,100,80,0,100,70,80},{21,28,25,100,50,0,100,80,60},{12,30,25,100,70,0,100,60,60}};

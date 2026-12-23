@@ -23,6 +23,8 @@ public class SynthSetTest {
         Set<String> keys=new HashSet<String>();for(SoundSettings.Row r:SynthSet.ROWS){check(keys.add(r.key)&&r.key.startsWith("engine_sound_")&&SoundSettings.row(r.key)==r&&r.def>=r.min&&r.def<=r.max&&(r.max-r.min)%r.step==0&&(r.def-r.min)%r.step==0,r.key);
             check(CarOutlet.synced(r.key),"the phone may set "+r.key);}
         for(SoundSettings.Row r:SoundSettings.ENGINE)check(!keys.contains(r.key),"no old key taken: "+r.key);
+        // owner 12-24: 로드's pops slider is called as the old sounds' one; its key, range and stored value stay
+        SoundSettings.Row pop=SoundSettings.row("engine_sound_a_v10_pops");check(pop.name.equals("팝 빈도")&&pop.min==0&&pop.max==200&&pop.def==80&&with("engine_sound_a_v10_pops",135)[pop.at]==135,"팝 빈도: the name only");
         // stored, read back, wrong values
         int[] v=with("engine_sound_kind",1,"engine_sound_a",5,"engine_sound_a_v10_pipe",50,"engine_sound_a_v8f_pipe",7,"engine_sound_a_v10_pops","x","engine_sound_a_view",9);
         check(v[SynthSet.ENGINE_A.at]==5&&v[SoundSettings.row("engine_sound_a_v10_pipe").at]==50&&v[SoundSettings.row("engine_sound_a_v8f_pipe").at]==7&&v[SoundSettings.row("engine_sound_a_v10_pops").at]==80&&v[SoundSettings.row("engine_sound_a_view").at]==2,"per engine, wrong types and ranges mended");
