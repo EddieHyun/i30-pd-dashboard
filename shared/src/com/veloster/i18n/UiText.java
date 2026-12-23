@@ -462,7 +462,6 @@ public final class UiText {
         EN.put("결빙 주의","Ice possible");
         EN.put("경고","Warning");
         EN.put("경고 때 소리","Beep on warning");
-        EN.put("경고 시 소리","Sound on warning");
         EN.put("경고등 꺼짐","Lamp off");
         EN.put("경고등 요청","Warning lamp requested");
         EN.put("경고등 켜진 뒤","Since the lamp came on");
@@ -500,6 +499,7 @@ public final class UiText {
         EN.put("계단 회전 곡선","Stepped rev curve");
         EN.put("계속","Continue");
         EN.put("계속 누르기","Keep holding");
+        EN.put("계속 울림","Repeat");
         EN.put("고급","Advanced");
         EN.put("고급유","Premium");
         EN.put("고기삼거리","Gogi fork");
@@ -1010,7 +1010,9 @@ public final class UiText {
         EN.put("뒤로","Back");
         EN.put("뒤로 이동 (→)","Move back (→)");
         EN.put("뒤오","RR");
+        EN.put("뒤오 온도","RR temp");
         EN.put("뒤왼","RL");
+        EN.put("뒤왼 온도","RL temp");
         EN.put("뒷문","Rear doors");
         EN.put("드래그","Drag");
         EN.put("드래그 출발 트리","Drag start tree");
@@ -1126,6 +1128,7 @@ public final class UiText {
         EN.put("모드 색 켬 · 누르면 끔","Mode colour on · tap to turn off");
         EN.put("모드 화면","Mode screen");
         EN.put("모드를 바꾸면 아래 화면으로","Changing mode opens the screen below");
+        EN.put("모드별 색상","Drive mode colours");
         EN.put("모든 값","All values");
         EN.put("모든 값 한눈에","All values");
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
@@ -1861,7 +1864,9 @@ public final class UiText {
         EN.put("앞길 지도","Road map");
         EN.put("앞바퀴","Front wheels");
         EN.put("앞오","FR");
+        EN.put("앞오 온도","FR temp");
         EN.put("앞왼","FL");
+        EN.put("앞왼 온도","FL temp");
         EN.put("앞으로 이동 (←)","Move forward (←)");
         EN.put("액셀","Throttle");
         EN.put("앨범 아트","Album art");
@@ -2860,6 +2865,10 @@ public final class UiText {
         EN.put("최고 속도 이번 / 직전","Top speed this / last");
         EN.put("최고 온도","Max temp");
         EN.put("최고 횡G","Peak lat G");
+        EN.put("최고값","Peaks");
+        EN.put("최고값 지우기","Clear peaks");
+        EN.put("최고값 지움","Peaks cleared");
+        EN.put("최고값 지움 · 차 포함","Peaks cleared, car too");
         EN.put("최근","Recent");
         EN.put("최근 10초","Last 10 s");
         EN.put("최근 2분","Last 2 min");
@@ -2955,6 +2964,7 @@ public final class UiText {
         EN.put("칸 추가","Add tile");
         EN.put("칸 편집","Edit tiles");
         EN.put("칸 편집 안내","Edit tiles");
+        EN.put("칸 표시","Tile display");
         EN.put("칸을 누르면 값 바꾸기","Tap a cell to change its value");
         EN.put("칸을 눌러 값 선택","Tap a cell to pick its value");
         EN.put("캠 위치 센서 A(흡기) 간헐 불량","Cam position sensor A (intake) intermittent");
@@ -3247,6 +3257,7 @@ public final class UiText {
         EN.put("학습","learned");
         EN.put("한 단 내림 · 레브 매칭","One down · rev match");
         EN.put("한 단 올림","One up");
+        EN.put("한 번","Once");
         EN.put("한 번 더","Tap again");
         EN.put("한 번 더 누르면 초기화","Tap again to reset");
         EN.put("한계령","Hangyeryeong");
@@ -3290,6 +3301,7 @@ public final class UiText {
         EN.put("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고","All screen · floating · unit · sound settings · no records or service");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
+        EN.put("화면 누르기: 경고음 멈춤","Tap the screen: silence the beep");
         EN.put("화면 모습","Screen look");
         EN.put("화면 목록","Screen list");
         EN.put("화면 바꾸기","Change screen");

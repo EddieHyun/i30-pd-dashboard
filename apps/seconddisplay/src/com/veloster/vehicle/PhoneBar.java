@@ -83,7 +83,7 @@ public final class PhoneBar extends ClusterKit {
         // at no step: the battery. Before, the first step with the battery won: at 300 dp, 1 dp short, step 0 dropped ⚙ and the
         // battery fit in its place, though step 4 shows both (the phone's fonts decided it).
         for(int keep:new int[]{3,1,2})for(tight=0;tight<=4;tight++){float a=place1(w,l,r);
-            if(((keep&1)==0||in.editing||wd[SET]>0)&&((keep&2)==0||in.batt<0||wd[BATT]>0))return a;}
+            if(((keep&1)==0||wd[SET]>0)&&((keep&2)==0||in.batt<0||wd[BATT]>0))return a;}
         tight=0;return place1(w,l,r);   // no room even squeezed (under ~250 dp): the bar as without the battery
     }
     private float place1(float w,float l,float r){
@@ -119,7 +119,7 @@ public final class PhoneBar extends ClusterKit {
             case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+(speedUnit()==0?0:4+width(in.unit,speedUnit(),Typeface.DEFAULT));
             case CLOCK:return in.clock.isEmpty()?0:width("88:88",18,Typeface.DEFAULT_BOLD);
             case BATT:return in.batt<0?0:BW+5;   // the nub, or the charging bolt over it
-            case SET:return in.editing?0:44;
+            case SET:return 44;
             case MUSIC:return in.title.isEmpty()?0:(H-12)+8+Math.min(180,Math.max(width(in.title,13,Typeface.DEFAULT_BOLD),width(in.artist,11,Typeface.DEFAULT)))+10;
             default:return in.editing?72:44;
         }

@@ -156,6 +156,9 @@ public final class Telemetry {
         /** A plateau filter only (PowerCurve: its learning and each run); text() is not used on it. */
         Peak(){this(POWER);}
         public synchronized void reset(){n=0;value=Float.NaN;rpm=Float.NaN;version++;}
+        /** The peak and its rpm; take: the car's, on the phone (Peaks.take). */
+        synchronized float[] get(){return new float[]{value,rpm};}
+        synchronized void take(float v,float atRpm){n=0;value=v;rpm=atRpm;version++;}
         synchronized void feed(float x,float rpmNow,long now){
             if(lastAt!=Long.MIN_VALUE&&(now<lastAt||now-lastAt>IDLE_MS)){n=0;value=Float.NaN;rpm=Float.NaN;version++;lastAt=Long.MIN_VALUE;}
             heldV=heldR=Float.NaN;
@@ -306,12 +309,15 @@ public final class Telemetry {
         if(ok){boostGood=v;boostGoodAt=now;}
         put(BOOST,v,ok,now);
     }
+    /** Whether this one's power and torque count for the drive's peak (Telemetry.Peak, one for the app). Off on the phone while
+     *  the car's own peaks come (RemotePeaks) and for a made-up drive (☷'s previews: they went into the MAX). */
+    volatile boolean keepsPeak=true;
     private void put(int i, float v, boolean ok, long now) {
         changed[i] = ok && valid[i] && seen[i] && now-times[i] <= STALE_MS && values[i] != v;
         counts[i]++; values[i]=v; valid[i]=ok; seen[i]=true; times[i]=now;
         if(history[i]==null)history[i]=new History();
         history[i].add(v,ok,now);
-        if(i==POWER||i==TORQUE)peak(i).feed(ok?v:Float.NaN,valid[0]?values[0]:Float.NaN,now);
+        if(keepsPeak&&(i==POWER||i==TORQUE))peak(i).feed(ok?v:Float.NaN,valid[0]?values[0]:Float.NaN,now);
         if(ok){ if(i==SPARK)sparkSeen=true; else if(i==GEAR_SELECTOR&&v>0)selectorSeen=true; else if(i==0&&v>rpmMax)rpmMax=v; }
     }
     // Auto-detected powertrain variant: ignition timing -> petrol; a live shift lever -> DCT (its checksum byte cycles

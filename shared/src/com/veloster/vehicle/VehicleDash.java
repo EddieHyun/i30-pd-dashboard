@@ -1354,7 +1354,7 @@ public final class VehicleDash extends View implements Runnable {
             catch(Exception e){android.util.Log.i("VehicleDash","NAVI search failed "+e);return "FAILED";}
         }};}
     // ---- 시동 끈 뒤 주행 요약 (TripSummary, owner 12-11): summed in engineMain, ended at ACC off, kept and sent to the phone ----
-    static final TripSummary TRIP=new TripSummary();private static long sumsAt=Long.MIN_VALUE/2;
+    static final TripSummary TRIP=new TripSummary();private static long sumsAt=Long.MIN_VALUE/2,peaksAt=Long.MIN_VALUE/2;
     static final String ACC_ACTION="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED",ACC_EXTRA="android.ibox.mode.EXTRA_ACC_STATUS";
     private static android.content.BroadcastReceiver accRx;
     /** The stock ACC status (sticky, from the system: 0 ACCON, 6 DELAYMODE = ACC off, 7 PRESYSTEMOFF, 255 OFF; the power
@@ -1507,7 +1507,10 @@ public final class VehicleDash extends View implements Runnable {
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(RATIOS_KEY,gr.encode(ratiosTag(st.profile))).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
+        if(CarOutlet.peakClear){CarOutlet.peakClear=false;Peaks.clear();peaksAt=Long.MIN_VALUE/2;}   // the phone's 최고값 지우기
         Peaks.feed(st.samples,now);   // 최고값: 플로팅 and 전체 조망, whatever is on show
+        if(CarOutlet.clients.get()==0){CarOutlet.peaks(null);peaksAt=Long.MIN_VALUE/2;}   // no phone: the next one gets the peaks as they are then, at once
+        else if(now<peaksAt||now-peaksAt>=1000){peaksAt=now;CarOutlet.peaks(Peaks.line());}   // the phone's 최고값: looked at once a second, sent when one changed
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's line graphs go on while it is down (its own tick records them when up)
     }
     /** The WHY log line's words for CarEngine.WHY (ASCII, for the Pi's readers). */

@@ -16,7 +16,6 @@ import android.text.InputType;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -43,6 +42,8 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     static final String TAG="SecondDisplay";
     final Frame frame=new Frame();final RemoteState remote=new RemoteState();
+    /** 최고값: the car's own, or the highest heard here (an older car, a replay). */
+    final com.veloster.vehicle.RemotePeaks peaks=new com.veloster.vehicle.RemotePeaks(remote.model);
     /** The head unit's screen settings (cfg lines), kept in prefs "car_cfg"; main thread only. */
     final com.veloster.vehicle.RemoteConfig cfg=new com.veloster.vehicle.RemoteConfig();
     /** 정비 기록 · 설정 edited here, waiting to go to the car (Edits). UI thread. */
@@ -77,8 +78,7 @@ public final class MainActivity extends Activity {
     static volatile boolean up;
     /** Opened on 리포트 because no car was there (the page it left, each set): the car's first line goes back. */
     private int[] beforeReport;
-    ToneGenerator tone;final Map<Pages.Tile,Integer> warned=new java.util.concurrent.ConcurrentHashMap<Pages.Tile,Integer>();   // the line thread beeps, the tile editor removes (review 2 낮음 4)
-   long beepAt;
+    ToneGenerator tone;final TileAlarm alarm=new TileAlarm();
 
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
@@ -568,7 +568,7 @@ public final class MainActivity extends Activity {
             for(long h;alive&&(h=btCut.left(SystemClock.uptimeMillis()))>0;)SystemClock.sleep(Math.min(h,200));
             Transport.Link l=null;
             try{status="";
-                l=transport.open();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
+                l=transport.open();peaks.link();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 String back=btCut.back(SystemClock.uptimeMillis());if(back!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST bt back: linked "+back);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
@@ -602,6 +602,7 @@ public final class MainActivity extends Activity {
     synchronized void handle(String line,boolean record){
         long now=SystemClock.uptimeMillis();
         if(record&&recorder.on()&&!line.startsWith("{\"artp\":"))recorder.line(System.currentTimeMillis(),line);   // not the car's album art parts (issue #11)
+        final File played=replayFile;if(!record&&played==null)return;   // a replay stopped this moment: its last line is no longer shown (nor the car's peak)
         if(record&&replayFile!=null)stopReplay();   // the car is here: a replay's key list would remap its values (review 2 보통 3)
         boolean state=frame.feed(line);
         if(!record&&Frame.liveOnly(frame.kind))state=false;   // a replay: what the car keeps or decides (its settings, curve, meter,
@@ -633,6 +634,7 @@ public final class MainActivity extends Activity {
             case Frame.NAVI:com.veloster.vehicle.PhonePage.nav(frame.navi);break;   // the HUD pages' guidance row
             case Frame.LOC:if(!test&&!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.SUMS:if(com.veloster.vehicle.CarSums.take(frame.sums,com.veloster.vehicle.CarEngine.stats))sumsAt=now;break;   // TRIP · 에코 · 기록: the car's numbers, not counted here (all_dup 3A)
+            case Frame.PEAKS:peaks.line(frame.peaks,SystemClock.elapsedRealtime());break;   // 최고값: the car's own
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
             case Frame.CRASH:{String clr=ReportUi.carClear(this,frame.crash);if(clr!=null)send(clr);   // 신고 뒤 삭제: the reported ones deleted on the car too
                 final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
@@ -643,7 +645,8 @@ public final class MainActivity extends Activity {
                // 차 업데이트 paces its parts by these gaps
             Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;
             SettingsScreen sc=screen;carUp.up.shown=front&&driving()&&(sc==null||!sc.open());}   // 미리 보내기: gentle only while the car is shown live and drives   // the car's speed (driving()): a replay's (record false) never
-        if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
+        if(state){long up=SystemClock.elapsedRealtime();peaks.source(record?null:played,up);   // elapsed: the phone asleep counts (an older car's next drive)
+            peaks.feed(remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now).samples,up);
             if(!tripsDue){tripsDue=true;runOnUiThread(trips);}   // 에코 · VFD · 워프 trips: on the UI thread, which draws them (the car: its main thread)
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
                 tripDone(driveLog.feed(frame.values,wall));
@@ -671,16 +674,13 @@ public final class MainActivity extends Activity {
         com.veloster.vehicle.ClusterRenderer.trips(s.samples,s.profile,s.at);}};
     /** The last state line's value of signal i as sent (Telemetry.displayValue), NaN when it did not send it. */
     private float val(int i){Double d=values.get(Telemetry.LABELS[i]);return d==null?Float.NaN:d.floatValue();}
-    /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */
+    /** 칸 경고음: the shown page's tiles over their limits (TileAlarm: when; here: the page shown and the tone). */
     private void warnings(){
-        if(!prefs.getBoolean("sound",true)||tone==null)return;
-        boolean beep=false;
-        try{for(int set=0;set<2;set++)for(Pages.Page p:pages.of(set==1))if(p.type==Pages.FREE)for(Pages.Tile t:p.tiles){
-            int w=t.warn(values.get(t.key));Integer was=warned.put(t,w);
-            if(w!=0&&(was==null||was!=w)&&t.sound)beep=true;}}
-        catch(java.util.ConcurrentModificationException|java.util.NoSuchElementException e){return;}   // the editor changed a page this moment (the reader can see it half done): the next line looks again
-        long now=SystemClock.uptimeMillis();
-        if(beep&&now-beepAt>2000){beepAt=now;tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);}
+        try{SettingsScreen sc=screen;Board b=board;
+            boolean on=front&&tone!=null&&prefs.getBoolean("sound",true)&&!replayPaused&&!replayHold&&b!=null&&!b.listOpen&&!b.editing&&(sc==null||!sc.open());
+            if(alarm.step(pages,on?current():null,values,SystemClock.uptimeMillis()))tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);
+            if(alarm.started())toast("화면 누르기: 경고음 멈춤");}
+        catch(java.util.ConcurrentModificationException|java.util.NoSuchElementException|IndexOutOfBoundsException e){/* the editor changed a page this moment (the reader can see it half done): the next line looks again */}
     }
     /** Shift lamp: 설정's rpm when set, else the head unit's own judgement. */
     boolean shiftNow(){
@@ -735,7 +735,7 @@ public final class MainActivity extends Activity {
     final ReplaySound replaySound=new ReplaySound(this);
     void replay(final File f,float speed){
         if(link!=null){toast("차 연결 중 · 재생 불가");return;}
-        stopReplay();replayFile=f;replaySpeed=speed;replayPaused=false;replayHold=false;replaySeek.set(-1);replayAt=0;
+        stopReplay();alarm.clear();replayFile=f;replaySpeed=speed;replayPaused=false;replayHold=false;replaySeek.set(-1);replayAt=0;
         new Thread("replay-index"){public void run(){try{long t0=SystemClock.uptimeMillis();ReplaySeek x=ReplaySeek.of(f);if(replayFile==f)replayIdx=x;
             Log.i(TAG,"REPLAY index "+x.n+" points, "+f.length()/1024+" KB in "+(SystemClock.uptimeMillis()-t0)+" ms");}catch(IOException e){/* no seeking: it plays on */}}}.start();
         replayer=new Thread("replay"){public void run(){
@@ -749,13 +749,13 @@ public final class MainActivity extends Activity {
     /** The file once from the start, or from where a seek puts it (the labels line in force fed first); returns at its end,
      *  false when it read the whole file from the start without a state line (none in it). */
     private boolean play(File f)throws IOException{
-        BufferedReader r=ReplaySeek.open(f,0);
+        BufferedReader r=ReplaySeek.open(f,0);peaks.jump();   // from the start (again)
         try{long prev=-1,fedAt=0;boolean jump=true,sought=false;String last=null;   // jump: the start or a seek: lines without waiting up to the first state line (paused too)
             while(alive&&replayFile==f){
                 ReplaySeek ix=replayIdx;
                 if(ix!=null&&replaySeek.get()>=0){int i=ix.find(replaySeek.getAndSet(-1));r.close();
                     if(ix.labels(i)>=0){BufferedReader q=ReplaySeek.open(f,ix.labels(i));try{String l=q.readLine();if(l!=null)handle(l,false);}finally{q.close();}}
-                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();sought=true;continue;}   // the graphs' last minute was another moment
+                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();peaks.jump();sought=true;continue;}   // the graphs' last minute was another moment
                 if((replayPaused||replayHold)&&!jump){long now=SystemClock.uptimeMillis();   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
                     if(last!=null&&now-fedAt>=500){fedAt=now;handle(last,false);}SystemClock.sleep(30);continue;}
                 String l=r.readLine();if(l==null)return last!=null||sought;
@@ -774,11 +774,11 @@ public final class MainActivity extends Activity {
     boolean demoOn(){return replayFile==DEMO;}
     void demo(){
         if(link!=null){toast("차 연결 중 · 데모 불가");return;}
-        stopReplay();replayFile=DEMO;replaySpeed=1;replaySeek.set(-1);replayAt=0;
+        stopReplay();alarm.clear();replayFile=DEMO;replaySpeed=1;replaySeek.set(-1);replayAt=0;
         ReplaySeek loop=new ReplaySeek();loop.last=Math.round(DemoDrive.LOOP_S*1000);loop.n=1;replayIdx=loop;   // 재생 바: one loop the track
         replayer=new Thread("demo"){public void run(){DemoDrive d=new DemoDrive();handle(DemoDrive.labels(),false);double t=0;String l=null;long was=SystemClock.uptimeMillis(),fedAt=0;
             for(long due=was;alive&&replayFile==DEMO;){long now=SystemClock.uptimeMillis(),sk=replaySeek.getAndSet(-1);boolean held=replayPaused||replayHold;
-                if(sk>=0){d=new DemoDrive();t=sk/1000.0;l=null;traces.clear();}   // a seek: a new drive driven up to there (DemoDrive.line); the graphs' last minute was another moment
+                if(sk>=0){d=new DemoDrive();t=sk/1000.0;l=null;traces.clear();peaks.jump();}   // a seek: a new drive driven up to there (DemoDrive.line); the graphs' last minute was another moment
                 else if(!held)t+=(now-was)/1000.0*replaySpeed;
                 was=now;
                 if(l==null||!held){l=d.line(t);handle(l,false);fedAt=now;}
@@ -787,7 +787,7 @@ public final class MainActivity extends Activity {
                 due=Math.max(due+81,now);SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz); 2×..8× moves t faster; late (a busy phone), no burst to catch up
         replayer.start();replaySound.sync();
     }
-    void stopReplay(){replayFile=null;replayIdx=null;replayPaused=false;replayHold=false;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();replaySound.sync();}
+    void stopReplay(){if(replayFile!=null)alarm.clear();replayFile=null;replayIdx=null;replayPaused=false;replayHold=false;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();replaySound.sync();}
 
     // ---- pages ----
     File pagesFile(){return new File(getFilesDir(),"pages.json");}
@@ -847,7 +847,7 @@ public final class MainActivity extends Activity {
     void menu(){
         final Pages.Page p=current();
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});}   // pages: the top bar's ☷ (Board.listOpen)
+        if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});tileRows(items,acts);}   // pages: the top bar's ☷ (Board.listOpen)
         items.add("## HUD 모드");acts.add(null);   // owner 12-11: one tap from ⚙, the flip with it (was 설정 → 화면 · 밤); off: hold the screen
         for(final String f:new String[]{"x","y"}){items.add(f.equals("x")?"켜기 · 좌우 반전":"켜기 · 상하 반전");
             acts.add(new Runnable(){public void run(){prefs.edit().putBoolean("hud",true).putString("hud_flip",f).apply();settingsChanged();}});}
@@ -868,6 +868,21 @@ public final class MainActivity extends Activity {
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
         dlg(pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+    }
+    /** 칸 배치's own rows, in its ⚙ and in 칸 편집's: 최고값 and 모드별 색상 (every 칸 배치 page of this phone), 최고값 지우기 (the car's
+     *  too when the figures are the car's: 전체 조망 and 플로팅 there start over with it). */
+    private void tileRows(List<String> items,List<Runnable> acts){
+        for(final String[] k:new String[][]{{"최고값",TILE_PEAKS},{"모드별 색상",TILE_MODE}}){
+            items.add(k[0]+": "+onOff(prefs.getBoolean(k[1],true)));acts.add(new Runnable(){public void run(){prefs.edit().putBoolean(k[1],!prefs.getBoolean(k[1],true)).apply();board.invalidate();}});}
+        final boolean car=peaks.fromCar();
+        if(car&&link==null){items.add("⊘ 최고값 지우기: 차 연결 필요");acts.add(null);}
+        else{items.add("최고값 지우기");acts.add(new Runnable(){public void run(){if(peaks.clear())send("{\"cmd\":\"peakclr\"}");toast(car?"최고값 지움 · 차 포함":"최고값 지움");board.invalidate();}});}
+    }
+    static final String TILE_PEAKS="tile_peaks",TILE_MODE="tile_mode";
+    /** 칸 편집's ⚙. */
+    void tileMenu(){
+        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();tileRows(items,acts);
+        dlg("칸 표시").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).setNegativeButton("닫기",null).show();
     }
     // ---- 차 설정 백업 (BackupStore; the car's RemoteEdits backup / restore) ----
     File backupDir(){return new File(getExternalFilesDir(null),"backups");}
@@ -1686,18 +1701,20 @@ public final class MainActivity extends Activity {
         final EditText max=new EditText(this);max.setHint("최대 · 비우면 자동");num(max,t.max);
         final EditText hi=new EditText(this);hi.setHint("경고 ≥ · 비우면 없음");num(hi,t.hi);
         final EditText lo=new EditText(this);lo.setHint("경고 ≤ · 비우면 없음");num(lo,t.lo);
-        final CheckBox snd=new CheckBox(this);snd.setText("경고 시 소리");snd.setChecked(t.sound);
-        for(View v:new View[]{key,kind,name,min,max,hi,lo,snd})l.addView(v);
+        final TextView snd=new TextView(this);snd.setTextSize(18);snd.setPadding(0,16,0,16);
+        for(View v:new View[]{key,kind,name,hi,lo,snd,min,max})l.addView(v);
         android.widget.ScrollView sv=new android.widget.ScrollView(this);sv.addView(l);
-        final String[] chosen={t.key};final int[] look={t.kind};
+        final String[] chosen={t.key};final int[] look={t.kind},beep={!t.sound?0:t.loop?2:1};final String[] beeps={"끔","한 번","계속 울림"};
         final Runnable show=new Runnable(){public void run(){key.setText(com.veloster.vehicle.PhoneText.tr("값: "+(look[0]==Pages.GEAR?"(단수)":chosen[0].isEmpty()?"선택 ›":chosen[0])));   // again after a pick: the sheet translated only the first
-            kind.setText(com.veloster.vehicle.PhoneText.tr("모양: "+Pages.KIND_NAMES[look[0]])+"  ›");}};show.run();
+            kind.setText(com.veloster.vehicle.PhoneText.tr("모양: "+Pages.KIND_NAMES[look[0]])+"  ›");
+            snd.setText(com.veloster.vehicle.PhoneText.tr("경고음: "+beeps[beep[0]])+"  ›");}};show.run();
         key.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickValue(new Text(){public void done(String s){chosen[0]=s;show.run();}});}});
         kind.setOnClickListener(new View.OnClickListener(){public void onClick(View v){dlg("모양").setItems(Pages.KIND_NAMES,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){look[0]=w;show.run();}}).show();}});
+        snd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){dlg("경고음").setItems(beeps,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){beep[0]=w;show.run();}}).show();}});
         final List<Pages.Tile> ts=p.tiles;
         dlg((fresh?"칸 추가":"칸 편집")+" · "+setName()+" 배치").setView(sv)
             .setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                t.key=chosen[0];t.kind=look[0];t.name=name.getText().toString().trim();t.min=dbl(min);t.max=dbl(max);t.hi=dbl(hi);t.lo=dbl(lo);t.sound=snd.isChecked();warned.remove(t);
+                t.key=chosen[0];t.kind=look[0];t.name=name.getText().toString().trim();t.min=dbl(min);t.max=dbl(max);t.hi=dbl(hi);t.lo=dbl(lo);t.sound=beep[0]>0;t.loop=beep[0]==2;alarm.clear();
                 if(t.key.isEmpty()&&t.kind!=Pages.GEAR)ts.remove(t);savePages();}})
             .setNeutralButton("칸 삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){ts.remove(t);savePages();}})
             .setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(fresh)ts.remove(t);}}).show();

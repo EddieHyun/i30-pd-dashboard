@@ -31,8 +31,8 @@ public final class Pages {
     public static final class Tile {
         /** The value's label in the outlet (Telemetry.LABELS, or a newer head unit's); GEAR ignores it. */
         public String key="",name="";public int kind=NUM,x,y,w=3,h=2;
-        /** Warn at or over hi, at or under lo (NaN: none); sound: beep when it starts. */
-        public double hi=Double.NaN,lo=Double.NaN;public boolean sound=true;
+        /** Warn at or over hi, at or under lo (NaN: none); sound: beep when it starts, loop: and on while it is over (TileAlarm). */
+        public double hi=Double.NaN,lo=Double.NaN;public boolean sound=true,loop;
         /** A bar's or graph's scale (NaN: the value's usual range, range()). */
         public double min=Double.NaN,max=Double.NaN;
         /** 1 over hi, -1 under lo, 0 fine or no value. */
@@ -403,7 +403,7 @@ public final class Pages {
         if(p.type==DASH)t.rows=rowsFor(p.screen,portrait);
         System.arraycopy(p.vals,0,t.vals,0,MAX_GAUGES);System.arraycopy(p.looks,0,t.looks,0,MAX_GAUGES);t.dense=p.dense;t.window=p.window;
         int cols=cols(portrait),rows=rows(portrait);
-        for(Tile s:p.tiles){Tile c=new Tile();c.key=s.key;c.name=s.name;c.kind=s.kind;c.hi=s.hi;c.lo=s.lo;c.sound=s.sound;c.min=s.min;c.max=s.max;
+        for(Tile s:p.tiles){Tile c=new Tile();c.key=s.key;c.name=s.name;c.kind=s.kind;c.hi=s.hi;c.lo=s.lo;c.sound=s.sound;c.loop=s.loop;c.min=s.min;c.max=s.max;
             if(set(t.tiles,c,s.x,s.y,s.w,s.h,cols,rows)){t.tiles.add(c);continue;}
             Tile at=place(t.tiles,cols,rows,Math.min(cols,s.w),Math.min(rows,s.h));
             if(at!=null){c.x=at.x;c.y=at.y;c.w=at.w;c.h=at.h;t.tiles.set(t.tiles.size()-1,c);}}
@@ -729,7 +729,7 @@ public final class Pages {
                     b.append("\n  {\"kind\":\"").append(KINDS[t.kind]).append("\",\"key\":").append(q(t.key)).append(",\"name\":").append(q(t.name))
                      .append(",\"x\":").append(t.x).append(",\"y\":").append(t.y).append(",\"w\":").append(t.w).append(",\"h\":").append(t.h)
                      .append(",\"hi\":").append(n(t.hi)).append(",\"lo\":").append(n(t.lo)).append(",\"min\":").append(n(t.min)).append(",\"max\":").append(n(t.max))
-                     .append(",\"sound\":").append(t.sound).append('}');}
+                     .append(",\"sound\":").append(t.sound).append(t.loop?",\"loop\":true}":"}");}
                 b.append(']');}
             b.append('}');}
         b.append(']');
@@ -789,7 +789,7 @@ public final class Pages {
                 if(m.get("looks") instanceof List){List<Object> l=(List<Object>)m.get("looks");
                     for(int k=0;k<l.size()&&k<MAX_GAUGES;k++){int v=num(l.get(k),-1);p.looks[k]=v>=0&&v<=2?v:-1;}}}
             if(p.type==FREE&&m.get("tiles") instanceof List)for(Object e:(List<Object>)m.get("tiles")){if(!(e instanceof Map))continue;Map<String,Object> tm=(Map<String,Object>)e;Tile x=new Tile();
-                x.key=str(tm.get("key"));x.name=str(tm.get("name"));x.hi=dbl(tm.get("hi"));x.lo=dbl(tm.get("lo"));x.min=dbl(tm.get("min"));x.max=dbl(tm.get("max"));x.sound=!Boolean.FALSE.equals(tm.get("sound"));
+                x.key=str(tm.get("key"));x.name=str(tm.get("name"));x.hi=dbl(tm.get("hi"));x.lo=dbl(tm.get("lo"));x.min=dbl(tm.get("min"));x.max=dbl(tm.get("max"));x.sound=!Boolean.FALSE.equals(tm.get("sound"));x.loop=x.sound&&Boolean.TRUE.equals(tm.get("loop"));
                 x.kind=Math.max(0,java.util.Arrays.asList(KINDS).indexOf(str(tm.get("kind"))));
                 if(set(p.tiles,x,num(tm.get("x"),0),num(tm.get("y"),0),num(tm.get("w"),3),num(tm.get("h"),2),cols(portrait),rows(portrait)))p.tiles.add(x);}   // an overlapping one is dropped
             if(p.type!=FLOAT)out.add(p);}   // 플로팅 left the phone app (owner 2026-12-08): a saved or imported one is dropped quietly

@@ -110,6 +110,12 @@ public final class CarOutlet {
     /** {"sums":1,..} the car's TRIP · 에코 · 기록 numbers (CarSums), when they change, once a second at most; a phone that does not know it skips it. */
     private static volatile String sums;private static volatile int sumsSeq;
     public static void sums(String line){if(line!=null&&!line.equals(sums)){sums=line;sumsSeq++;}}
+    /** {"peaks":1,"p":{..}} this drive's 최고값 (Peaks.line), when one changes, once a second at most; null: no phone. A phone that
+     *  does not know it skips it. Command {"cmd":"peakclr"}: the phone's 최고값 지우기 (peakClear, done on the main thread); an
+     *  older car does nothing. */
+    private static volatile String peaks;private static volatile int peaksSeq;
+    public static void peaks(String line){if(line==null?peaks!=null:!line.equals(peaks)){peaks=line;peaksSeq++;}}
+    public static volatile boolean peakClear;
     /** {"media":..} the track now (MediaLine), when it changes; a phone that does not know it skips it. */
     private static volatile String media;private static volatile int mediaSeq;
     public static void media(String line){if(line!=null&&!line.equals(media)){media=line;mediaSeq++;}}
@@ -324,6 +330,7 @@ public final class CarOutlet {
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
         if(c.equals("pack"))return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
         if(c.equals("navsearch"))return NaviSearch.command(line,from==null?null:from.q);   // 내비 검색 (from upstream 3a23e795): the navi's own list, answered later
+        if(c.equals("peakclr")){peakClear=true;return null;}   // 최고값 지우기: the next peaks line shows it
         if(c.equals("sbin")){if(from!=null)from.bin=line.matches(".*\"on\"\\s*:\\s*(1|true)\\b.*");return null;}   // 바뀐 값만 바이너리 (StateBin), the phone asks on connecting
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
@@ -372,7 +379,7 @@ public final class CarOutlet {
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);}   // 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
-        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1;
+        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1,pks=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();final StateBin.Enc enc=new StateBin.Enc();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{commands(in,out,me);}
@@ -392,6 +399,7 @@ public final class CarOutlet {
                 if(naviSeq!=ns){ns=naviSeq;String l=navi;if(l!=null)send(out,l);}   // the navigation's guidance (the HUD pages)
                 if(tripsSeq!=rs){rs=tripsSeq;String l=trips;if(l!=null)send(out,l);}   // 주행 요약: the kept drives
                 if(sumsSeq!=ss){ss=sumsSeq;String l=sums;if(l!=null)send(out,l);}   // TRIP · 에코 · 기록: the car's numbers (all_dup 3A)
+                if(peaksSeq!=pks){pks=peaksSeq;String l=peaks;if(l!=null)send(out,l);}   // 최고값: the car's own, so the phone's is the same
                 if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
                 long hold=sendAnswers(out,me.q,lastBig,now);

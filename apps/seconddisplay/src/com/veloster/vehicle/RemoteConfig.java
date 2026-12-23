@@ -52,7 +52,9 @@ public final class RemoteConfig {
     /** The head unit's taxi meter (a taxi line, Frame.taxi) into the 택시 screen: shown as counted there, never counted here. */
     public static void taxi(Map<String,Object> v){if(v!=null)ClusterRenderer.TAXI.restore(v);}
     /** Each frame: 모드 테마 and 모드 색 (the drive mode's theme, its accent) when the car's are on, as VehicleDash.modeLook. */
-    public void mode(Telemetry.Sample s){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor?m:-1);Theme.show(Theme.forMode(m));}
+    public void mode(Telemetry.Sample s){mode(s,false);}
+    /** own: 모드 색 on this page whatever the car's setting (칸 배치's 모드별 색상, owner 12-23). */
+    public void mode(Telemetry.Sample s,boolean own){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor||own?m:-1);Theme.show(Theme.forMode(m));}
 
     private static String s(Map<String,Object> m,String k,String d){Object v=m.get(k);return v instanceof String?(String)v:d;}
     private static boolean b(Map<String,Object> m,String k){return Boolean.TRUE.equals(m.get(k));}
