@@ -265,7 +265,7 @@ public final class SecondDisplayTest {
           int d=0;float[][] phones={{1080,1794},{1080,2034},{1080,2214},{1080,2274},{720,1152},{1440,3016}};
           for(int s=0;s<com.veloster.vehicle.ClusterPicker.COUNT;s++){Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;
             for(int sub=0;sub<8;sub++){if(!Pages.designed(pg,1080,1794,sub))continue;d++;
-              check(!Pages.designed(pg,2274,1080,sub),s+": landscape keeps its own placement");
+              check(s==0||!Pages.designed(pg,2274,1080,sub),s+": landscape keeps its own placement");   // 전체 조망: one grid both ways up
               for(float[] wh:phones){List<float[]> ps=Pages.placeOwn(pg,wh[0],wh[1],sub);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
                 float l=1e9f,r=-1,t=1e9f,bt=-1,first=0,firstH=0;
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);

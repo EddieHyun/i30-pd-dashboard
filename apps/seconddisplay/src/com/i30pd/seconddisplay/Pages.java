@@ -330,74 +330,58 @@ public final class Pages {
     /** 전체 조망 as the car has it (its OverviewLayout, the car's settings: Board sets it with RemoteConfig's; 조망 맞춤, owner
      *  12-13): which cards, in what order, at what size. Each card is a piece of the car's screen (its cell with half the gaps). */
     public static com.veloster.vehicle.OverviewLayout ov=new com.veloster.vehicle.OverviewLayout();
-    private static int ovGen=Integer.MIN_VALUE;private static com.veloster.vehicle.OverviewLayout ovOf;private static float[][] ovLand;private static float[][][] ovPort;
-    private static float[] ovPiece(int s){com.veloster.vehicle.OverviewLayout o=ov;return new float[]{o.left(s)-4,o.top(s)-2,o.cols(s)*155,o.rows(s)*104};}
-    /** Landscape: the car's grid as it is, a row of the screen for each band of grid rows (rows a tall card joins are one). */
-    private static float[][] overviewLand(){ovCache();return ovLand;}
-    /** Portrait: the cards in order, as many to a row as three cells take (a 2 x 2 takes two of them), each row at its share of
-     *  three so every card keeps one size; a short last row filled with value cards (SpareCell), then rows of them for a taller
-     *  phone (pick: 0 to 2 more). */
-    private static float[][][] overviewPort(){ovCache();return ovPort;}
-    private static void ovCache(){
-        com.veloster.vehicle.OverviewLayout o=ov;if(o==ovOf&&o.gen==ovGen)return;ovOf=o;ovGen=o.gen;
-        List<float[]> land=new ArrayList<float[]>();int r0=0;
-        while(r0<com.veloster.vehicle.OverviewLayout.ROWS){int r1=r0+1;boolean any=false;
-            for(int k=0;k<o.count();k++){int sg=o.signalAt(k);int t=Math.round((o.top(sg)-com.veloster.vehicle.OverviewLayout.Y0)/com.veloster.vehicle.OverviewLayout.CH);
-                if(t>=r0&&t<r1){any=true;r1=Math.max(r1,t+o.rows(sg));}}
-            if(any){List<float[]> band=new ArrayList<float[]>();int c0=0;   // cut where no card of the band crosses: the default is the car's 5 cards a row
-                for(int b=1;b<=com.veloster.vehicle.OverviewLayout.COLS;b++){boolean clean=b==com.veloster.vehicle.OverviewLayout.COLS;
-                    if(!clean){clean=true;for(int k=0;k<o.count();k++){int sg=o.signalAt(k);int t=Math.round((o.top(sg)-com.veloster.vehicle.OverviewLayout.Y0)/com.veloster.vehicle.OverviewLayout.CH),
-                        c=Math.round((o.left(sg)-com.veloster.vehicle.OverviewLayout.X0)/com.veloster.vehicle.OverviewLayout.CW);if(t>=r0&&t<r1&&c<b&&c+o.cols(sg)>b)clean=false;}}
-                    if(clean){band.add(new float[]{14+155*c0,56+104*r0,155*(b-c0),104*(r1-r0)});c0=b;}}
-                land.add(row(1,band.toArray(new float[0][])));}
-            r0=r1;}
-        if(land.isEmpty())land.add(new float[]{1,14,56,775,104});
-        ovLand=land.toArray(new float[0][]);
-        List<float[]> rows=new ArrayList<float[]>();List<float[]> cur=new ArrayList<float[]>();int cells=0;boolean tall=false;
-        for(int k=0;k<o.count();k++){int sg=o.signalAt(k);int w=o.cols(sg);
-            if(cells+w>3){rows.add(row(cells/3f,cur.toArray(new float[0][])));cur.clear();cells=0;tall=false;}
-            cur.add(ovPiece(sg));cells+=w;tall|=o.rows(sg)>1;}
-        final int[] more={com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.FUEL_RATE,
-            com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.CAT_TEMP,
-            com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.YAW};
-        List<Integer> extra=new ArrayList<Integer>();for(int sg:more)if(!shown(0,sg))extra.add(sg);int e=0;
-        if(cells>0){if(!tall)while(cells<3&&e<extra.size()){float[] c=cards(1,extra.get(e++));cur.add(new float[]{c[1],c[2],c[3],c[4]});cells++;}   // the short last row: its holes take value cards
-            rows.add(row(cells/3f,cur.toArray(new float[0][])));}
-        float[][][] out=new float[3][][];
-        for(int v=0;v<3;v++){List<float[]> r=new ArrayList<float[]>(rows);
-            for(int j=0;j<v&&e+3*j+2<extra.size();j++)r.add(cards(1,extra.get(e+3*j),extra.get(e+3*j+1),extra.get(e+3*j+2)));
-            if(r.isEmpty())r.add(cards(1,0,7,1));
-            out[v]=r.toArray(new float[0][]);}
-        ovPort=out;
+    private static float[] ovPiece(int s){com.veloster.vehicle.OverviewLayout o=ov;return new float[]{o.left(s)-4,o.top(s)-3,o.cols(s)*155,o.rows(s)*104};}
+    /** A designed page placed (cutOwn), 전체 조망 on its own grid (ovCut). */
+    public static List<float[]> placeOwn(Page pg,float w,float h,int sub){return pg.screen==0?ovCut(w,h):cutOwn(fit(pg,w,h,sub),w,h);}
+    /** placeOwn's pieces moved clear of a notch or hole: l, t px in from the page's w x h, the ground still under all of it. */
+    public static List<float[]> moved(List<float[]> ps,float l,float t,float w,float h){for(float[] o:ps)if(o[8]==0){o[6]=w;o[7]=h;}else{o[4]+=l;o[5]+=t;}return ps;}
+    /** The value cards after the car's (ovCut), the most useful first: a value the car's cards have no room for (자리 없음), then
+     *  what they never show. Nothing twice: no 토크 beside 출력 · 토크, no single tyre, no card turned off (끔). */
+    static List<Integer> ovMore(){
+        com.veloster.vehicle.OverviewLayout o=ov;List<Integer> l=new ArrayList<Integer>();
+        for(int k=0;k<o.all();k++){int s=o.item(k);if(o.on(s)&&!o.placed(s)&&!o.grouped(s))l.add(s);}
+        for(int s:new int[]{com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.FUEL_RATE,
+            com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.SPARK,
+            com.veloster.vehicle.Telemetry.YAW,com.veloster.vehicle.Telemetry.ODOMETER})l.add(s);
+        return l;
     }
-    /** A designed portrait page placed (cutOwn), 전체 조망 on its own grid (ovPortCut). */
-    public static List<float[]> placeOwn(Page pg,float w,float h,int sub){return pg.screen==0?ovPortCut(w,h):cutOwn(fit(pg,w,h,sub),w,h);}
-    /** 전체 조망 세로 (조망 맞춤, owner 12-13): the cards first fit on three columns like the car's five (a 1 x 2 beside two
-     *  1 x 1s, no hole under them; rows of pieces could not), the holes and the rows the phone has room for filled with value
-     *  cards (SpareCell), every cell one size, the rows' spare height between bands (rows no tall card joins). */
-    static List<float[]> ovPortCut(float w,float h){
-        com.veloster.vehicle.OverviewLayout o=ov;List<int[]> at=new ArrayList<int[]>();boolean[][] used=new boolean[64][3];int R=0;
-        for(int i=0;i<o.count();i++){int sg=o.signalAt(i),cw=Math.min(3,o.cols(sg)),ch=o.rows(sg);
-            put:for(int r=0;r+ch<=64;r++)for(int c=0;c+cw<=3;c++){boolean ok=true;for(int y=r;y<r+ch&&ok;y++)for(int x=c;x<c+cw;x++)ok&=!used[y][x];
-                if(!ok)continue;for(int y=r;y<r+ch;y++)for(int x=c;x<c+cw;x++)used[y][x]=true;at.add(new int[]{sg,c,r,cw,ch,0});R=Math.max(R,r+ch);break put;}}
-        float k=w/465f;int fill=Math.min(16,Math.max(R,(int)(h/(104*k)+.05f)));
-        final int[] more={com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.FUEL_RATE,
-            com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.CAT_TEMP,
-            com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.YAW,com.veloster.vehicle.Telemetry.AMBIENT,
-            com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.BOOST};
-        int e=0;for(int r=0;r<fill;r++)for(int c=0;c<3;c++){if(used[r][c])continue;while(e<more.length&&shown(0,more[e]))e++;if(e>=more.length)break;
-            used[r][c]=true;at.add(new int[]{more[e++],c,r,1,1,1});R=Math.max(R,r+1);}
+    /** How much smaller than on five columns a card may get for a wider grid (landscape). */
+    static final float OV_SHRINK=.88f;
+    /** 전체 조망 (조망 맞춤, owner 12-13) on one grid, every cell one size and one text size: the car's cards where the car has
+     *  them (landscape: its five columns) or first fit on three (portrait: a 1 x 2 beside two 1 x 1s, no hole under them), and
+     *  value cards (SpareCell) in the holes, in the whole rows the height has room for and, in landscape, in more columns
+     *  (owner 12-23; was a strip of small cards of another size at the right): of the column counts that keep the cards
+     *  OV_SHRINK of their size, the one that covers most of the area. What is left goes into even gaps no card crosses. */
+    static List<float[]> ovCut(float w,float h){
+        com.veloster.vehicle.OverviewLayout o=ov;boolean port=h>w;int base=port?3:com.veloster.vehicle.OverviewLayout.COLS,R=0,cells=0;
+        List<int[]> at=new ArrayList<int[]>();boolean[][] used=new boolean[64][16];   // {value, column, row, columns, rows, 1 a value card}
+        for(int i=0;i<o.count();i++){int s=o.signalAt(i),cw=o.cols(s),ch=o.rows(s),c0=0,r0=0;
+            if(!port){c0=Math.round((o.left(s)-com.veloster.vehicle.OverviewLayout.X0)/com.veloster.vehicle.OverviewLayout.CW);r0=Math.round((o.top(s)-com.veloster.vehicle.OverviewLayout.Y0)/com.veloster.vehicle.OverviewLayout.CH);}
+            put:for(int r=r0;r+ch<=64;r++)for(int c=c0;c+cw<=base;c++){boolean ok=true;for(int y=r;y<r+ch&&ok;y++)for(int x=c;x<c+cw;x++)ok&=!used[y][x];
+                if(!ok)continue;for(int y=r;y<r+ch;y++)for(int x=c;x<c+cw;x++)used[y][x]=true;at.add(new int[]{s,c,r,cw,ch,0});R=Math.max(R,r+ch);cells+=cw*ch;break put;}}
         if(R==0)R=1;
-        if(R*104*k>h)k=h/(R*104);
-        boolean[] cut=new boolean[R+1];cut[0]=cut[R]=true;for(int r=1;r<R;r++){cut[r]=true;for(int[] a:at)if(a[2]<r&&a[2]+a[4]>r)cut[r]=false;}   // a band ends where no card crosses
-        int bands=0;for(int r=1;r<=R;r++)if(cut[r])bands++;
-        float left=h-R*104*k,gap=bands>1?left/(bands-1):0,x0=(w-465*k)/2;float[] ry=new float[R];float y=bands>1?0:left/2;
-        for(int r=0;r<R;r++){ry[r]=y;y+=104*k;if(cut[r+1])y+=gap;}
-        List<float[]> out=new ArrayList<float[]>();out.add(new float[]{799,479,1,1,0,0,w,h,0});
-        for(int[] a:at){float dx=x0+a[1]*155*k,dy=ry[a[2]];
-            if(a[5]==1){float g=(155-CARD_PW)/2*k;out.add(new float[]{-1-a[0],HEADER,CARD_PW,CARD_PH,dx+g,dy,CARD_PW*k,CARD_PH*k,1});continue;}
-            float[] p=ovPiece(a[0]);out.add(new float[]{p[0],p[1],a[3]*155,a[4]*104,dx,dy,a[3]*155*k,a[4]*104*k,1});}
+        List<Integer> more=ovMore();int C=base,N=R;float k=0,k0=0,best=0;
+        for(int c=base;c<=(port?base:16);c++){
+            float s=Math.min(w/(155*c),h/(104*R));if(c==base)k0=s;else if(s<OV_SHRINK*k0||c*R-cells>more.size())break;
+            int n=Math.min(16,Math.max(R,(int)(h/(104*s)+.05f)));while(n>R&&c*n-cells>more.size())n--;   // whole rows only
+            s=Math.min(s,h/(104*n));if(c*n*s*s>best){best=c*n*s*s;C=c;N=n;k=s;}}
+        int e=0;for(int r=0;r<N;r++)for(int c=0;c<C&&e<more.size();c++)if(!used[r][c])at.add(new int[]{more.get(e++),c,r,1,1,1});
+        boolean[] cx=new boolean[C+1],cy=new boolean[N+1];   // lines a card crosses
+        for(int[] a:at){for(int x=a[1]+1;x<a[1]+a[3];x++)cx[x]=true;for(int y=a[2]+1;y<a[2]+a[4];y++)cy[y]=true;}
+        float[] xs=spread(C,155*k,w,cx,true),ys=spread(N,104*k,h,cy,!port);
+        List<float[]> out=new ArrayList<float[]>();out.add(new float[]{1,60,12,400,0,0,w,h,0});   // the ground: the car's plain margin, not its corner px (a px blown up 1000 x fell off the recording: black patches)
+        for(int[] a:at){float x=xs[a[1]],y=ys[a[2]],g=(155-CARD_PW)/2*k;   // a value card's face lands where the car's own card has it: 4 and 3 units in
+            if(a[5]==1)out.add(new float[]{-1-a[0],HEADER,CARD_PW,CARD_PH,x+g,y,CARD_PW*k,CARD_PH*k,1});
+            else{float[] p=ovPiece(a[0]);out.add(new float[]{p[0],p[1],p[2],p[3],x,y,p[2]*k,p[3]*k,1});}}
         return out;
+    }
+    /** Where n cells of size cell start on total px: the px left over in even gaps at the lines no card crosses (and, edges, half of one at
+     *  both ends). */
+    private static float[] spread(int n,float cell,float total,boolean[] crossed,boolean edges){
+        int gaps=edges?1:0;for(int i=1;i<n;i++)if(!crossed[i])gaps++;
+        float left=Math.max(0,total-n*cell),g=gaps>0?left/gaps:0,at=edges?g/2:gaps>0?0:left/2;float[] r=new float[n];
+        for(int i=0;i<n;i++){if(i>0&&!crossed[i])at+=g;r[i]=at;at+=cell;}
+        return r;
     }
     /** First run, both sets: the phone's own 주행 · 성능 · 상태 (PhonePage), then the dashboard's screens placed for the
      *  shape (cut()): landscape 레이스 · F1 · 클래식 · 택시 · 전체 조망, portrait 전체 조망 · F1 · 레이스 ·
@@ -460,13 +444,13 @@ public final class Pages {
     public static float[][] fit(Page pg,float w,float h){return fit(pg,w,h,0);}
     /** sub: the screen's own view where its layout differs by view (PitRenderer.look: 출력·토크's tab, a screen's 모습). */
     public static float[][] fit(Page pg,float w,float h,int sub){
+        if(pg.type==DASH&&pg.screen==0)return pg.rows;   // 전체 조망: not from rows (ovCut)
         if(designed(pg,w,h,sub))return pg.screen==ClusterPicker.DRAG&&h<w*1.85f?DRAG_RUN:pick(ownPort(pg.screen,sub),w,h);   // 드래그 on a 16:9 phone: no room for the strips under its tall tree
         if(w>h*2.1f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,landRows(pg.screen)))
             return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62,0,434,400,46,400,434,400,46}};
         if(h>w&&h<w*1.7f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,portRows(pg.screen)))   // a tablet, or a phone's short area under the bar
             return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64,398,370,394,64},{1,0,434,400,46,400,434,400,46}};
         if(pg.rows==null&&pg.screen==ClusterPicker.NEON_DRIVE)return FULL;
-        if(pg.type==DASH&&pg.screen==0)return overviewLand();   // 전체 조망: the car's layout, whatever was saved with the page
         return pg.rows;
     }
     /** 택시 landscape as first saved (the meter cut at 296, the radio at 288: a dark line between): replaced on load. */
@@ -477,7 +461,7 @@ public final class Pages {
     static final float[][] TAXI_OLD={{1,0,52,530,244,530,52,270,236},{1,0,296,530,184,530,288,270,184}};
     private static float[][] landRows(int s){
         switch(s){
-            case 0:{float[][] r=new float[4][];   // as saved with the page (its key); drawn from the car's layout (fit, ownPort)
+            case 0:{float[][] r=new float[4][];   // as saved with the page (its key); drawn from the car's layout (ovCut)
                 for(int q=0;q<4;q++){r[q]=new float[21];r[q][0]=1;for(int c=0;c<5;c++){r[q][1+4*c]=14+155*c;r[q][2+4*c]=56+104*q;r[q][3+4*c]=155;r[q][4+4*c]=104;}}
                 return r;}
             case 3:return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62},{1,0,434,400,46,400,434,400,46}};
@@ -513,7 +497,7 @@ public final class Pages {
     /** 세로 전용 배치 (owner 2026-12-12: not the landscape screen shrunk into a strip with a value list under it): the screen's
      *  own pieces re-stacked for a standing phone, its main gauge on top and large, the rest in rows under it. Centred
      *  (Pages.cut without spare: no value tiles in another look), uniform scale. Variants for the phone's height (pick). */
-    public static boolean designed(Page pg,float w,float h,int sub){return h>w&&pg.type==DASH&&ownPort(pg.screen,sub)!=null;}
+    public static boolean designed(Page pg,float w,float h,int sub){return pg.type==DASH&&(pg.screen==0||h>w&&ownPort(pg.screen,sub)!=null);}   // 전체 조망: its grid (ovCut) lying down too
     /** Of a screen's variants, the one whose rows come nearest the area's height (h / w), on a log scale: between their
      *  height at their shares and at the full width it fits (the rows grow); too tall shrinks every row (side bands), too
      *  short leaves gaps between rows. */
@@ -543,7 +527,6 @@ public final class Pages {
     }
     private static float[][][] ownPort(int s,int sub){
         switch(s){
-            case 0:return overviewPort();
             case ClusterPicker.TRAIN:{   // 파워트레인 세로 (12-16): boost · DCT side by side, the gear table under them with two whole cards beside it
                 // (was the Board's spare band: eight tiny cards in a narrow column), a taller phone one or two card rows more
                 final int O=com.veloster.vehicle.Telemetry.OIL_ECU,A=com.veloster.vehicle.Telemetry.AMBIENT,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,

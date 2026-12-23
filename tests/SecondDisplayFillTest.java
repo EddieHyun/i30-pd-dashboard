@@ -14,8 +14,8 @@ public final class SecondDisplayFillTest {
     static final float[][] SHAPES={{1080,1920,2.625f},{1080,2160,2.75f},{1080,2340,2.625f},{1080,2400,2.625f},{720,1280,2},{1440,3200,3.5f},{1600,2560,2},{1080,2520,2.625f}};   // 21:9 last; a big 화면 배율 only in the round check below (its dp text is the same px)
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     /** {left, right, top, bottom, gap x, gap y} in % and the smallest text in dp. */
-    static float[] audit(float[][] rows,int screen,float w,float h,float d){
-        float spareMin=Pages.SPARE_MIN_DP*d;List<float[]> ps=Pages.cut(rows,w,h,spareMin,Pages.tileSize(Pages.tileLayout(screen)));   // as Board.dash: wide leftovers into one band for spare tiles
+    static float[] audit(Pages.Page pg,float[][] rows,int screen,float w,float h,float d){
+        float spareMin=Pages.SPARE_MIN_DP*d;List<float[]> ps=pg.screen==0?Pages.placeOwn(pg,w,h,0):Pages.cut(rows,w,h,spareMin,Pages.tileSize(Pages.tileLayout(screen)));   // as Board.dash: wide leftovers into one band for spare tiles
         float l=w,r=0,t=h,b=0,gx=0,gy=0,k=Float.MAX_VALUE;
         java.util.TreeMap<Float,java.util.List<float[]>> byRow=new java.util.TreeMap<Float,java.util.List<float[]>>();
         for(float[] o:ps){if(o[8]==0)continue;l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);b=Math.max(b,o[5]+o[7]);k=Math.min(k,o[6]/o[2]);
@@ -48,7 +48,7 @@ public final class SecondDisplayFillTest {
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:concat(p.of(port),whole)){
             if(pg.type!=Pages.DASH)continue;   // 주행 · 성능 · 상태 (PhonePage) fill by their own layout: their gutter is checked on the shots
             if(Pages.cards(pg)||pg.screen==ClusterPicker.CAR3D)continue;   // 게이지 · 그래프: the phone's own card grid (PhoneCardsRenderTest); 내 차: its 3D view over the whole page
-            for(float[] s:SHAPES)for(boolean hide:new boolean[]{false,true}){float w=port?s[0]:s[1],h=port?s[1]:s[0];if(!hide)h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the 상단바, and 상단바 숨기기
+            for(float[] s:SHAPES)for(boolean hide:new boolean[]{false,true}){float w=port?s[0]:s[1],h=port?s[1]:s[0];if(!hide)h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(pg,Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the 상단바, and 상단바 숨기기
                 String why=(m[0]>EDGE?"L ":"")+(m[1]>EDGE?"R ":"")+(m[2]>EDGE?"T ":"")+(m[3]>EDGE?"B ":"")+(m[4]>GAP?"gapX ":"")+(m[5]>GAP?"gapY ":"")+(m[6]<MIN_DP?"text ":"")+(m[8]>=Pages.SPARE_MIN_DP?"side ":"")+(m[9]>0&&m[9]<TILE_DP?"narrow ":"")+(m[10]>STRETCH?"wide ":"");   // an empty band a value tile fits in and none was put
                 boolean known=!port&&pg.screen==ClusterPicker.TAXI&&w>h*2.2f&&why.trim().equals("gapX");   // ponytail: 택시 on 19.5:9 and up, the known limit (Pages.fit): reported, not failed
                 if(!why.isEmpty()&&!known)bad++;
