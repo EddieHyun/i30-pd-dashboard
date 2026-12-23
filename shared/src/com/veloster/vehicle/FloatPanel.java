@@ -162,19 +162,8 @@ public final class FloatPanel {
     static final int HIST=60;static final long HIST_MS=500,HIST_GAP_MS=5000;
     private static final float[][] hist=new float[MAX_CELLS][HIST];private static final int[] histHead=new int[MAX_CELLS],histN=new int[MAX_CELLS],histSig={-1,-1,-1,-1,-1,-1,-1};
     private static final long[] histAt=new long[MAX_CELLS];
-    /** The highest reading per cell (최고값), for the readings where a peak means something (boost, rpm, speed, pedal,
-     *  temperatures, G); G and yaw keep the largest size either way. It starts over when the cell's reading changes, or
-     *  when the reading has been missing for PEAK_IDLE_MS (the car was off). */
-    static final long PEAK_IDLE_MS=600000;
-    private static final float[] peak={Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN};private static final int[] peakSig={-1,-1,-1,-1,-1,-1,-1};private static final long[] peakAt=new long[MAX_CELLS];
-    public static boolean peaks(int s){
-        if(s==DCT2)return true;
-        switch(s){case 0:case 1:case 2:case 7:case 9:case 10:case 11:case 12:case Telemetry.BOOST:case Telemetry.INTAKE:case Telemetry.ENGINE_LOAD:
-            case Telemetry.THROTTLE_POS:case Telemetry.FUEL_RATE:case Telemetry.YAW:case Telemetry.STEERING_SPEED:case Telemetry.CLUTCH_ODD:case Telemetry.CLUTCH_EVEN:
-            case Telemetry.CAT_TEMP:case Telemetry.DPF_TEMP:case Telemetry.EGT_CAT:case Telemetry.TIRE_TEMP_FL:case Telemetry.TIRE_TEMP_FR:case Telemetry.TIRE_TEMP_RL:case Telemetry.TIRE_TEMP_RR:return true;}
-        return false;
-    }
-    private static boolean both(int s){return centred(s);}
+    /** The highest reading (최고값) is the drive's, per signal, kept in Peaks (전체 조망 shows the same one, owner 12-23). */
+    public static boolean peaks(int s){return Peaks.has(s);}
     /** Readings that swing both ways around 0 (left / right: lateral G, steering angle, yaw, steering torque; accelerate / brake:
      *  longitudinal G) have 0 in the middle of their scale and fill from it. Everything else starts at the scale's left end
      *  (boost: 0 bar there). Their peak is the largest swing either way. */
@@ -190,11 +179,8 @@ public final class FloatPanel {
         if(centred(sig))return Float.isNaN(v)?Float.NaN:.5f+v/(2*halfSpan(s));return Tiles.fraction(s,v);}
     /** Where a reading's bar starts: the middle for a centred one, the left end otherwise. */
     static float zero(int sig){return centred(sig)?.5f:fmt(sig)==Telemetry.BOOST?VAC:0;}
-    /** Cell k's highest reading so far, or NaN. */
-    static float peak(int k,int sig){
-        if(special(sig))return Float.NaN;
-        Telemetry.Peak p=Telemetry.peak(sig);if(p!=null){float x=p.value;return still||Float.isNaN(x)?Float.NaN:Telemetry.displayValue(sig,x);}   // power / torque: the drive's held peak (spikes left out), as on the dashboard's cards
-        return !still&&k>=0&&k<MAX_CELLS&&peakSig[k]==sig?peak[k]:Float.NaN;}
+    /** The drive's highest reading of a cell's signal, or NaN. */
+    static float peak(int sig){return still||special(sig)?Float.NaN:Peaks.value(sig);}
     /** Drawing the settings' example window: no peaks (they belong to the real readings). */
     private static boolean still;
     /** A still picture is being drawn (the settings' previews): the 음악 line does not scroll there. */
@@ -234,18 +220,16 @@ public final class FloatPanel {
     /** A bar is still on its way: the window keeps drawing every frame until it lands. */
     public static boolean gliding(long now){
         if(!glideOn)return false;for(int i=0;i<GLIDES;i++)if(gAt[i]!=0&&!Float.isNaN(gTo[i])&&now-gAt[i]<GLIDE_MS)return true;return false;}
-    /** Adds the cell's value to its line graph once every HIST_MS, and to its peak every time (called on every draw). */
+    /** Adds the cell's value to its line graph once every HIST_MS (called on every draw; the peaks: Peaks.feed). */
     static void record(int k,int sig,float v,long now){
         if(special(sig))return;   // the cell's reading is recorded by tick meanwhile
-        if(peakSig[k]!=sig||now<peakAt[k]||now-peakAt[k]>PEAK_IDLE_MS){peakSig[k]=sig;peak[k]=Float.NaN;peakAt[k]=now;}
-        if(!Float.isNaN(v)&&peaks(sig)){float a=both(sig)?Math.abs(v):v;if(Float.isNaN(peak[k])||a>peak[k])peak[k]=a;peakAt[k]=now;}
         if(histSig[k]!=sig||now<histAt[k]||histN[k]>0&&now-histAt[k]>HIST_GAP_MS){histSig[k]=sig;histN[k]=0;histHead[k]=0;histAt[k]=0;}   // a new signal, or the clock went back: start over
         if(histN[k]>0&&now-histAt[k]<HIST_MS)return;
         histAt[k]=now;hist[k][histHead[k]]=v;histHead[k]=(histHead[k]+1)%HIST;if(histN[k]<HIST)histN[k]++;
     }
 
-    /** Records the cells without drawing (the dashboard's own frame, while the window is down), so a peak reached there
-     *  counts and the line graph has no hole. */
+    /** Records the cells without drawing (the dashboard's own frame, while the window is down), so the line graph
+     *  has no hole (the peaks come from engineMain, the window up or not). */
     public static void track(int n,Telemetry.Sample[] q,VehicleProfile prof,long now){gearProf=prof;
         for(int i=0;i<n;i++){int sig=signal(i,prof);record(i,sig,value(q,sig),now);}
     }
@@ -255,7 +239,7 @@ public final class FloatPanel {
     /** The shown text of a value as an int for the change hash (Tiles.textKey), no string built. */
     private static int key(int sig,float v){if(train(sig))return trainKey(sig,v);if(calc(sig))return Float.isNaN(v)?Integer.MIN_VALUE:Float.isInfinite(v)?Integer.MAX_VALUE:Math.round(v*CALC_POW[sig-FloatSettings.ECO_NOW]);
         long k=Tiles.textKey(fmt(sig),v);return (int)(k^(k>>>32));}
-    public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){gearProf=prof;
+    public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){gearProf=prof;Peaks.feed(q,now);
         {CarEngine.CarState cs=CarEngine.state;if(cs!=null)ColdRpm.shown=cs.cold;}   // 냉간 한계 for the rpm lanes (FloatLayouts.lane)
         int h=17;h=h*31+ColdRpm.shown;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+Theme.current().id.hashCode();h=h*31+Theme.modeAccent();
         int s0=shape==OFF?lastShape:shape;cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;tun=shape>OFF?TunnelAlert.shared().shown(now):TunnelAlert.NONE;int cc=camCell(s0,n);
@@ -265,7 +249,7 @@ public final class FloatPanel {
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+level(sig,v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
             if(graphs[i]==LINE)h=h*31+histHead[i]*64+histN[i];
-            float pk=peak(i,sig);if(!Float.isNaN(pk))h=h*31+key(sig,pk);
+            float pk=peak(sig);if(!Float.isNaN(pk))h=h*31+key(sig,pk);
             if(quad(sig)){quadTexts(q,sig);for(int w=0;w<4;w++)h=h*31+QV[w].hashCode()+QL[w]+QT[w].hashCode()*7;}}
         int s=shape==OFF?lastShape:shape;
         h=h*31+shiftStep(q,prof,now);   // the shift light on the window's edge
@@ -309,7 +293,7 @@ public final class FloatPanel {
     public static final int QUAD_P=2000,QUAD_T=2001;
     public static boolean quad(int s){return s==QUAD_P||s==QUAD_T;}
     /** DCT 클러치: both 7DCT clutches in one cell (odd · even °C); its bar, warning and peak follow the hotter one. */
-    public static final int DCT2=2002;
+    public static final int DCT2=Peaks.DCT2;
     /** A cell choice that is not one signal (4 wheels, both clutches), saved like a real one. */
     public static boolean pseudo(int s){return quad(s)||s==DCT2||calc(s)||s==WX||train(s);}
     private static String unit0(int s){return unit(s);}
@@ -440,7 +424,7 @@ public final class FloatPanel {
     private static final int[] SIG=new int[MAX_CELLS],G=new int[MAX_CELLS];
     private static final FloatSkin.Cell[] LCELLS={new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell()};
     /** A cell's texts and scale positions for a skin or a layout. */
-    private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(i,sig);
+    private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(sig);
         d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
         d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.wide=wide(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
         d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
@@ -655,7 +639,7 @@ public final class FloatPanel {
         FloatLayouts.vrMusic=vrMusic(shape);
         int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+Float.floatToIntBits(scaleNow());key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
-            key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*level(sig,v);}
+            key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*level(sig,v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
         if(layer==null||layerKey!=key||layer.getWidth()!=bw||layer.getHeight()!=bh){
             if(layer==null||layer.getWidth()!=bw||layer.getHeight()!=bh)layer=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);   // the old one to the GC: a hardware window may still hold it in its last frame
@@ -670,7 +654,7 @@ public final class FloatPanel {
             int gk=skinNow();GK=gk;if(gk==FloatSkin.PLAIN){GC[0]=BG;GC[1]=EDGE;GC[2]=TXT;GC[3]=MUT;GC[4]=TRACK;GC[5]=ACC;}else FloatLayouts.skinColours(gk,alphaF(),GC);
             GL=gk==FloatSkin.WHITE||gk==FloatSkin.VU;
             for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);
-                gauge(c,(j%cols)*cw,(j/cols)*ch,cw,k,sig,v,peak(i,sig),i);}
+                gauge(c,(j%cols)*cw,(j/cols)*ch,cw,k,sig,v,peak(sig),i);}
             return;}
         int sk=skinNow();
         if(layout(shape)){   // a layout: its own inside, the skin's colours
@@ -695,7 +679,7 @@ public final class FloatPanel {
             boolean barred=!(Float.isNaN(frac(sig,v))||g==NUM||g==LINE||g==LED||quad(sig));   // only the plain bar has a kept part (its track)
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}
             String unit=unit(sig),val=valText(q,sig,v),wide=wide(sig);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
-            float pk=peak(i,sig),pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
+            float pk=peak(sig),pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
             if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,VF);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
                 if(width(label(sig),12*k,LF)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}

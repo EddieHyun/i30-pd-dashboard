@@ -61,6 +61,7 @@ public final class PitRenderer {
     private final PerformanceRenderer performanceRenderer=new PerformanceRenderer();
     private final RaceRenderer raceRenderer=new RaceRenderer();
     private final NumText.Memo widths=new NumText.Memo();   // fitted(): card titles
+    private final NumText.Memo peakW=new NumText.Memo();   // peakTag(): apart, so 13 peaks do not push the titles out
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();   // fittedNumber: digit widths per size
     private final LambdaCluster mtSport=new LambdaCluster();
     private final EcoCluster eco=ClusterRenderer.ECO;   // the engine's (its trip counts on CarEngine's tick)
@@ -446,6 +447,7 @@ public final class PitRenderer {
         return 0;
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
+        if(which==3&&!ovEdit)keepPeaks(now);
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
         int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
         k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):overviewKey());
@@ -464,7 +466,7 @@ public final class PitRenderer {
     }
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
     private int overviewKey(){
-        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
+        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+ovPeakGen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
         for(int slot=0;slot<overviewLayout.count();slot++){int i=overviewLayout.signalAt(slot);k=k*31+i;
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
@@ -2162,7 +2164,7 @@ public final class PitRenderer {
         stroke(c,m-6,n-6,m+6,n+6,WHITE,2.5f);stroke(c,m-6,n+6,m+6,n-6,WHITE,2.5f);
         r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_SIZE);
         round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);centered(c,OverviewLayout.SIZE_NAMES[overviewLayout.size(i)],(r[0]+r[2])/2,r[3]-8,15,WHITE,true);
-        if(OverviewLayout.hasMax(i)){r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_MAX);   // 출력 · 토크: the MAX starts over here (owner 12-14; was the card's hold)
+        if(OverviewLayout.hasMax(i)){r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_MAX);   // the card's peak starts over here (owner 12-14; was the card's hold)
             round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);centered(c,UiText.t("MAX 지움"),(r[0]+r[2])/2,r[3]-10,14,WHITE,true);}
     }
     /** 편집's bar over the header and, with ovList, the 항목 list (every card: 켬 · 끔, its size, 자리 없음). The car's only:
@@ -2193,7 +2195,9 @@ public final class PitRenderer {
     /** The list's name of a card (the phone's list too). */
     public static String overviewName(OverviewLayout o,int s){return o.headline(s)?HEAD_KO[o.headIndex(s)]:o.grouped(s)?GROUP_KO[groupIndex(s)]:Telemetry.LABELS[s];}
     private void groupCard(Canvas c,int i,float x,float y,float w,float h){
-        if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);return;}
+        if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);
+            boolean hot=Telemetry.clutchLevel(clutchT(Telemetry.CLUTCH_ODD))==2||Telemetry.clutchLevel(clutchT(Telemetry.CLUTCH_EVEN))==2;   // on the red face: its dark text
+            peakTag(c,Peaks.DCT2,UiText.t("DCT 클러치"),x+10,x+w-10,y+20,11,hot?BG:PEAK);return;}
         if(i==Telemetry.DCT_LIFE_ODD){lifeCard(c,x,y,w,h);return;}
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         if(i==Telemetry.POWER){
@@ -2224,6 +2228,32 @@ public final class PitRenderer {
             }
         }
     }
+    /** 최고값's yellow (dash-design), as 부스트 · 출력·토크 draw theirs. */
+    private static final int PEAK=0xffffd23f;
+    /** This drive's highest reading of sig (Peaks, the floating window's own figure), right-aligned at r (20 px: left, at l). left: what is already on
+     *  that line (13 px, from l), null for nothing; no room beside it, no peak. */
+    private void peakTag(Canvas c,int sig,String left,float l,float r,float y,float size,int color){
+        String kept=stillLayer!=RaceRenderer.ALL&&sig<ovPeak.length?ovPeak[sig]:null,s=stillLayer==RaceRenderer.STILL?kept:Peaks.text(sig);
+        if(stillLayer==RaceRenderer.LIVE&&(s==null?kept==null:s.equals(kept)))return;   // in the still layer already
+        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
+        float w=s==null?0:peakW.width(s,paint),k=stillLayer!=RaceRenderer.LIVE||kept==null?0:peakW.width(kept,paint);
+        if(left!=null){paint.setTextSize(13);l+=widths.width(left,paint)+6;}
+        boolean atL=size==20;   // 2 x 2: under the unit, from the left
+        if(k>0&&k<=r-l)box(c,(atL?l:r-k)-1,y-size,(atL?l+k:r)+1,y+3,PANEL);   // the kept one, no longer true: the card's face over it
+        if(s!=null&&w<=r-l)text(c,s,atL?l:r-w,y,size,color,false);
+    }
+    /** The peaks in the still layer (index = signal): one still rising is drawn live over it, and all go in once none has
+     *  changed for PEAK_REST_MS, so a pull makes the layer again once, not at each new figure, and at rest no peak costs a frame. */
+    private final String[] ovPeak=new String[Telemetry.LABELS.length],ovPeakLast=new String[Telemetry.LABELS.length];
+    private long ovPeakAt;private int ovPeakGen;
+    static final long PEAK_REST_MS=3000;
+    private void keepPeaks(long now){
+        boolean differ=false;
+        for(int k=0;k<overviewLayout.count();k++){int s=overviewLayout.signalAt(k);if(!Peaks.has(s)||overviewLayout.grouped(s))continue;
+            String t=Peaks.text(s);if(t==null?ovPeakLast[s]!=null:!t.equals(ovPeakLast[s])){ovPeakLast[s]=t;ovPeakAt=now;}
+            differ|=t==null?ovPeak[s]!=null:!t.equals(ovPeak[s]);}
+        if(differ&&(now-ovPeakAt>=PEAK_REST_MS||now<ovPeakAt)){System.arraycopy(ovPeakLast,0,ovPeak,0,ovPeak.length);ovPeakGen++;}
+    }
     private void overviewCard(Canvas c,int i,String title,float x,float y,float w,float h){
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value);
         int style=overviewLayout.style(i),color=bOn?WHITE:samples[i].changed?0xffe9f7ff:BLUE;
@@ -2234,7 +2264,7 @@ public final class PitRenderer {
             else if(style!=2){float cx=x+32,cy=y+(head?46:56),radius=head?17:23;paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
                 rr.set(cx-radius,cy-radius,cx+radius,cy+radius);c.drawArc(rr,150,240,false,paint);paint.setStyle(Paint.Style.FILL);}
             if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
-            return;}
+            peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);return;}
         boolean live=stillLayer==RaceRenderer.LIVE;
         String number=ok||i==8?value(PREFIX[i]):"—";   // the gear card: P / R / N come from the selector while the gear itself is not valid
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
@@ -2259,6 +2289,7 @@ public final class PitRenderer {
             fittedNumber(c,number,x+58,y+(head?54:66),head?26:28,w-68,color);
         }
         if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
+        peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);   // the unit's line, at the right
     }
     /** A value card larger than 1 x 1 (owner 12-13): the number larger and its gauge with the scale's ends, whatever the
      *  1 x 1 style. 2 x 1: the number at the left, a bar at the right; 1 x 2: the number on top, an arc under it; 2 x 2: a
@@ -2289,6 +2320,9 @@ public final class PitRenderer {
             if(sz==OverviewLayout.S21)fittedNumber(c,number,x+10,y+66,head?40:36,w*0.52f-22,color);
             else if(sz==OverviewLayout.S12)fittedNumber(c,number,x+10,y+68,head?40:36,w-20,color);
             else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);}
+        if(sz==OverviewLayout.S21)peakTag(c,i,title,x+10,x+w-14,y+34,15,PEAK);   // over the bar's right end
+        else if(sz==OverviewLayout.S12)peakTag(c,i,null,x+45,x+w-10,y+94,14,PEAK);   // the unit's line, over the arc
+        else peakTag(c,i,null,x+10,x+118,y+182,20,PEAK);   // under the unit
     }
     /** A gauge's two ends under it: lo centred at l, hi at r. */
     private void scaleEnds(Canvas c,float lo,float hi,float l,float r,float y,float size){
