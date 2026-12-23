@@ -455,6 +455,7 @@ final class Board extends View {
         if(pad>0)for(int i=ps.size()-1;i>=0;i--){float[] o=ps.get(i);if(o[8]==0){o[7]=h-o[5];break;}}   // the last row's band to the edge under them (the corner piece can fall off the recording: black at 720 x 1280)
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
+        if(pg.screen==ClusterPicker.CLASSIC){boolean cut=false;for(float[] o:ps)cut|=o[8]==0&&o[1]>380&&Math.abs(o[0]+o[2]-400)<1;com.veloster.vehicle.ClusterRenderer.split=cut;}   // 입체: the bottom rows in two modules where the page cuts them
         neonK=k;   // 네온 드라이브's car is baked at the largest piece's px, not the picture's (capped at 1600 wide)
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
         int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;

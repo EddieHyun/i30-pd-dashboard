@@ -28,7 +28,9 @@ public class Paint {
     public void setTextSize(float s){size=s;}
     public void setTextAlign(Align a){align=a;}
     public Shader setShader(Shader s){shader=s;return s;}
-    public ColorMatrixColorFilter setColorFilter(ColorMatrixColorFilter f){return f;}   // preview: drawn unfiltered
+    public ColorFilter setColorFilter(ColorFilter f){light=f instanceof LightingColorFilter?(LightingColorFilter)f:null;return f;}   // preview: a colour matrix is not drawn
+    LightingColorFilter light;
+    float shR,shX,shY;int shC;public void setShadowLayer(float r,float x,float y,int c){shR=r;shX=x;shY=y;shC=c;}public void clearShadowLayer(){shR=0;}
     Font file;
     Typeface face;public Typeface getTypeface(){return face;}public float getTextSize(){return size;}public Align getTextAlign(){return align;}public float getTextScaleX(){return scaleX;}
     public Typeface setTypeface(Typeface t){face=t;bold=t!=null&&t.bold;mono=t!=null&&t.mono;file=t==null?null:t.file;return t;}

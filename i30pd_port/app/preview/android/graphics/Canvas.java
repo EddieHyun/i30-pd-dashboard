@@ -72,6 +72,7 @@ public class Canvas {
         if(b==null||b.img==null)return;
         Rect s=src instanceof Rect?(Rect)src:null;
         int sx=s==null?0:s.left,sy=s==null?0:s.top,sw=s==null?b.img.getWidth():s.right-s.left,sh=s==null?b.img.getHeight():s.bottom-s.top;
+        if(p!=null&&p.flags==6){smooth(b.img.getSubimage(sx,sy,sw,sh),dst,p);return;}   // the baked dial: turned, tinted, at a fraction of a pixel
         Object was=g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,p!=null&&(p.flags&2)!=0?RenderingHints.VALUE_INTERPOLATION_BILINEAR:RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         java.awt.Composite cw=g.getComposite();int a=p==null?255:p.color>>>24;   // the paint's alpha (the 음악 screen's crossfades)
@@ -80,6 +81,17 @@ public class Canvas {
         g.setComposite(cw);
         if(was!=null)g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,was);
     }
+    private void smooth(java.awt.image.BufferedImage i,RectF dst,Paint p){
+        int w=i.getWidth(),h=i.getHeight(),m=p.light==null?0xffffff:p.light.mul;int[] px=i.getRGB(0,0,w,h,null,0,w);
+        if(p.light!=null)for(int k=0;k<px.length;k++){int v=px[k];px[k]=v&0xff000000|((v>>16&255)*(m>>16&255)/255)<<16|((v>>8&255)*(m>>8&255)/255)<<8|(v&255)*(m&255)/255;}
+        // a clear margin, so a turned picture's edge is smoothed (as the GPU does)
+        java.awt.image.BufferedImage e=new java.awt.image.BufferedImage(w+2,h+2,java.awt.image.BufferedImage.TYPE_INT_ARGB);e.setRGB(1,1,w,h,px,0,w);
+        java.awt.image.BufferedImage q=new java.awt.image.BufferedImage(w+2,h+2,java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);q.createGraphics().drawImage(e,0,0,null);
+        java.awt.Composite cw=g.getComposite();g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,(p.color>>>24)/255f));
+        Object was=g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        AffineTransform t=new AffineTransform();t.translate(dst.left,dst.top);t.scale((dst.right-dst.left)/w,(dst.bottom-dst.top)/h);t.translate(-1,-1);
+        g.drawImage(q,t,null);
+        g.setComposite(cw);if(was!=null)g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,was);}
     // Like Android's font fallback: Roboto for the glyphs it has, the CJK base font for the rest (Hangul).
     public void drawText(String s,int start,int end,float x,float y,Paint p){drawText(s.substring(start,end),x,y,p);}
     /** Test hook: each drawText as (text, {left, right, baseline, size, rgb}) in the target's pixels (FloatFitTest; rgb: the
@@ -90,10 +102,20 @@ public class Canvas {
         float w=measure(p,s),at=p.align==Paint.Align.CENTER?x-w/2:p.align==Paint.Align.RIGHT?x-w:x;
         if(textHook!=null&&!s.isEmpty()){AffineTransform t=g.getTransform();double sx=t.getScaleX();
             textHook.accept(s,new float[]{(float)(at*sx+t.getTranslateX()),(float)((at+w)*sx+t.getTranslateX()),(float)(y*t.getScaleY()+t.getTranslateY()),(float)(p.size*sx),(float)(p.color&0xffffff)});}
+        if(p.shR>0){shadow(s,at,y,p);apply(p);}
         for(int i=0,j;i<s.length();i=j){Font f=fontFor(p,s.charAt(i));
             for(j=i+1;j<s.length()&&fontFor(p,s.charAt(j)).equals(f);j++);
             g.setFont(f);g.drawString(s.substring(i,j),at,y);at+=width(f,s.substring(i,j));}
     }
+    /** Paint.setShadowLayer: the text blurred under itself (sigma = radius * .57735 + .5, as Skia), in device pixels. */
+    private void shadow(String s,float x,float y,Paint p){
+        AffineTransform t=g.getTransform();float k=(float)t.getScaleX();int pad=Math.round(p.shR*k*3)+4,w=Math.round(measure(p,s)*k)+2*pad,h=Math.round(p.size*k*1.6f)+2*pad;double[] o={x,y};t.transform(o,0,o,0,1);
+        java.awt.image.BufferedImage m=new java.awt.image.BufferedImage(w,h,java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);Graphics2D q=m.createGraphics();q.setRenderingHints(g.getRenderingHints());
+        int ox=(int)Math.floor(o[0])-pad,oy=(int)Math.floor(o[1]-p.size*k*1.2)-pad;q.translate(o[0]-ox,o[1]-oy);q.scale(k,k);q.setColor(new Color(p.shC,true));float at=0;
+        for(int i=0,j;i<s.length();i=j){Font f=fontFor(p,s.charAt(i));for(j=i+1;j<s.length()&&fontFor(p,s.charAt(j)).equals(f);j++);q.setFont(f);q.drawString(s.substring(i,j),at,0);at+=width(f,s.substring(i,j));}
+        float sg=p.shR*k*.57735f+.5f;int R=(int)Math.ceil(sg*3);float[] kr=new float[2*R+1];float sum=0;for(int i=-R;i<=R;i++)sum+=kr[i+R]=(float)Math.exp(-i*i/(2*sg*sg));for(int i=0;i<kr.length;i++)kr[i]/=sum;
+        m=new java.awt.image.ConvolveOp(new java.awt.image.Kernel(kr.length,1,kr)).filter(m,null);m=new java.awt.image.ConvolveOp(new java.awt.image.Kernel(1,kr.length,kr)).filter(m,null);
+        g.setTransform(new AffineTransform());g.drawImage(m,ox+Math.round(p.shX*k),oy+Math.round(p.shY*k),null);g.setTransform(t);}
     static float measure(Paint p,String s){
         float w=0;
         for(int i=0,j;i<s.length();i=j){Font f=fontFor(p,s.charAt(i));

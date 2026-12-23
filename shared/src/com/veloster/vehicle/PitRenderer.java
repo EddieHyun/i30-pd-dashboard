@@ -381,7 +381,7 @@ public final class PitRenderer {
     /** The 드래그 screen (its start tones: VehicleDash plays the cue it sets). */
     public DragCluster drag(){return (DragCluster)clusterRenderer.kit(ClusterPicker.DRAG-ClusterPicker.CLASSIC);}
     /** 드래그's baked tree on the phone: its own assets (assets/drag, 2x), and read now for a preview drawn once. */
-    public static void treeArt(android.content.res.AssetManager a){DragCluster.PHONE=a;}
+    public static void treeArt(android.content.res.AssetManager a){DragCluster.PHONE=a;Dial3d.PHONE=a;}   // and 클래식 입체's (assets/dial3d)
     public void treeNow(){drag().readNow();}
     void pauseDrag(){DragCluster d=drag();if(d!=null)d.pause();}
     private ClusterKit entryKit(int s){return s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.TRIPLE?more[10]:s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE?clusterRenderer.kit(s-ClusterPicker.CLASSIC):null;}

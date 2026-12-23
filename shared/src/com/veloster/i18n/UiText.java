@@ -2378,6 +2378,7 @@ public final class UiText {
         EN.put("읽기 거부","refused");
         EN.put("읽기 실패","Read failed");
         EN.put("읽기 전용 · 삭제는 정비소 진단기로","Read only · clear with a workshop scanner");
+        EN.put("입체","3D");
         EN.put("잎 1개 = 20점","1 leaf = 20 points");
         EN.put("자동","Auto");
         EN.put("자동 (낮·밤)","Day/night");

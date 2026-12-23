@@ -172,6 +172,7 @@ def main():
             shutil.copyfile(ROOT / "apps/dashboard/res/raw" / name, out / "assets" / "eco" / name)
         shutil.copytree(app / "neoncar", out / "assets" / "neoncar")   # 네온 드라이브's car (FineCar, scripts/neon_car_pack.py)
         shutil.copytree(app / "drag", out / "assets" / "drag")   # 드래그's start tree at 2x (DragCluster, scripts/drag_tree_pack.py)
+        shutil.copytree(app / "dial3d", out / "assets" / "dial3d")   # 클래식 입체 at 2x (Dial3d, scripts/classic_dial_pack.py)
         resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.

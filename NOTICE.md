@@ -97,6 +97,10 @@ This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i
 
 네온 드라이브·8비트·아케이드·LED 매트릭스 모양의 글자는 갈무리(Galmuri11 Bold 2.40.3)로 그립니다. Copyright © 2019–2025 Lee Minseo ([quiple/galmuri](https://github.com/quiple/galmuri), npm `galmuri`), SIL Open Font License 1.1. 글꼴 파일은 고치지 않고 `apps/dashboard/assets/pixel/`에 넣었으며 전문은 같은 폴더의 `OFL-Galmuri.txt`입니다.
 
+## 클래식 입체 그림
+
+클래식 화면의 입체 모습(`apps/dashboard/assets/dial3d/`, 폰 앱 `apps/seconddisplay/dial3d/`)은 이 프로젝트가 직접 만든 3D 형상을 Blender로 구운 그림입니다. 형상·재질·조명은 모두 `scripts/classic_dial_render.py`에 있고(남의 모델·사진·상표 없음), `scripts/classic_dial_pack.py`가 앱 그림으로 바꿉니다. 라이선스는 이 레포의 코드와 같습니다.
+
 ## 드래그 신호등 그림
 
 드래그 화면의 신호등(`apps/dashboard/assets/drag/`, 폰 앱 `apps/seconddisplay/drag/`)은 이 프로젝트가 직접 만든 3D 형상을 Blender로 구운 그림입니다. 형상·재질·조명은 모두 `scripts/drag_tree_render.py`에 있고(남의 모델·사진·상표 없음), `scripts/drag_tree_pack.py`가 앱 그림으로 바꿉니다. 라이선스는 이 레포의 코드와 같습니다.
