@@ -447,6 +447,7 @@ public final class PitRenderer {
         return 0;
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
+        if(which==3&&!ovEdit)keepPeaks(now);
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
         int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
         k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):overviewKey());
@@ -465,7 +466,7 @@ public final class PitRenderer {
     }
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
     private int overviewKey(){
-        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
+        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+ovPeakGen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
         for(int slot=0;slot<overviewLayout.count();slot++){int i=overviewLayout.signalAt(slot);k=k*31+i;
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
@@ -2232,10 +2233,25 @@ public final class PitRenderer {
     /** This drive's highest reading of sig (Peaks, the floating window's own figure), right-aligned at r. left: what is already on
      *  that line (13 px, from l), null for nothing; no room beside it, no peak. */
     private void peakTag(Canvas c,int sig,String left,float l,float r,float y,float size,int color){
-        String s=Peaks.text(sig);if(s==null)return;
-        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);float w=peakW.width(s,paint);
-        if(left!=null){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);l+=widths.width(left,paint)+6;}
-        if(w<=r-l)text(c,s,r-w,y,size,color,false);
+        String kept=stillLayer!=RaceRenderer.ALL&&sig<ovPeak.length?ovPeak[sig]:null,s=stillLayer==RaceRenderer.STILL?kept:Peaks.text(sig);
+        if(stillLayer==RaceRenderer.LIVE&&(s==null?kept==null:s.equals(kept)))return;   // in the still layer already
+        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
+        float w=s==null?0:peakW.width(s,paint),k=stillLayer!=RaceRenderer.LIVE||kept==null?0:peakW.width(kept,paint);
+        if(left!=null){paint.setTextSize(13);l+=widths.width(left,paint)+6;}
+        if(k>0&&k<=r-l)box(c,r-k-1,y-size,r+1,y+3,PANEL);   // the kept one, no longer true: the card's face over it
+        if(s!=null&&w<=r-l)text(c,s,r-w,y,size,color,false);
+    }
+    /** The peaks in the still layer (index = signal): one still rising is drawn live over it, and all go in once none has
+     *  changed for PEAK_REST_MS, so a pull makes the layer again once, not at each new figure, and at rest no peak costs a frame. */
+    private final String[] ovPeak=new String[Telemetry.LABELS.length],ovPeakLast=new String[Telemetry.LABELS.length];
+    private long ovPeakAt;private int ovPeakGen;
+    static final long PEAK_REST_MS=3000;
+    private void keepPeaks(long now){
+        boolean differ=false;
+        for(int k=0;k<overviewLayout.count();k++){int s=overviewLayout.signalAt(k);if(!Peaks.has(s)||overviewLayout.grouped(s))continue;
+            String t=Peaks.text(s);if(t==null?ovPeakLast[s]!=null:!t.equals(ovPeakLast[s])){ovPeakLast[s]=t;ovPeakAt=now;}
+            differ|=t==null?ovPeak[s]!=null:!t.equals(ovPeak[s]);}
+        if(differ&&(now-ovPeakAt>=PEAK_REST_MS||now<ovPeakAt)){System.arraycopy(ovPeakLast,0,ovPeak,0,ovPeak.length);ovPeakGen++;}
     }
     private void overviewCard(Canvas c,int i,String title,float x,float y,float w,float h){
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value);
@@ -2247,7 +2263,7 @@ public final class PitRenderer {
             else if(style!=2){float cx=x+32,cy=y+(head?46:56),radius=head?17:23;paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
                 rr.set(cx-radius,cy-radius,cx+radius,cy+radius);c.drawArc(rr,150,240,false,paint);paint.setStyle(Paint.Style.FILL);}
             if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
-            return;}
+            peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);return;}
         boolean live=stillLayer==RaceRenderer.LIVE;
         String number=ok||i==8?value(PREFIX[i]):"—";   // the gear card: P / R / N come from the selector while the gear itself is not valid
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
@@ -2302,10 +2318,10 @@ public final class PitRenderer {
         if(lpP()){String number=ok||i==8?value(PREFIX[i]):"—";
             if(sz==OverviewLayout.S21)fittedNumber(c,number,x+10,y+66,head?40:36,w*0.52f-22,color);
             else if(sz==OverviewLayout.S12)fittedNumber(c,number,x+10,y+68,head?40:36,w-20,color);
-            else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);
-            if(sz==OverviewLayout.S21)peakTag(c,i,title,x+10,x+w-14,y+34,15,PEAK);   // over the bar's right end
-            else if(sz==OverviewLayout.S12)peakTag(c,i,null,x+45,x+w-10,y+94,14,PEAK);   // the unit's line, over the arc
-            else{String s=Peaks.text(i);if(s!=null)text(c,s,x+10,y+182,20,PEAK,false);}}   // under the unit, at the left
+            else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);}
+        if(sz==OverviewLayout.S21)peakTag(c,i,title,x+10,x+w-14,y+34,15,PEAK);   // over the bar's right end
+        else if(sz==OverviewLayout.S12)peakTag(c,i,null,x+45,x+w-10,y+94,14,PEAK);   // the unit's line, over the arc
+        else peakTag(c,i,null,x+10,x+118,y+182,20,PEAK);   // under the unit
     }
     /** A gauge's two ends under it: lo centred at l, hi at r. */
     private void scaleEnds(Canvas c,float lo,float hi,float l,float r,float y,float size){

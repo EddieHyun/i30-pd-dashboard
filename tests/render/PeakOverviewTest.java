@@ -24,6 +24,11 @@ public final class PeakOverviewTest {
         for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)check(off.getRGB(x,y)==face,what+": over something at "+x+","+y);
         for(int y=0;y<480;y++)for(int x=0;x<800;x++)if(off.getRGB(x,y)!=on.getRGB(x,y))check(x>=x0&&x<=x1&&y>=y0&&y<=y1,what+": moved something at "+x+","+y);
     }
+    /** The body is the same picture (soft edges of a lit bar over its track aside: StillLayerTest). */
+    static void same(BufferedImage x,BufferedImage y,String what){
+        for(int j=52;j<480;j++)for(int i=0;i<800;i++){int p=x.getRGB(i,j),q=y.getRGB(i,j);if(p!=q)for(int sh=0;sh<24;sh+=8)check(Math.abs(((p>>sh)&255)-((q>>sh)&255))<=32,what+" at "+i+","+j);}
+    }
+    static BufferedImage whole(PitRenderer p,Telemetry m,long t){PitRenderer.stillOn=false;try{return draw(p,m,t);}finally{PitRenderer.stillOn=true;}}
     static void feed(Telemetry m,int s,float v,long t){m.tm(s,v,true,t);if(s==Telemetry.CLUTCH_ODD)m.tm(Telemetry.CLUTCH_EVEN,v-7,true,t);}
     public static void main(String[] a){
         float[][] v={{7,118,299},{0,6400,8000},{9,82,100},{10,32,128},{2,96,-40},{1,104,160},{Telemetry.INTAKE,48,-40},{17,1.12f,2.55f},{11,.72f,-1.98f},{12,-.61f,1.98f},{Telemetry.STEERING_SPEED,240,1020},{Telemetry.CLUTCH_ODD,118,280}};
@@ -43,6 +48,11 @@ public final class PeakOverviewTest {
                     if(tag==null){none++;check(z==0&&o.grouped(s),what+": no peak drawn");continue;}   // no room beside a long name: left out
                     check(tags==1&&tag.equals(Peaks.text(pk)),what+": "+tag);
                     clear(off,on,at,o.left(s),o.top(s),o.left(s)+o.width(s),o.top(s)+o.height(s),what+" "+tag);n++;
+                    draw(p,m,t+100);same(whole(p,m,t+3100),draw(p,m,t+3100),what+": kept in the still layer");
+                    if(!o.grouped(s)){draw(p,m,t+3200);check(tag==null,what+": a peak at rest drawn again");}
+                    Peaks.reset(pk);same(whole(p,m,t+3300),draw(p,m,t+3300),what+": cleared under the kept one");
+                    feed(m,s,c[k]*.5f,t+3400);Peaks.feed(m.snapshot(t+3400),t+3400);
+                    same(whole(p,m,t+4400),draw(p,m,t+4400),what+": another over the kept one");check(tag!=null||z==0&&o.grouped(s),what+": the new one");t+=4400;
                 }}}
         UiText.configure("ko","ko");
         // one figure: the window's cell and the card, the highest of the drive, whatever the window showed meanwhile
