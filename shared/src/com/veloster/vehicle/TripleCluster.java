@@ -119,15 +119,15 @@ final class TripleCluster extends ClusterKit {
     }
     private void figure(Canvas c,float x,float y,int i,int k,float on,boolean edge){
         float[] b=box[i][k];float z=(b[3]-b[1])/.72f,tx=x+(b[0]+b[2])/2,ty=y+b[3];int col=hots[i][k]?0xffff6a58:ink;
-        if(edge){p.setTypeface(face());p.setTextSize(z);p.setTextAlign(Paint.Align.CENTER);p.setStyle(Paint.Style.FILL_AND_STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(z*.46f);p.setColor(0xff040506);NumText.draw(c,lab[i][k],tx,ty,p);p.setStrokeJoin(Paint.Join.MITER);p.setStyle(Paint.Style.FILL);}
+        if(edge)edge(c,lab[i][k],tx,ty,z,z*.46f,0xff040506,face());
         text(c,lab[i][k],tx,ty,z,on<1?mix(col,0xff020303,on):col,Paint.Align.CENTER,face());
     }
     /** The figures the needle passes, again over it; on: how far the dials have lit up. */
     private void over(Canvas c,float x,float y,int i,float f,float on){
         float dx=px(0,1,A0+SW*f),dy=py(0,1,A0+SW*f);
         for(int k=0;k<lab[i].length;k++){
-            float[] b=box[i][k];float cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
-            if(cx*dx+cy*dy>0&&Math.abs(cx*dy-cy*dx)<Math.abs(dy)*(b[2]-b[0])/2+Math.abs(dx)*(b[3]-b[1])/2+11)figure(c,x,y,i,k,on,true);
+            float[] b=box[i][k];
+            if(passes(dx,dy,11,(b[0]+b[2])/2,(b[1]+b[3])/2,(b[2]-b[0])/2,(b[3]-b[1])/2))figure(c,x,y,i,k,on,true);
         }
     }
     private float[] seg=new float[4*128];

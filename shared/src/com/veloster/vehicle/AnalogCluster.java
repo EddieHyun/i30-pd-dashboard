@@ -10,9 +10,9 @@ import android.graphics.Typeface;
  * 아날로그 screen: needle gauges in five looks, a tap on the screen steps to the next (saved by VehicleDash as analog_look).
  * The first four share one layout: two big dials (speed 0-260 km/h with the odometer, rpm with its red zone), between them
  * two small ones (boost, coolant with the ECU oil temperature) and the gear.
- *  - 클래식: thin grey rims, black faces, white numerals outside the ticks, orange needles that swing a little lazily, on plain
- *    black (owner 12-24, flat: the needles stop short of the numbers, so they cover none at any value). A missing value
- *    draws no needle here.
+ *  - 클래식: thin grey rims, black faces, the ticks along the rim and white numerals inside them, orange needles that reach
+ *    the ticks and swing a little lazily, on plain black (owner 12-24, flat; a number a needle passes is drawn again over it
+ *    with a thin edge, so all read at any value). A missing value draws no needle here.
  *  - 디지털: a ring of LED segments lit up to the reading (red past the redline / 110 °C), a thin glowing needle floating
  *    on the outer ring, the reading in big digits in the middle.
  *  - 미니멀: hairline arcs and ticks, thin amber needles, light digits; nothing else.
@@ -31,9 +31,9 @@ final class AnalogCluster extends ClusterKit {
     private static final float SX=180,TX=620,BY=214,BR=150,SMX=400,BOY=104,TMY=324,SR=52,SPAN=130,SMALL_SPAN=120,KMH_MAX=260,T_MIN=40,T_MAX=130,HOT=110,LAMP_X=SMX-82,LAMP_Y=TMY+34;
     private static final int RED_ZONE=0xffd8302a,DRUM=0xff111111,DRUM_FG=0xfff4f4f4;
     { tintKey=0xff2fd6ff;keep=new int[]{RED_ZONE,RED_NUM,0xff3a1412}; }   // other themes: needles, digital cyan and the arc follow the accent; the red zone stays
-    // 클래식: black faces, the ticks inside the numbers. Big and small dial: the rim, the face, the needle's tip
+    // 클래식: black faces, the ticks along the rim, the numbers inside them. Big and small dial: the rim, the face, the ticks' outer end, the needle's tip
     private static final int FACE=0xff101113,NUM=0xfff4f4f4,SOFT=0xffb4b8be,RED_NUM=0xffff4a4a,NEEDLE=0xffff6a1a,NEEDLE_RED=0xffff3a30,GREY=0xff8c9096,GREY_NIGHT=0xff4a4d52,WINDOW=0xff0a0b0c;
-    static final float C_RIM=175,C_FACE=171,C_TIP=136,C_SRIM=64,C_SFACE=61,C_STIP=43;private static final float C_LAMP_Y=LAMP_Y+22;
+    static final float C_RIM=175,C_FACE=171,C_OUT=168.5f,C_TIP=161,C_SRIM=64,C_SFACE=61,C_SOUT=59.5f,C_STIP=54;private static final float C_LAMP_Y=LAMP_Y+22;
     // 디지털
     private static final int D_RING=0xff262c33,D_OFF=0xff161b20,D_OFF_RED=0xff3a1412,D_ON=0xff2fd6ff,D_GLOW=0x552fd6ff,D_TXT=0xfff4f8fb,D_MUT=0xff7d8a96;
     private static final float SEG_STEP=5,SMALL_SEG_STEP=10;
@@ -76,8 +76,8 @@ final class AnalogCluster extends ClusterKit {
         else{if(face==null||!key.equals(faceKey)){face=recycle(face);
             face=lk==DIGITAL?buildDigital():lk==MINIMAL?buildMinimal(bt):lk==ARC?buildArc():lk==RACE?buildRace():buildFace(bt);faceKey=key;}
         c.drawBitmap(face,0,0,null);}
-        {boolean rc=lk==RACE;float cx=rc?RX:TX,cy=rc?RY:BY,rr=rc?RR-9:lk==CLASSIC?C_TIP-6:BR-9,sp=rc?RSPAN:SPAN;r.set(cx-rr,cy-rr,cx+rr,cy+rr);   // 냉간 한계 on the red zone's ring, under the needles
-            ColdRpm.arc(c,r,-sp-90,2*sp,rpmTop(),prof.redline,rc?14:10,3);}
+        {boolean rc=lk==RACE;float cx=rc?RX:TX,cy=rc?RY:BY,rr=rc?RR-9:lk==CLASSIC?C_OUT-4.5f:BR-9,sp=rc?RSPAN:SPAN;r.set(cx-rr,cy-rr,cx+rr,cy+rr);   // 냉간 한계 on the red zone's ring, under the needles
+            ColdRpm.arc(c,r,-sp-90,2*sp,rpmTop(),prof.redline,rc?14:lk==CLASSIC?9:10,3);}
         float kmh=v(7),rpm=v(0),boost=v(Telemetry.BOOST),cool=v(2),oil=v(Telemetry.OIL_ECU),odo=v(Telemetry.ODOMETER);
         // needles ease toward the reading (about 0.1 s); a missing reading parks the needle at the stop; on a first frame
         // or after a pause they are simply there
@@ -297,6 +297,15 @@ final class AnalogCluster extends ClusterKit {
         hand(c,SX,BY,aSpeed,bigNeedle,15,n,kmh);hand(c,TX,BY,aRpm,bigNeedle,15,rpm>=prof.redline?NEEDLE_RED:n,rpm);
         hand(c,SMX,BOY,aBoost,smallNeedle,7,n,boost);hand(c,SMX,TMY,aTemp,smallNeedle,7,hot?NEEDLE_RED:n,cool);
     }
+    /** The scales' numbers, laid out with the face; x, y: the box's middle from the dial's centre, hw, hh: half its size. */
+    static final class Num{String s;float cx,cy,x,y,hw,hh,size;int color;}
+    final java.util.ArrayList<Num> nums=new java.util.ArrayList<Num>();
+    /** The numbers the needle passes, again over it. */
+    private void over(Canvas c,float cx,float cy,float deg,float pad){
+        float dx=px(0,1,deg),dy=py(0,1,deg);
+        for(int i=0;i<nums.size();i++){Num n=nums.get(i);if(n.cx!=cx||n.cy!=cy||!passes(dx,dy,pad,n.x,n.y,n.hw,n.hh))continue;
+            edge(c,n.s,cx+n.x,cy+n.y+n.hh,n.size,Math.min(8,n.size*.46f),col(FACE),Typeface.DEFAULT_BOLD);bold(c,n.s,cx+n.x,cy+n.y+n.hh,n.size,n.color,Paint.Align.CENTER);}
+    }
     /** Orange in N; else the accent at full brightness, lighter still where it would sink into the face (레드). */
     private int needleColour(){
         int q=col(NEEDLE);if(Theme.current().id.equals("n"))return q;
@@ -304,27 +313,27 @@ final class AnalogCluster extends ClusterKit {
         return Theme.readable(0xff000000|(q>>16&255)*255/hi<<16|(q>>8&255)*255/hi<<8|(q&255)*255/hi,FACE,6);
     }
     private void hand(Canvas c,float cx,float cy,float deg,Path n,float hub,int color,float value){
-        if(!Float.isNaN(value)){c.save();c.translate(cx,cy);c.rotate(deg);p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawPath(n,p);c.restore();}
+        if(!Float.isNaN(value)){c.save();c.translate(cx,cy);c.rotate(deg);p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawPath(n,p);c.restore();over(c,cx,cy,deg,hub>10?9:6);}
         dot(c,cx,cy,hub,rim());dot(c,cx,cy,hub*0.75f,0xff17181a);
     }
     private static int rim(){return Look.night?GREY_NIGHT:GREY;}
     private Bitmap buildFace(float bt){Bitmap b=opaqueBitmap(800,428);classicStill(new Canvas(b),bt);return b;}
     /** What stands still, drawn once (the phone: with every recording). */
     private void classicStill(Canvas c,float bt){
-        fill(c,0,0,800,428,0xff000000);
+        nums.clear();fill(c,0,0,800,428,0xff000000);
         dial(c,SX,BY,C_RIM,C_FACE);dial(c,TX,BY,C_RIM,C_FACE);dial(c,SMX,BOY,C_SRIM,C_SFACE);dial(c,SMX,TMY,C_SRIM,C_SFACE);
-        redArc(c,TX,BY,C_TIP-6,9,-SPAN+2*SPAN*prof.redline/rpmTop(),SPAN);redArc(c,SMX,TMY,C_STIP-3,5,-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN),SMALL_SPAN);
+        redArc(c,TX,BY,C_OUT-4.5f,9,-SPAN+2*SPAN*prof.redline/rpmTop(),SPAN);redArc(c,SMX,TMY,C_SOUT-2.5f,5,-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN),SMALL_SPAN);
         // speed: 10 km/h ticks, numbers every 20; rpm: 500 rpm ticks, numbers every 1,000
-        for(int k=0;k<=KMH_MAX;k+=10){float d=-SPAN+2*SPAN*k/KMH_MAX;boolean maj=k%20==0;tick(c,SX,BY,C_TIP+1,maj?16:9,d,maj?3.4f:1.8f,NUM);
-            if(maj)number(c,String.valueOf(k),SX,BY,d,C_TIP+3,k>=100?17:20,NUM);}
-        for(int k=0;k<=rpmTop();k+=500){float d=-SPAN+2*SPAN*k/rpmTop();boolean maj=k%1000==0;tick(c,TX,BY,C_TIP+1,maj?16:9,d,maj?3.4f:1.8f,NUM);
-            if(maj)number(c,String.valueOf(k/1000),TX,BY,d,C_TIP+4,27,k>=prof.redline?RED_NUM:NUM);}
+        for(int k=0;k<=KMH_MAX;k+=10){float d=-SPAN+2*SPAN*k/KMH_MAX;boolean maj=k%20==0;tick(c,SX,BY,C_OUT,maj?16:9,d,maj?3.4f:1.8f,NUM);
+            if(maj)number(c,String.valueOf(k),SX,BY,d,C_OUT-20,k>=100?17:20,NUM);}
+        for(int k=0;k<=rpmTop();k+=500){float d=-SPAN+2*SPAN*k/rpmTop();boolean maj=k%1000==0;tick(c,TX,BY,C_OUT,maj?16:9,d,maj?3.4f:1.8f,NUM);
+            if(maj)number(c,String.valueOf(k/1000),TX,BY,d,C_OUT-20,27,k>=prof.redline?RED_NUM:NUM);}
         // boost: -0.2 .. top, a dim tick at the -0.2 end, then every 0.5 bar from 0 (numbers 0, 1, 2); coolant: C .. H, red from 110 °C
-        for(float k=boostMin();k<=bt+0.01f;k=k<0?0:k+0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-boostMin())/(bt-boostMin());boolean maj=k>=0&&Math.abs(k-Math.round(k))<0.01f;tick(c,SMX,BOY,C_STIP+1,maj?9:5,d,maj?2.4f:1.4f,k<0?mix(NUM,FACE,.5f):NUM);
-            if(maj)number(c,String.valueOf(Math.round(k)),SMX,BOY,d,C_STIP+2,14,NUM);}
-        for(int k=(int)T_MIN;k<=T_MAX;k+=10){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-T_MIN)/(T_MAX-T_MIN);boolean maj=k%30==10;tick(c,SMX,TMY,C_STIP+1,maj?9:5,d,maj?2.4f:1.4f,NUM);}
-        number(c,"C",SMX,TMY,-SMALL_SPAN,C_STIP+2,14,NUM);number(c,"H",SMX,TMY,SMALL_SPAN,C_STIP+2,14,RED_NUM);
-        // the units under the hubs, above where the needles' ends pass
+        for(float k=boostMin();k<=bt+0.01f;k=k<0?0:k+0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-boostMin())/(bt-boostMin());boolean maj=k>=0&&Math.abs(k-Math.round(k))<0.01f;tick(c,SMX,BOY,C_SOUT,maj?9:5,d,maj?2.4f:1.4f,k<0?mix(NUM,FACE,.5f):NUM);
+            if(maj)number(c,String.valueOf(Math.round(k)),SMX,BOY,d,C_SOUT-11,14,NUM);}
+        for(int k=(int)T_MIN;k<=T_MAX;k+=10){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-T_MIN)/(T_MAX-T_MIN);boolean maj=k%30==10;tick(c,SMX,TMY,C_SOUT,maj?9:5,d,maj?2.4f:1.4f,NUM);}
+        number(c,"C",SMX,TMY,-SMALL_SPAN,C_SOUT-11,14,NUM);number(c,"H",SMX,TMY,SMALL_SPAN,C_SOUT-11,14,RED_NUM);
+        // the units under the hubs
         bold(c,"km/h",SX,BY+81,15,SOFT,Paint.Align.CENTER);bold(c,"x1000 r/min",TX,BY+81,15,SOFT,Paint.Align.CENTER);
         bold(c,t("부스트"),SMX,BOY+27,12,SOFT,Paint.Align.CENTER);bold(c,t("냉각수"),SMX,TMY+27,12,SOFT,Paint.Align.CENTER);
         window(c,SX-58,BY+116,SX+58,BY+146);window(c,SMX-42,BY-36,SMX+42,BY+36);   // the odometer's, the gear's
@@ -333,12 +342,13 @@ final class AnalogCluster extends ClusterKit {
     private void dial(Canvas c,float cx,float cy,float rad,float face){dot(c,cx,cy,rad,rim());dot(c,cx,cy,face,0xff08090a);dot(c,cx,cy,face-1.5f,FACE);}
     private void window(Canvas c,float l,float t,float rr,float b){round(c,l-2.5f,t-2.5f,rr+2.5f,b+2.5f,7,rim());round(c,l,t,rr,b,5,WINDOW);}
     private void redArc(Canvas c,float cx,float cy,float rad,float w,float from,float span){
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(col(RED_ZONE));r.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(r,from-90,span-from+1,false,p);p.setStyle(Paint.Style.FILL);}
-    /** A number on its tick's ray, moved out until its nearest corner is r0 from the pivot: past the needle's tip whatever its width. */
-    private void number(Canvas c,String str,float cx,float cy,float deg,float r0,float size,int color){
-        float w=width(str,size,Typeface.DEFAULT_BOLD)/2,h=size*.35f,x=px(0,1,deg),y=py(0,1,deg),at=r0;
-        while(Math.hypot(Math.max(0,Math.abs(x*at)-w),Math.max(0,Math.abs(y*at)-h))<r0)at+=.25f;
-        bold(c,str,cx+x*at,cy+y*at+h,size,color,Paint.Align.CENTER);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(col(RED_ZONE));r.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(r,from-90,span-from,false,p);p.setStyle(Paint.Style.FILL);}
+    /** A number on its tick's ray, moved in until its farthest corner is r1 from the pivot: clear of the ticks whatever its width. */
+    private void number(Canvas c,String str,float cx,float cy,float deg,float r1,float size,int color){
+        Num n=new Num();n.s=str;n.cx=cx;n.cy=cy;n.size=size;n.color=color;n.hw=width(str,size,Typeface.DEFAULT_BOLD)/2;n.hh=size*.35f;
+        float x=px(0,1,deg),y=py(0,1,deg),at=r1;
+        while(Math.hypot(Math.abs(x*at)+n.hw,Math.abs(y*at)+n.hh)>r1)at-=.25f;
+        n.x=x*at;n.y=y*at;nums.add(n);bold(c,str,cx+n.x,cy+n.y+n.hh,size,color,Paint.Align.CENTER);
     }
     private void tick(Canvas c,float cx,float cy,float r0,float len,float deg,float w,int color){line(c,px(cx,r0,deg),py(cy,r0,deg),px(cx,r0-len,deg),py(cy,r0-len,deg),w,color);}
 }

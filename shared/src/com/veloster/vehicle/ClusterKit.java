@@ -262,6 +262,13 @@ abstract class ClusterKit {
         p.setStyle(Paint.Style.FILL);p.setColor(col(color));p.setTypeface(face(size,face));p.setFakeBoldText(face!=null&&face==LyricLayout.cjkBold);p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);
     }
     protected void bold(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD);}
+    /** The edge under a number a needle passes, w wide in all, in the dial's own colour: then text() over it (owner 12-24). */
+    protected void edge(Canvas c,String str,float x,float y,float size,float w,int color,Typeface face){
+        p.setTypeface(face(size,face));p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);p.setStyle(Paint.Style.FILL_AND_STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(w);p.setColor(color);
+        NumText.draw(c,str,x,y,p);p.setStrokeJoin(Paint.Join.MITER);p.setStyle(Paint.Style.FILL);
+    }
+    /** Does a needle from (0,0) along (dx,dy), pad wide to each side, pass the box hw x hh round (cx,cy)? */
+    protected static boolean passes(float dx,float dy,float pad,float cx,float cy,float hw,float hh){return cx*dx+cy*dy>0&&Math.abs(cx*dy-cy*dx)<Math.abs(dy)*hw+Math.abs(dx)*hh+pad;}
     protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE);}
     private final NumText.Memo widths=new NumText.Memo();
     /** The face text() draws in: in B a number from 26 px thin (not a monospace one). */
