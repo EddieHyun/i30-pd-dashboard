@@ -38,7 +38,7 @@ public final class GraphRenderer {
     void card(Canvas c,Telemetry model,long now,int signal,long window,float x,float top,float w,GraphSpan span){
         final float end=x+w;
         p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));card.set(x,top,end,top+124);c.drawRoundRect(card,Look.R_CARD,Look.R_CARD,p);
-        text(c,UiText.t(Telemetry.LABELS[signal]),x+12,top+20,15,BLUE);
+        text(c,UiText.t(Telemetry.name(signal)),x+12,top+20,15,BLUE);
         Telemetry.Sample current=model.sample(signal,now);
         String value=current.valid?number(signal,Telemetry.displayValue(signal,current.value)):"—";
         text(c,value+" "+Telemetry.UNITS[signal],end-160,top+20,16,WHITE);
@@ -50,7 +50,7 @@ public final class GraphRenderer {
             text(c,mm,end-178-NumText.width(mm,p),top+19,12,MUTED);
         }
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}
-        else{if(signal==Telemetry.STEERING||signal==11||signal==12){lo=Math.min(lo,0);hi=Math.max(hi,0);}float pad=Math.max(span(signal)/2,(hi-lo)*0.12f);lo-=pad;hi+=pad;}
+        else{if(signal==Telemetry.STEERING||signal==11||signal==12||signal==Telemetry.BAT_CURRENT){lo=Math.min(lo,0);hi=Math.max(hi,0);}float pad=Math.max(span(signal)/2,(hi-lo)*0.12f);lo-=pad;hi+=pad;}
         final float left=x+64,right=end-16,plotTop=top+30,bottom=top+103;
         for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),x+9,y+4,10,MUTED);}
         text(c,window==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,MUTED);text(c,window==60000?UiText.t("−30초"):UiText.t("−2분30초"),(left+right)/2-32,top+117,10,MUTED);text(c,UiText.t("지금"),right-26,top+117,10,MUTED);

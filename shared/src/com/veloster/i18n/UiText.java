@@ -1261,10 +1261,13 @@ public final class UiText {
         EN.put("배치 고르기","Choose a layout");
         EN.put("배터리","Battery");
         EN.put("배터리 SOC","Battery SOC");
+        EN.put("배터리 온도","Battery temp");
+        EN.put("배터리 전류","Battery current");
         EN.put("배터리 전압","Battery voltage");
         EN.put("배터리 전압 낮음","Battery voltage low");
         EN.put("배터리 전압 높음","Battery voltage high");
         EN.put("배터리 전압 불안정","Battery voltage unstable");
+        EN.put("배터리 충전율","Battery charge");
         EN.put("배터리 통계 자동 정리","Auto-clear battery stats");
         EN.put("배터리(시스템) 전압 이상","Battery (system) voltage fault");
         EN.put("백업","Backup");
@@ -2922,6 +2925,8 @@ public final class UiText {
         EN.put("충북","Chungbuk");
         EN.put("충전 시 실행","Start on charge");
         EN.put("충전 시에도 실행","Also on charge");
+        EN.put("충전율 참고","Charge (ref)");
+        EN.put("충전율 참고 표시","Charge is ref");
         EN.put("취소","Cancel");
         EN.put("취소 / Cancel","Cancel");
         EN.put("취소됨","Canceled");

@@ -368,7 +368,7 @@ public final class PitRenderer {
     private String value(int i){
         if(i==8){Telemetry.Sample sel=samples[Telemetry.GEAR_SELECTOR];return Telemetry.gearText(samples[8].valid?samples[8].value:Float.NaN,sel.valid?sel.value:Float.NaN,profile);}   // P / R / N like the other pages: a DCT's gear is not valid there
         if(i<0||i>=samples.length||!samples[i].valid)return "—";
-        if(i==Telemetry.GRADE)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
+        if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT||i==Telemetry.BAT_TEMP)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
         return Telemetry.format(i==Telemetry.TORQUE?Telemetry.torqueFormat():i==0||i==7||i==Telemetry.POWER||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",i==0?RpmText.step(samples[i].value):Telemetry.displayValue(i,samples[i].value));}
     private float numeric(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].valid?Telemetry.displayValue(i,samples[i].value):0;}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
@@ -472,7 +472,7 @@ public final class PitRenderer {
         for(int slot=0;slot<overviewLayout.count();slot++){int i=overviewLayout.signalAt(slot);k=k*31+i;
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
-            k=k*31+(head?HEAD[overviewLayout.headIndex(i)]:UiText.t(Telemetry.LABELS[i])).hashCode()+Telemetry.UNITS[i].hashCode();}
+            k=k*31+(head?HEAD[overviewLayout.headIndex(i)]:UiText.t(Telemetry.name(i))).hashCode()+Telemetry.UNITS[i].hashCode();}
         int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;
         return k;
     }
@@ -2160,7 +2160,7 @@ public final class PitRenderer {
             if(ovEdit){if(lpP())editMarks(c,i,x,y,w,h);continue;}   // 편집: the name and the chips only (owner 12-21: values under the chips crowded them)
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
                 if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
-            else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.LABELS[i]);
+            else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.name(i));
                 if(sz==OverviewLayout.S11)overviewCard(c,i,title,x,y,w,h);else bigCard(c,i,title,x,y,w,h,sz);}
         }
     }
@@ -2169,7 +2169,7 @@ public final class PitRenderer {
     private void editMarks(Canvas c,int i,float x,float y,float w,float h){
         OverviewLayout o=overviewLayout;
         panel(c,x,y,w,h,PANEL,LINE);
-        fitted(c,o.headline(i)?HEAD[o.headIndex(i)]:o.grouped(i)?UiText.t(GROUP_KO[groupIndex(i)]):UiText.t(Telemetry.LABELS[i]),x+10,y+22,14,w-20,WHITE);
+        fitted(c,o.headline(i)?HEAD[o.headIndex(i)]:o.grouped(i)?UiText.t(GROUP_KO[groupIndex(i)]):UiText.t(Telemetry.name(i)),x+10,y+22,14,w-20,WHITE);
         if(i==ovDrag)ring(c,x,y,x+w,y+h,Look.R_CARD,3,Look.accent());   // B: only the card in hand has an edge (owner 12-20 remnants 2)
         float[] r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_HIDE);
         round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);float m=(r[0]+r[2])/2,n=(r[1]+r[3])/2;   // B pills, no frame
@@ -2193,19 +2193,19 @@ public final class PitRenderer {
         OverviewLayout o=overviewLayout;
         for(int k=0;k<o.all();k++){int s=o.item(k);float[] r=OverviewLayout.listRect(k);boolean on=o.on(s);
             round(c,r[0],r[1],r[2],r[3],Look.R_BTN,on?Look.S2:Look.S1);   // B rows: faces, the tick an accent dot
-            if(on)round(c,r[0]+10,r[1]+9,r[0]+28,r[1]+27,9,Look.accent());else ring(c,r[0]+10,r[1]+9,r[0]+28,r[1]+27,9,2,Look.TEXT3);
+            if(on)round(c,r[0]+10,r[1]+8,r[0]+28,r[1]+26,9,Look.accent());else ring(c,r[0]+10,r[1]+8,r[0]+28,r[1]+26,9,2,Look.TEXT3);
             String name=UiText.t(overviewName(o,s));
             String note=!on?UiText.t("끔"):!o.placed(s)?UiText.t("자리 없음"):OverviewLayout.SIZE_NAMES[o.size(s)];
             paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);float nw=NumText.width(note,paint);
-            fitted(c,name,r[0]+38,r[3]-12,16,r[2]-r[0]-60-nw,on?WHITE:MUTED);
-            text(c,note,r[2]-10-nw,r[3]-12,13,on&&!o.placed(s)?AMBER:MUTED,false);}
+            fitted(c,name,r[0]+38,r[3]-11,16,r[2]-r[0]-60-nw,on?WHITE:MUTED);
+            text(c,note,r[2]-10-nw,r[3]-11,13,on&&!o.placed(s)?AMBER:MUTED,false);}
     }
     private static final String[] HEAD_KO={"차량 속도","엔진 회전수","EMS 기어","가속 페달","브레이크 압력"};
     /** The list's names of the grouped cards (their own titles). */
     private static final String[] GROUP_KO={"타이어 공기압","TCS · ESC · ABS","DCT 클러치","DCT 클러치 잔량","출력 · 토크"};
     private static int groupIndex(int s){return s==Telemetry.TPMS_FL?0:s==Telemetry.TCS?1:s==Telemetry.CLUTCH_ODD?2:s==Telemetry.DCT_LIFE_ODD?3:4;}
     /** The list's name of a card (the phone's list too). */
-    public static String overviewName(OverviewLayout o,int s){return o.headline(s)?HEAD_KO[o.headIndex(s)]:o.grouped(s)?GROUP_KO[groupIndex(s)]:Telemetry.LABELS[s];}
+    public static String overviewName(OverviewLayout o,int s){return o.headline(s)?HEAD_KO[o.headIndex(s)]:o.grouped(s)?GROUP_KO[groupIndex(s)]:Telemetry.name(s);}
     private void groupCard(Canvas c,int i,float x,float y,float w,float h){
         if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);
             boolean hot=Telemetry.clutchLevel(clutchT(Telemetry.CLUTCH_ODD))==2||Telemetry.clutchLevel(clutchT(Telemetry.CLUTCH_EVEN))==2;   // on the red face: its dark text

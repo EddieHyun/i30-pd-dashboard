@@ -37,7 +37,7 @@ public final class DemoDrive {
         double[] v=new double[Telemetry.LABELS.length];java.util.Arrays.fill(v,Double.NaN);
         v[0]=rpm;v[1]=oil;v[2]=cool;v[3]=v[4]=v[5]=v[6]=v[7]=kmh;v[8]=gear;v[9]=ped;v[10]=brk;v[11]=lat;v[12]=lon;v[13]=steer;v[14]=12;
         v[Telemetry.BOOST]=boost;v[Telemetry.TPMS_FL]=35;v[Telemetry.TPMS_FR]=35;v[Telemetry.TPMS_RL]=34;v[Telemetry.TPMS_RR]=34;
-        v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
+        v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.BAT_SOC]=78;v[Telemetry.BAT_CURRENT]=ped>60?-4.5:6;v[Telemetry.BAT_TEMP]=24;v[Telemetry.BAT_REF]=0;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
         v[Telemetry.PARK_BRAKE]=0;v[Telemetry.THROTTLE_POS]=ped;v[Telemetry.FUEL_RATE]=rate;v[Telemetry.RANGE]=fuel*5.5;v[Telemetry.AVG_FUEL]=12.8;v[Telemetry.FUEL_LEVEL]=fuel;
         v[Telemetry.BRAKE_SWITCH]=brk>0?1:0;v[Telemetry.TCS]=0;v[Telemetry.ESC]=0;v[Telemetry.ABS]=0;v[Telemetry.DRIVE_MODE]=0;
         v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;v[Telemetry.GRADE]=Math.round(6*Math.sin(odo*8));

@@ -2441,7 +2441,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The page's own places (화면 설명): the screens' (PitRenderer.taps), onTouchEvent's above, and the holds that open an editor. */
     private void cells(Taps t){
         final int A=Taps.TAP,H=Taps.HOLD;final VehicleProfile prof=DATA.profile();
-        if(!cluster&&!gauges&&!graphs&&!symmetric){String[] n=new String[Telemetry.LABELS.length];for(int i=0;i<n.length;i++)n[i]=UiText.t(Telemetry.LABELS[i]);
+        if(!cluster&&!gauges&&!graphs&&!symmetric){String[] n=new String[Telemetry.LABELS.length];for(int i=0;i<n.length;i++)n[i]=UiText.t(Telemetry.name(i));
             t.probe("overview",new Taps.Hit(){public int at(float x,float y){return overviewCovered(y)?-1:overviewLayout.hit(x,y);}},n,"tap: style, hold: edit",A|H);}
         if(symmetric&&page==PitRenderer.PAGE_RECORDS)add(t,"records.runs",UiText.t("기록실"),"",RECORDS_RUNS,A);
         t.probe("lap",new Taps.Hit(){public int at(float x,float y){return onLap(x,y)?0:-1;}},new String[]{"lap timer"},"tap: start / lap, hold: stop",A|H);

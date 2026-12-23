@@ -37,9 +37,10 @@ public final class Pages {
         public double min=Double.NaN,max=Double.NaN;
         /** 1 over hi, -1 under lo, 0 fine or no value. */
         public int warn(Double v){if(v==null||v.isNaN())return 0;if(!Double.isNaN(hi)&&v>=hi)return 1;if(!Double.isNaN(lo)&&v<=lo)return -1;return 0;}
-        public String title(){return name!=null&&!name.isEmpty()?name:kind==GEAR?"단수":key;}
+        public String title(){return name!=null&&!name.isEmpty()?name:kind==GEAR?"단수":key.equals(SOC)?com.veloster.vehicle.Telemetry.name(com.veloster.vehicle.Telemetry.BAT_SOC):key;}
         public double[] scale(){double[] r=range(key);return new double[]{Double.isNaN(min)?r[0]:min,Double.isNaN(max)?r[1]:max};}
     }
+    private static final String SOC=com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.BAT_SOC];
     /** A bar's usual range for a value. */
     public static double[] range(String key){
         if(key.equals("엔진 회전수"))return new double[]{0,7000};
@@ -47,6 +48,8 @@ public final class Pages {
         if(key.startsWith("부스트"))return new double[]{-1,2};
         if(key.equals("브레이크 압력"))return new double[]{0,80};
         if(key.equals("횡가속")||key.equals("종가속"))return new double[]{-1.2,1.2};
+        if(key.equals("배터리 온도"))return new double[]{-20,60};
+        if(key.equals("배터리 전류"))return new double[]{-50,50};
         if(key.contains("온도")||key.startsWith("유온"))return new double[]{0,150};
         if(key.equals("배터리 전압"))return new double[]{10,16};
         if(key.endsWith("축 회전수"))return new double[]{0,7000};

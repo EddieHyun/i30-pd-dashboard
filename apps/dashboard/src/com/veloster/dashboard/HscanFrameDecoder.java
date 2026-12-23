@@ -33,6 +33,7 @@ final class HscanFrameDecoder {
      * Function numbers differ from the JSN stream (0x07/0x23/0x53/0x5a/0x6e); unlisted slots are never published. */
     private static int expectedSize(int function) {
         switch (function) {
+            case 0x00: return 8; // BAT11: battery charge, current, voltage, temperature (since 2026-12-23)
             case 0x01: return 8; // CGW1: driver door (byte1 bit0), wiper speed (byte3)
             case 0x02: return 4; // CLU11: vehicle speed
             case 0x03: return 4; // CLU12: odometer

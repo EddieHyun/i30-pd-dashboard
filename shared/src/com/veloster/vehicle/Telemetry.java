@@ -5,7 +5,7 @@ public final class Telemetry {
     public static final int STEERING=13,AMBIENT=14,POWER=15,TORQUE=16,BOOST=17;
     /** Power and torque: on a Veloster N from its N-mode service, on an i30 PD the same OEM formula from EMS11 / EMS12
      *  (hscanPd 0x08, oemTorque). */
-    public static boolean noSource(int s){return s>=3&&s<=6||s==BAT_SOC||s==ELSD||s==RETIRED_77||!DCT_LIFE_KNOWN&&s>=DCT_LIFE_ODD&&s<=DCT_LIFE_LOW;}   // wheel speeds, battery SOC, e-LSD: only the Veloster N paths (hscanJsn, canFrame, wheels) fill them
+    public static boolean noSource(int s){return s>=3&&s<=6||(s==BAT_SOC||s==BAT_CURRENT||s==BAT_TEMP)&&!batSensor()||s==BAT_REF||s==ELSD||s==RETIRED_77||!DCT_LIFE_KNOWN&&s>=DCT_LIFE_ODD&&s<=DCT_LIFE_LOW;}   // wheel speeds, e-LSD: only the Veloster N paths (hscanJsn, canFrame, wheels) fill them
     public static final int TPMS_FL=18,TPMS_FR=19,TPMS_RL=20,TPMS_RR=21;
     public static final int TCS=22,ESC=23,ABS=24,BAT_SOC=25,BAT_VOLTAGE=26,STEERING_SPEED=27,ELSD=28;
     public static final int INTAKE=29,GEAR_SELECTOR=30,ODOMETER=31,ENGINE_LOAD=32,YAW=33,DRIVE_MODE=34,PARK_BRAKE=35;
@@ -48,6 +48,17 @@ public final class Telemetry {
     /** 경사 (Grade, owner 12-23): the road's slope along the car, whole %, up +, worked out in grade() on the engine's tick. The last
      *  slot: an older phone lists it as a value it does not know, an older car does not send it. */
     public static final int GRADE=89;
+    /** 배터리 센서 (BAT11, hscan 0x00, owner 12-23): current A (charging +), temperature °C; its charge level is BAT_SOC and its
+     *  voltage goes before slot 0x0a's. BAT_REF: 1 = the sensor marks its charge estimate as not settled (bytes 6 and 7 FF), so
+     *  the name says 참고; no list offers it, it only tells the phone. The last slots: an older phone lists them as unknown
+     *  values, an older car does not send them. false: as before 12-23 (ENGINE_UI_RULES 5-2). */
+    public static final int BAT_CURRENT=90,BAT_TEMP=91,BAT_REF=92;
+    public static final boolean BAT_SENSOR=true;
+    /** Only the car the slot was checked on: another model's 0x00 may be anything. */
+    static boolean batSensor(){return BAT_SENSOR&&CarModel.current().mode==CarModel.FULL;}
+    private static volatile boolean batRef;
+    /** Slot i's name on a screen. LABELS stays the outlet's key (25: "배터리 SOC", what older phones know). */
+    public static String name(int i){return i!=BAT_SOC?LABELS[i]:batRef?"충전율 참고":"배터리 충전율";}
     public static final int DID_TCU_GEARS=0x1A5;
     public static final int DID_E001=0xE001;
     public static final int DID_TCU_LIFE=0x1A7;
@@ -105,8 +116,8 @@ public final class Telemetry {
     /** Sink key for the BCM's mode 22 DID C00B reply: four wheels of [pressure, temperature + 50, 01, 00] after a four-byte header. */
     public static final int DID_TIRE=0xC00B;
     public static final int DID_DPF2=0xE0F1;   // the DPF block a DAG3 asks (it never asks ED03)
-    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "클러치 잔량 홀수단", "클러치 잔량 짝수단", "클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단", "경사"};
-    public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", "", "%"};
+    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "클러치 잔량 홀수단", "클러치 잔량 짝수단", "클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단", "경사", "배터리 전류", "배터리 온도", "충전율 참고 표시"};
+    public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", "", "%", "A", "°C", ""};
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     /** hscan's fast driving values (81 ms blocks) go "—" FAST_STALE_MS after the last one, not STALE_MS: a stalled hscan with the
      *  engine on kept the last speed / rpm as live for a minute (ENGINE_UI_RULES 2-3, owner 12-12). Slow ones (coolant, ambient,
@@ -115,7 +126,7 @@ public final class Telemetry {
     /** The clutch life is a stored figure asked every 300 s (ObdSchedule): three missed answers, then "—". */
     public static final long LIFE_STALE_MS = 900000;
     static final boolean[] FAST=new boolean[LABELS.length];
-    static{for(int i:new int[]{0,7,8,9,10,11,12,13,POWER,TORQUE,BOOST,STEERING_SPEED,GEAR_SELECTOR,ENGINE_LOAD,YAW,THROTTLE_POS,FUEL_RATE,SPARK,BRAKE_SWITCH,STEER_TORQUE,GRADE})FAST[i]=true;}
+    static{for(int i:new int[]{0,7,8,9,10,11,12,13,POWER,TORQUE,BOOST,STEERING_SPEED,GEAR_SELECTOR,ENGINE_LOAD,YAW,THROTTLE_POS,FUEL_RATE,SPARK,BRAKE_SWITCH,STEER_TORQUE,GRADE,BAT_CURRENT})FAST[i]=true;}
     /** How long slot i keeps its last value before it reads stale. */
     /** 느린 값 나이 (owner 12-19 C2): a slow value (STALE_MS, not one of hscan's fast ones) shown OLD_MS after it came is one
      *  step dimmer on the value tiles: an OBD value asked every 60 s, or coolant with hscan stopped, does not read as live. The
@@ -323,6 +334,34 @@ public final class Telemetry {
     /** Whether this one's power and torque count for the drive's peak (Telemetry.Peak, one for the app). Off on the phone while
      *  the car's own peaks come (RemotePeaks) and for a made-up drive (☷'s previews: they went into the MAX). */
     volatile boolean keepsPeak=true;
+    /** 배터리 센서 (hscan 0x00 = CAN 0x549 BAT11, opendbc hyundai_2015_ccan). A value goes on screen only from a frame that makes
+     *  sense whole: 8-16 V and 1-100 %, and no fault bit (byte 6 / 7 bit 7; both bytes FF is no fault but "not settled").
+     *  Its current jitters by a few A and its voltage by 0.05 V at 10 Hz or more: smoothed, then held until it leaves the
+     *  shown step (hold), so the last digit rests. */
+    private void battery(byte[] b,long now){
+        int soc=b[2]&255,a=(b[0]&255)|((b[1]&255)<<8),t=((b[4]&255)>>6)|((b[5]&127)<<2);
+        float v=((b[3]&255)|((b[4]&63)<<8))*0.001f+6,amp=a*0.01f-327;
+        boolean ref=b[6]==-1&&b[7]==-1,ok=(ref||(b[6]&0x80)==0&&(b[7]&0x80)==0)&&v>=8&&v<=16&&soc>=1&&soc<=100;
+        put(BAT_SOC,ok?soc:0,ok,now);
+        if(ok){batRef=ref;put(BAT_REF,ref?1:0,true,now);}
+        put(BAT_TEMP,ok?t*0.5f-40:0,ok&&t>0&&t<256,now);   // 256 and up: 88 °C and more, no battery
+        boolean aok=ok&&a>0&&a<0xffff&&Math.abs(amp)<=300;
+        if(!ok){put(BAT_CURRENT,0,false,now);return;}
+        if(now-batAt>BAT_GAP_MS||now<batAt){batFrom=now;batV=v;batA=Float.NaN;}
+        float dt=Math.max(0,now-batAt);batAt=now;
+        batV+=(v-batV)*(1-(float)Math.exp(-dt/1000));
+        if(aok){batA=Float.isNaN(batA)?amp:batA+(amp-batA)*(1-(float)Math.exp(-dt/3000));batAShown=hold(batAShown,batA,0.5f);}
+        put(BAT_CURRENT,aok?batAShown:0,aok,now);
+        if(!batUse&&(!seen[BAT_VOLTAGE]||now-batFrom>=BAT_BACK_MS))batUse=true;
+        if(batUse){batVShown=hold(batVShown,batV,0.1f);put(BAT_VOLTAGE,batVShown,true,now);}
+    }
+    /** The sensor's voltage reads 0.3-0.4 V over slot 0x0a's (EMS14, the engine ECU's own), so the shown figure must not hop between
+     *  them: 0x0a takes over once the sensor has been silent (or at fault) for BAT_LOST_MS, the sensor again after BAT_BACK_MS
+     *  of good frames with no gap over BAT_GAP_MS. The first voltage after the start is whichever comes. */
+    static final long BAT_LOST_MS=10000,BAT_BACK_MS=5000,BAT_GAP_MS=2000;
+    private boolean batUse;private long batAt=Long.MIN_VALUE/2,batFrom;private float batV,batA=Float.NaN,batVShown=Float.NaN,batAShown=Float.NaN;
+    /** x on the step's grid; shown stays while x is within 0.7 of a step of it. */
+    static float hold(float shown,float x,float step){return Math.abs(x-shown)<=0.7f*step?shown:Math.round(x/step)/(1/step);}
     private void put(int i, float v, boolean ok, long now) {
         changed[i] = ok && valid[i] && seen[i] && now-times[i] <= STALE_MS && values[i] != v;
         counts[i]++; values[i]=v; valid[i]=ok; seen[i]=true; times[i]=now;
@@ -611,7 +650,7 @@ public final class Telemetry {
         return h>0?com.veloster.vehicle.Fmt.f("%d:%02d:%02d",h,m,s):com.veloster.vehicle.Fmt.f("%d:%02d",m,s);
     }
     /** tm_hscan_service poller feed (read only): one decoded value into its signal slot. */
-    public synchronized void tm(int sig,float v,boolean ok,long now){put(sig,v,ok,now);}
+    public synchronized void tm(int sig,float v,boolean ok,long now){if(sig==BAT_REF&&ok)batRef=v>0;put(sig,v,ok,now);}
     public synchronized void speed(int raw,long now) {
         rawSpeed=raw;
         if(hscanSpeed)return; // PD: CLU11 speed is already valid; OEM events arrive with unit=-1 and would blank it.
@@ -694,11 +733,12 @@ public final class Telemetry {
      * verified in-car on 2026-10-29 with action-tagged captures (i30pd_port/HSCAN_DECODE.md).
      * Every byte layout/scale is the commaai/opendbc hyundai_2015_ccan definition (the database openpilot
      * uses), so e.g. brake pressure here is the exact value openpilot reads. Oil temperature (no sensor),
-     * transmission temperature, wheel speeds and SOC have no matching slot and stay unknown rather than showing a guess. */
+     * transmission temperature and wheel speeds have no matching slot and stay unknown rather than showing a guess. */
     /** 앞유리 성에 (FRONT) on, from DATC13 (hscanPd 0x06), and when it last came (the hscan clock); TunnelAlert reads it. */
     public volatile boolean frontDefrost;public volatile long frontDefrostAt=Long.MIN_VALUE/2;
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;
+        if(funcLow==0x00&&b.length==8){if(batSensor())battery(b,now);return;}
         if(funcLow==0x0f&&b.length>5)pairFuelHscan=b[5]&255;
         if(funcLow==0x02&&b.length==4){
             // CLU11: CF_Clu_Vanz 9 bit * 0.5 km/h at bits 8-16, CF_Clu_VanzDecimal 2 bit * 0.125 at bits 6-7.
@@ -792,7 +832,7 @@ public final class Telemetry {
         }else if(funcLow==0x0a&&b.length==8){
             // Battery voltage = byte3 * 0.1 V (14.2 idle, 13.8 with headlights on, 13.4-14.0 driving).
             int raw=b[3]&255;pairMilHscan=((b[0]&255)>>1)&1;
-            put(BAT_VOLTAGE,raw*0.1f,raw>=60&&raw<=200,now);
+            if(!batUse||now-batAt>BAT_LOST_MS||now<batAt){batUse=false;put(BAT_VOLTAGE,raw*0.1f,raw>=60&&raw<=200,now);}   // the battery sensor's (battery) goes first
             // Same frame is EMS14: AMP_CAN @3|5 *10.731613+458.98 mmHg (998 hPa in-car), reference for boost.
             baroHpa=(((b[0]&255)>>3)*10.731613f+458.98f)*1.33322f;
         }else if(funcLow==0x09&&b.length==8){

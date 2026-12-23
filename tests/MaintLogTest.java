@@ -73,6 +73,12 @@ public final class MaintLogTest {
         close(u.restV,12.6f,0.01f,"rest voltage after 30 s engine off");
         run(s(0,0),5,false);run(s(800,0,Telemetry.BAT_VOLTAGE,14.2f),5,false);u=MaintLog.sinceOil();
         close(u.startV,14.2f,0.01f,"first voltage after a start");check(u.restHistory.length==1&&Math.abs(u.restHistory[0]-12.6f)<0.01f,"rest voltage kept in the history");
+        // the battery sensor's voltage reads 0.3-0.4 V over 0x0a's (12-23): the history says how many of its newest are the sensor's
+        check(u.restSensors==0,"0x0a's, as before");
+        run(s(0,0,Telemetry.BAT_VOLTAGE,12.9f,Telemetry.BAT_CURRENT,-6),220,false);run(s(800,0,Telemetry.BAT_VOLTAGE,14.4f,Telemetry.BAT_CURRENT,20),5,false);MaintLog.flush();MaintLog.attach(STORE);u=MaintLog.sinceOil();
+        check(u.restHistory.length==2&&u.restSensors==1&&u.restSensor&&Math.abs(u.restHistory[1]-12.9f)<0.01f,"one of two is the sensor's, saved and read back: "+u.restHistory.length+"/"+u.restSensors);
+        kept.put("maint_log",kept.get("maint_log").replaceAll(";\\d+,[01](?=\\||$)",""));MaintLog.attach(STORE);u=MaintLog.sinceOil();check(u.restHistory.length==2&&u.restSensors==0,"a save from before reads as 0x0a's");
+        run(s(0,0,Telemetry.BAT_VOLTAGE,12.6f),220,false);run(s(800,0,Telemetry.BAT_VOLTAGE,14.0f),5,false);check(MaintLog.sinceOil().restSensors==0,"the sensor gone: 0x0a's again");
 
         reset();run(s(2000,50),20,false);run(s(2000,1),5,false);run(s(2000,50),20,false);run(s(2000,0),5,false);
         check(MaintLog.sinceOil().stops==2,"two stops after moving");

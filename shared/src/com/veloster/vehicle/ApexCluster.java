@@ -248,7 +248,7 @@ final class ApexCluster extends ClusterKit {
             float raw=i==0?v(id):(s!=null&&id<s.length&&s[id].valid?s[id].value:Float.NaN);   // the bar on N·m whatever the torque unit
             int on=Float.isNaN(raw)?0:Math.round(24*clamp(raw/(i==0?300:400),0,1));
             for(int j=0;j<24;j++){float x0=x+15+j*6.4f;line(c,x0,351,x0+2,344,4,j<on?ICE:EDGE);}
-            label(c,Telemetry.LABELS[id],x+16,290,153);
+            label(c,Telemetry.name(id),x+16,290,153);
             fit(c,fmt("%.1f",v(id)),x+15,337,36,WHITE,109,Paint.Align.LEFT,true);
             number(c,Telemetry.UNITS[id],x+167,336,14,47,ICE);
         }

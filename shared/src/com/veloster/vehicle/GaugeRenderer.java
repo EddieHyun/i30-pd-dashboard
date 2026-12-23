@@ -27,11 +27,11 @@ public final class GaugeRenderer {
         p.setTextAlign(Paint.Align.CENTER);
     }
     private void line(Canvas c,float x,float y,float xx,float yy,int color,float width){p.setColor(T(color));p.setStrokeWidth(width);c.drawLine(x,y,xx,yy,p);}
-    static float min(int i,String u){return i==Telemetry.GRADE?-max(i,u):"G".equals(u)?-2:i==Telemetry.CAT_TEMP?0:"°C".equals(u)?-40:i==Telemetry.STEERING?-540:i==Telemetry.SPARK?-20:i==Telemetry.STEER_TORQUE?-5:i==Telemetry.YAW?-50:i==Telemetry.SHIFT_HINT?-7:0;}
+    static float min(int i,String u){return i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT?-max(i,u):i==Telemetry.BAT_TEMP?-20:"G".equals(u)?-2:i==Telemetry.CAT_TEMP?0:"°C".equals(u)?-40:i==Telemetry.STEERING?-540:i==Telemetry.SPARK?-20:i==Telemetry.STEER_TORQUE?-5:i==Telemetry.YAW?-50:i==Telemetry.SHIFT_HINT?-7:0;}
     static float max(int i,String u){
         if(i>=Telemetry.TCS&&i<=Telemetry.ABS)return 1;
         if(i==Telemetry.ELSD)return 6553.5f;if(i==Telemetry.GRADE)return Telemetry.gradeUnit==1?Tiles.GRADE_SPAN_DEG:Tiles.GRADE_SPAN;
-        if(i==Telemetry.BAT_VOLTAGE)return 18;if(i==Telemetry.STEERING_SPEED)return 1020;
+        if(i==Telemetry.BAT_VOLTAGE)return 18;if(i==Telemetry.BAT_CURRENT)return Tiles.BAT_SPAN;if(i==Telemetry.BAT_TEMP)return 60;if(i==Telemetry.STEERING_SPEED)return 1020;
         if("psi".equals(u))return 60;
         if("rpm".equals(u))return 8000;if("km/h".equals(u))return 300;if("%".equals(u))return 100;
         if(i==Telemetry.CLUTCH_ODD||i==Telemetry.CLUTCH_EVEN)return 250;if(i==Telemetry.CAT_TEMP)return 1000;if("°C".equals(u))return 160;if("G".equals(u))return 2;if("PS".equals(u)||"hp".equals(u))return 350;
@@ -67,11 +67,11 @@ public final class GaugeRenderer {
         {
             String u=Telemetry.UNITS[i];float l=0,t=0,cx=126;
             p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));rr.set(l,t,l+252,t+190);c.drawRoundRect(rr,Look.R_CARD,Look.R_CARD,p);   // B: a face, no frame
-            text(c,UiText.t(Telemetry.LABELS[i]),cx,t+25,17,BLUE);
+            text(c,UiText.t(Telemetry.name(i)),cx,t+25,17,BLUE);
             boolean ok=s.valid&&!Float.isNaN(s.value)&&!Float.isInfinite(s.value);
             float displayed=Telemetry.displayValue(i,s.value);
             String named=ok?Telemetry.label(i,s.value):null;
-            String value=ok?(named!=null?named:i==Telemetry.GRADE?Telemetry.gradeText(displayed):Telemetry.format("rpm".equals(u)||"km/h".equals(u)||"km".equals(u)?"%.0f":"G".equals(u)?"%+.2f":i==Telemetry.STEERING?"%+.1f":"%.1f",i==0?RpmText.step(displayed):displayed)):"—";
+            String value=ok?(named!=null?named:i==Telemetry.GRADE||i==Telemetry.BAT_SOC||i==Telemetry.BAT_CURRENT||i==Telemetry.BAT_TEMP?Tiles.text(i,displayed):Telemetry.format("rpm".equals(u)||"km/h".equals(u)||"km".equals(u)?"%.0f":"G".equals(u)?"%+.2f":i==Telemetry.STEERING?"%+.1f":"%.1f",i==0?RpmText.step(displayed):displayed)):"—";
             float lo=min(i,u),hi=max(i,u),f=ok?Math.max(0,Math.min(1,(Glide.bar(i,displayed)-lo)/(hi-lo))):0;   // the needle / bar glides (PitRenderer.draw ran Glide.bars), the number does not
             if(style==0){
                 float cy=t+107,r=63;

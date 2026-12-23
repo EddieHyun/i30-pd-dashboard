@@ -47,7 +47,7 @@ public final class TimeStack {
         text(c,UiText.t(tx[2]),pr,b-6*dp,10*dp,mut,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
     private void strip(Canvas c,int sig,float pl,float t,float pr,float b,long window,Telemetry model,long now,float dp,int acc){
-        String name=UiText.t(Telemetry.LABELS[sig]),unit=Telemetry.UNITS[sig];int mut=T(MUTED);
+        String name=UiText.t(Telemetry.name(sig)),unit=Telemetry.UNITS[sig];int mut=T(MUTED);
         text(c,name,pl,t+18*dp,12*dp,T(acc),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         Telemetry.Sample cur=model.sample(sig,now);String v=cur.valid?GraphSpan.number(sig,Telemetry.displayValue(sig,cur.value)):"—";
         float uw=unit.isEmpty()?0:width(unit,11*dp,Typeface.DEFAULT)+4*dp;

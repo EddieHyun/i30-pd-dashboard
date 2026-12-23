@@ -63,6 +63,16 @@ public final class SecondDisplayTest {
         check(!r.apply(none,"DIESEL","MT",now+100).samples[0].valid&&CarEngine.state.profile.fuel==VehicleProfile.Fuel.DIESEL,"a value gone is not valid; diesel MT");
         check(r.apply(none,null,"X",now+200).profile==VehicleProfile.PETROL_DCT,"an unknown profile falls back");
         Telemetry.setTorqueUnit(0);
+        // 배터리 센서 (12-23): the charge, its 참고, the current's sign and the temperature arrive; a car from before sends only the voltage
+        car=new Telemetry();car.hscanPd(0xc7,0x00,new byte[]{(byte)0x98,0x7a,63,(byte)0xf0,0x1e,(byte)0x9c,-1,-1},t);s=CarEngine.tick(car,t,0);
+        f=new Frame();r=new RemoteState();f.feed(CarOutlet.labels());r.labels(f.labels());f.feed(CarOutlet.json(s));got=r.apply(f.values,"PETROL","DCT",now+300);
+        check(got.samples[Telemetry.BAT_SOC].value==63&&got.samples[Telemetry.BAT_CURRENT].value==-13&&got.samples[Telemetry.BAT_TEMP].value==16&&r.unknown.isEmpty()&&"충전율 참고".equals(Telemetry.name(Telemetry.BAT_SOC)),
+            "the battery on the phone: "+got.samples[Telemetry.BAT_SOC].value+" "+got.samples[Telemetry.BAT_CURRENT].value+" "+got.samples[Telemetry.BAT_TEMP].value);
+        String[] all=f.labels();StringBuilder old=new StringBuilder("{\"labels\":["),line=new StringBuilder("{\"seq\":1,\"at\":1,\"shift\":false,\"v\":[");
+        for(int i=0;i<=Telemetry.GRADE;i++){old.append(i>0?",":"").append('"').append(all[i]).append('"');line.append(i>0?",":"").append(i==Telemetry.BAT_VOLTAGE?"13.9":"null");}
+        f=new Frame();f.feed(old+"]}");r.labels(f.labels());check(f.feed(line+"]}"),"an older car's line");got=r.apply(f.values,"PETROL","DCT",now+400);
+        check(got.samples[Telemetry.BAT_VOLTAGE].valid&&!got.samples[Telemetry.BAT_SOC].valid&&!got.samples[Telemetry.BAT_CURRENT].valid&&!got.samples[Telemetry.BAT_TEMP].valid,"an older car: —");
+        car.tm(Telemetry.BAT_REF,0,true,t);   // the name is one for the app
     }
 
     /** owner 2026-12-10: the same screen twice. Every way in (＋ 추가's 계기판 화면 · 폰 화면 · 빈 페이지, ☷'s 페이지로 추가,

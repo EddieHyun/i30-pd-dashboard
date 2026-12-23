@@ -168,9 +168,8 @@ final class RetroCluster extends ClusterKit {
     // ---- values -------------------------------------------------------------------------------------------------
     // i30 PD values (Telemetry): rpm, oil (ECU, when it answers) / water temperature, speed, gear (6MT / 7DCT text), throttle,
     // brake, G, ambient and intake temperature, boost, TPMS, TCS / ESC / ABS, the battery voltage and the turn lamps.
-    // Power and torque are the OEM N-mode calculation from EMS11 / EMS12 (Telemetry.oemTorque). The PD has no battery
-    // charge (Telemetry.noSource): that slot shows the fuel level (%) instead; on a car that sends it the upstream label comes back.
-    private static final boolean HAS_SOC=!Telemetry.noSource(Telemetry.BAT_SOC);
+    // Power and torque are the OEM N-mode calculation from EMS11 / EMS12 (Telemetry.oemTorque). The slot
+    // where upstream has the battery charge shows the fuel level (%), as on the PD since the start (the charge, read since 12-23, is a pick).
     private static final String PW="POWER",PU="PS";
     private static final String[] RETRO_TQ={" NM"," KGM"," LBFT"};   // Telemetry.TORQUE_UNITS in the dot font (no · or lower case)
     private boolean on(int i){float x=v(i);return !Float.isNaN(x)&&x>0;}
@@ -489,7 +488,7 @@ final class RetroCluster extends ClusterKit {
     // 3 LED 매트릭스: orange dot-matrix digits in a black window, rows of keys either side whose lamps light.
     private static final int L_O=0xffff7b1c,L_OG=0xff241106,L_R=0xffff3a2a,L_RG=0xff2a0a07,L_KT=0xffc6c1b9,L_OL=0xffb25d27;
     private static final String[] L_LEFT={"TCS","ESC","ABS","TPMS","WATER","OIL","BATT","SHIFT","BRAKE","LAUNCH"};
-    private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT",HAS_SOC?"SOC":"FUEL","BOOST","OUT","PS","THR","BRK"};
+    private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT","FUEL","BOOST","OUT","PS","THR","BRK"};
     private static float lkx(boolean right,int i){return (right?606:20)+(i%2)*90;}
     private static float lky(int i){return 66+(i/2)*56;}
     private void key0(Canvas c,float l,float t,String label){
@@ -529,7 +528,7 @@ final class RetroCluster extends ClusterKit {
         float vv=v(7),th=v(9);   // LAUNCH: standing (under 3 km/h) with the throttle past half
         boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),waterHot(),oilHot(),battLow(),shift(),braking(),!Float.isNaN(vv)&&vv<3&&!Float.isNaN(th)&&th>50};
         for(int i=0;i<10;i++)if(w[i]){float l=lkx(false,i),t=lky(i);round(c,l+30,t+31,l+54,t+36,2.5f,i==0||i==1||i==7||i==9?L_O:L_R);glowing=false;mono(c,L_LEFT[i],l+42,t+20,13,0xffe8ddd0,Paint.Align.CENTER);glowing=true;}
-        float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(HAS_SOC?Telemetry.BAT_SOC:Telemetry.FUEL_LEVEL),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(Telemetry.POWER),v(9),v(10)};
+        float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(Telemetry.FUEL_LEVEL),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(Telemetry.POWER),v(9),v(10)};
         for(int i=0;i<10;i++){
             float x=val[i];String s=i==3||i==5?oneDec(x):Float.isNaN(x)?"--":Integer.toString(Math.round(x));
             mono(c,s,lkx(true,i)+42,lky(i)+41,17,L_O,Paint.Align.CENTER);

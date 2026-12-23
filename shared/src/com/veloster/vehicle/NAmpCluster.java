@@ -347,7 +347,7 @@ final class NAmpCluster extends ClusterKit {
             bold(c,LABEL[k],x,472,12,k==gauge?GOLD:WHITE,Paint.Align.CENTER);
             if(k==gauge){
                 rim(c,x-22,438,x+22,459,GOLD,0xff947239);
-                String name=t(Telemetry.LABELS[id]);
+                String name=t(Telemetry.name(id));
                 bold(c,name,157,318,width(name,15,Typeface.DEFAULT_BOLD)>110?12:15,WHITE,Paint.Align.LEFT);
                 mono(c,number,319,318,18,ink,Paint.Align.RIGHT);
                 bold(c,Tiles.unit(id),327,318,14,GOLD,Paint.Align.LEFT);

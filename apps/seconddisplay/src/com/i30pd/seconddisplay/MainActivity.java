@@ -1729,7 +1729,7 @@ public final class MainActivity extends Activity {
         final boolean graph=p.screen==ClusterPicker.GRAPHS;
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         final Runnable done=new Runnable(){public void run(){board.invalidate();savePages();}};
-        items.add("값: "+Telemetry.LABELS[sig]+Sheet.OPENS);acts.add(new Runnable(){public void run(){pickValue(new Text(){public void done(String s){
+        items.add("값: "+Telemetry.name(sig)+Sheet.OPENS);acts.add(new Runnable(){public void run(){pickValue(new Text(){public void done(String s){
             int v=Pages.validValue(Board.index(s));if(v<0){toast("표시할 수 없는 값");return;}p.vals[i]=v;done.run();}});}});
         if(!graph){final String[] looks={"원형","막대","숫자"};
             items.add("모양: "+looks[look]+Sheet.OPENS);acts.add(new Runnable(){public void run(){choose("모양",looks,new Pick(){public void picked(int v){p.looks[i]=v;done.run();}});}});
@@ -1741,8 +1741,8 @@ public final class MainActivity extends Activity {
     /** Every value: the ones coming in first (with their value now), then the rest, then 기타 값. */
     void pickValue(final Text k){
         Map<String,Double> v=values;final List<String> keys=new ArrayList<String>();List<String> shown=new ArrayList<String>();
-        for(int pass=0;pass<2;pass++)for(int i=0;i<Telemetry.LABELS.length;i++){if(i==Telemetry.OIL_ECU)continue;String s=Telemetry.LABELS[i];Double d=v.get(s);   // 82: the same as 유온 (1)
-            if((pass==0)!=(d!=null))continue;keys.add(s);shown.add(s+": "+(d!=null?Board.text(i,d)+" "+Telemetry.UNITS[i]:"—"));}
+        for(int pass=0;pass<2;pass++)for(int i=0;i<Telemetry.LABELS.length;i++){if(i==Telemetry.OIL_ECU||i==Telemetry.BAT_REF)continue;String s=Telemetry.LABELS[i];Double d=v.get(s);   // 82: the same as 유온 (1)
+            if((pass==0)!=(d!=null))continue;keys.add(s);shown.add(Telemetry.name(i)+": "+(d!=null?Board.text(i,d)+" "+Telemetry.UNITS[i]:"—"));}
         for(String s:remote.unknown){keys.add(s);Double d=v.get(s);shown.add("기타 · "+s+(d!=null?"  = "+Board.fmt(d):""));}
         dlg("값 선택").setItems(shown.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(keys.get(w));}}).show();
     }

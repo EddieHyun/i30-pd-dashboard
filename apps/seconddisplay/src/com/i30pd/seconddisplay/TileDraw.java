@@ -71,7 +71,8 @@ public final class TileDraw {
         if(nm>nroom&&t.name.isEmpty()&&idx>=Telemetry.TIRE_TEMP_FL&&idx<=Telemetry.TIRE_TEMP_RR){String s=t.key.substring(0,1)+t.key.charAt(2);   // 앞왼 온도, or 앞왼: cut, the four read much the same
             name=com.veloster.i18n.UiText.t(s+" 온도");nm=p.measureText(name);if(nm*0.75f>nroom){name=com.veloster.i18n.UiText.t(s);nm=p.measureText(name);}}
         if(nm>nroom&&nroom>0)p.setTextSize(Math.max(lab*0.75f,lab*nroom/nm));   // a narrow tile shrinks its name a little before cutting it
-        name=ellipsize(name,nroom+2*dp);float nameEnd=b.left+pad+p.measureText(name);
+        name=ellipsize(name,nroom+2*dp);if(t.kind==Pages.BAR&&p.measureText(name)>nroom+4*dp)name="";   // no room for one letter beside "-50.5 A": the value alone
+        float nameEnd=b.left+pad+p.measureText(name);
         p.setColor(warn!=0?wc:T(MUTED));p.setTextAlign(Paint.Align.LEFT);c.drawText(name,b.left+pad,b.top+lab*1.2f,p);p.setTextSize(lab);
         float hr=b.right-pad-(down||unit.isEmpty()?0:p.measureText(unit)+8*dp);boolean head=ps>=0&&nameEnd+8*dp+peakWidth(pk,pz)<=hr;   // the title line's free middle: where a peak goes when the value leaves it no other place
         if(idx==Telemetry.GRADE&&d!=null&&t.kind!=Pages.BAR&&nameEnd+14*dp+lab*1.2f<=hr)com.veloster.vehicle.GradeMark.draw(c,p,hr,b.top+lab*1.15f,lab*1.2f,d.floatValue(),fresh?T(BLUE):T(MUTED));   // 경사: its mark, where a peak would be
@@ -159,7 +160,7 @@ public final class TileDraw {
     /** The dashboard's own text for state values (gear, TCS ON/OFF, ...), else the number. */
     public static String text(int idx,double v){
         if(idx>=0){String s=Telemetry.label(idx,(float)v);if(s!=null)return s;
-            if(idx==Telemetry.GRADE)return com.veloster.vehicle.Tiles.text(idx,(float)v);   // signed, as on the car
+            if(idx==Telemetry.GRADE||idx==Telemetry.BAT_CURRENT)return com.veloster.vehicle.Tiles.text(idx,(float)v);   // signed, as on the car
             if(idx==Telemetry.TORQUE)return fmt0(Telemetry.torqueFormat(),v);   // power and torque whole (0.13 PS on the owner's phone, 12-23); kgf·m keeps one decimal, as on the car
             String u=Telemetry.UNITS[idx];if(idx==Telemetry.POWER||u.equals("rpm")||u.equals("km/h")||u.equals("%")||u.equals("km")||u.equals("°C"))return fmt0("%.0f",v);}
         return fmt(v);

@@ -5,7 +5,7 @@ package com.veloster.vehicle;
  *  can fill a hole an earlier big one left; one that fits nowhere is not shown (the list says 자리 없음). Saved as one
  *  string (save / load, pit_vehicle_ui "overview_items", synced with the phone), "" = the default. Plain Java: host-tested. */
 public final class OverviewLayout {
-    private static final int[] ORDER={7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.DCT_LIFE_ODD,Telemetry.POWER,Telemetry.GRADE};   // power + torque share one card (the 20th, the grid is full); battery SOC (25) left out: no source on an i30 PD; 경사 (12-23) is off until picked in 항목
+    private static final int[] ORDER={7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.DCT_LIFE_ODD,Telemetry.POWER,Telemetry.GRADE,Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP};   // power + torque share one card (the 20th, the grid is full); 경사 and the battery sensor's three (12-23) are off until picked in 항목
     public static final String KEY="overview_items";
     public static final int COLS=5,ROWS=4;
     public static final float X0=18,Y0=58,CW=155,CH=104,GX=8,GY=6;
@@ -19,10 +19,11 @@ public final class OverviewLayout {
     private final int[] shown=new int[ORDER.length];private int count;
     /** Bumped on every change of order, 켬 · 끔 or size: the still layer's key, the phone's placement. */
     public int gen;
-    /** Off until the driver turns it on (경사, owner 12-23: the default page stays as it was). */
-    private static boolean offAtFirst(int s){return s==Telemetry.GRADE;}
+    /** Off until the driver turns it on (경사, 배터리 충전율 · 전류 · 온도, owner 12-23: the default page stays as it was). */
+    private static boolean offAtFirst(int s){return s==Telemetry.GRADE||s==Telemetry.BAT_SOC||s==Telemetry.BAT_CURRENT||s==Telemetry.BAT_TEMP;}
+    private void firstOff(){for(int s:ORDER)off[s]=offAtFirst(s);}
     private static void check(int i){if(i<0||i>=Telemetry.LABELS.length)throw new IllegalArgumentException("overview signal");}
-    public OverviewLayout(){for(int i=0;i<styles.length;i++)styles[i]=2;off[Telemetry.GRADE]=true;place();}
+    public OverviewLayout(){for(int i=0;i<styles.length;i++)styles[i]=2;firstOff();place();}
     /** Every card the overview offers, shown or not, in its order (the list). */
     public int all(){return order.length;}
     public int item(int k){return order[k];}
@@ -60,7 +61,7 @@ public final class OverviewLayout {
     }
     /** On but no place left on the grid. */
     public boolean placed(int signal){check(signal);return placed[signal];}
-    public void reset(){System.arraycopy(ORDER,0,order,0,ORDER.length);java.util.Arrays.fill(off,false);off[Telemetry.GRADE]=true;java.util.Arrays.fill(size,S11);place();}
+    public void reset(){System.arraycopy(ORDER,0,order,0,ORDER.length);java.util.Arrays.fill(off,false);firstOff();java.util.Arrays.fill(size,S11);place();}
     public boolean isDefault(){if(!java.util.Arrays.equals(order,ORDER))return false;for(int s:ORDER)if(off[s]!=offAtFirst(s)||size[s]!=S11)return false;return true;}
     /** First fit, row by row, in order. */
     private void place(){
@@ -113,8 +114,8 @@ public final class OverviewLayout {
     /** 편집's bar over the header: 1 항목, 2 기본값, 3 완료. */
     public static float[] barRect(int k){return k==1?new float[]{430,7,530,45}:k==2?new float[]{540,7,660,45}:new float[]{670,7,790,45};}
     public static int barAt(float x,float y){for(int k=1;k<=3;k++){float[] r=barRect(k);if(x>=r[0]&&x<=r[2]&&y>=0&&y<=52)return k;}return 0;}
-    /** The 항목 list: two columns of eleven, in order. */
-    public static float[] listRect(int k){float x=k<11?16:408,y=58+(k%11)*38;return new float[]{x,y,x+376,y+35};}
+    /** The 항목 list: two columns of twelve, in order. */
+    public static float[] listRect(int k){float x=k<12?16:408,y=57+(k%12)*35;return new float[]{x,y,x+376,y+33};}
     public static int listAt(float x,float y){for(int k=0;k<ORDER.length;k++){float[] r=listRect(k);if(x>=r[0]&&x<=r[2]&&y>=r[1]-1&&y<=r[3]+1)return k;}return -1;}
     // ---- saved: "7,0:3,8,9!,..." = signal, :size when not 1 x 1, ! when off; "" = the default ----
     public String save(){
@@ -122,7 +123,7 @@ public final class OverviewLayout {
         for(int s:order){if(b.length()>0)b.append(',');b.append(s);if(size[s]!=S11)b.append(':').append(size[s]);if(off[s])b.append('!');}
         return b.toString();
     }
-    /** A saved string in; a damaged or unknown one leaves the default. Cards it lacks (a newer build's) come at the end, as at first (경사: off). */
+    /** A saved string in; a damaged or unknown one leaves the default. Cards it lacks (a newer build's) come at the end, as at first (경사, the battery: off). */
     public void load(String v){
         if(v==null)v="";if(v.equals(save()))return;   // the same again (each cfg apply): no new gen, the still layer kept
         reset();if(v.isEmpty()||!ok(v))return;
@@ -147,7 +148,7 @@ public final class OverviewLayout {
         o.move(Telemetry.POWER,0);if(o.signalAt(0)!=Telemetry.POWER||o.left(Telemetry.POWER)!=18)throw new AssertionError("moved first");
         String s=o.save();OverviewLayout p=new OverviewLayout();p.load(s);if(!p.save().equals(s)||p.count()!=o.count())throw new AssertionError("round trip "+s);
         if(!ok(s)||ok("7,x")||ok("7:4"))throw new AssertionError("form");
-        p.load("7:3,999,7,0!");if(p.size(7)!=S22||p.on(0)||p.all()!=21||p.on(Telemetry.GRADE))throw new AssertionError("unknown and repeated dropped, the rest appended");
+        p.load("7:3,999,7,0!");if(p.size(7)!=S22||p.on(0)||p.all()!=24||p.on(Telemetry.GRADE)||p.on(Telemetry.BAT_SOC))throw new AssertionError("unknown and repeated dropped, the rest appended");
         try{o.size(Telemetry.TPMS_FL,S21);throw new AssertionError("grouped 2x1");}catch(IllegalArgumentException e){/* refused */}
         if(o.nextSize(Telemetry.TPMS_FL)!=S22)throw new AssertionError("grouped steps 1x1 -> 2x2");
         o.reset();if(!o.isDefault()||o.dropIndex(790,470)!=20||o.on(Telemetry.GRADE))throw new AssertionError("drop past the end");

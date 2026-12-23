@@ -167,9 +167,9 @@ public final class FloatPanel {
     /** Readings that swing both ways around 0 (left / right: lateral G, steering angle, yaw, steering torque; accelerate / brake:
      *  longitudinal G) have 0 in the middle of their scale and fill from it. Everything else starts at the scale's left end
      *  (boost: 0 bar there). Their peak is the largest swing either way. */
-    static boolean centred(int sig){int s=fmt(sig);return s==11||s==12||s==Telemetry.STEERING||s==Telemetry.YAW||s==Telemetry.STEER_TORQUE||s==Telemetry.GRADE;}
+    static boolean centred(int sig){int s=fmt(sig);return s==11||s==12||s==Telemetry.STEERING||s==Telemetry.YAW||s==Telemetry.STEER_TORQUE||s==Telemetry.GRADE||s==Telemetry.BAT_CURRENT;}
     /** Half the scale of a centred reading: ±1.5 G, ±540° steering, ±60 °/s yaw, ±8 N·m steering torque. */
-    private static float halfSpan(int s){return s==Telemetry.STEERING?540:s==Telemetry.YAW?60:s==Telemetry.STEER_TORQUE?8:s==Telemetry.GRADE?(Telemetry.gradeUnit==1?Tiles.GRADE_SPAN_DEG:Tiles.GRADE_SPAN):1.5f;}
+    private static float halfSpan(int s){return s==Telemetry.STEERING?540:s==Telemetry.YAW?60:s==Telemetry.STEER_TORQUE?8:s==Telemetry.BAT_CURRENT?Tiles.BAT_SPAN:s==Telemetry.GRADE?(Telemetry.gradeUnit==1?Tiles.GRADE_SPAN_DEG:Tiles.GRADE_SPAN):1.5f;}
     /** The reading's place on its scale (0..1, NaN for none): centred ones around .5, the rest as the tiles show them. */
     /** Boost like a Defi gauge: vacuum (-0.2..0 bar, owner 12-16) squeezed into the first eighteenth of the sweep, so on a 270 degree dial (which
      *  starts at half past seven) 0 bar sits at eight o'clock and the needle rests there at idle; boost (0..2.0 bar) has the rest, so
@@ -330,7 +330,7 @@ public final class FloatPanel {
         if(sig==SLIP2)return "0000·0000•";if(sig==UPDN)return "0000·0000";if(sig==DCT2)return "000·000";
         switch(sig){case FloatSettings.TRIP_KM:return "000.0";case FloatSettings.FUEL_COST:return "00,000";case FloatSettings.CORNER_G:return "0.00";
             case FloatSettings.ECO_NOW:case FloatSettings.ECO_TRIP:return "00.0";case FloatSettings.ZERO100:return "00.00";
-            case Telemetry.BOOST:case 11:case 12:return "+0.00";case Telemetry.STEERING:return "+000.0";case Telemetry.YAW:return "+00.0";case Telemetry.STEER_TORQUE:return "+0.0";
+            case Telemetry.BOOST:case 11:case 12:return "+0.00";case Telemetry.STEERING:return "+000.0";case Telemetry.YAW:case Telemetry.BAT_CURRENT:return "+00.0";case Telemetry.STEER_TORQUE:return "+0.0";
             case Telemetry.TORQUE:return Telemetry.torqueUnit==1?"00.0":"000";case Telemetry.GRADE:return Telemetry.gradeUnit==1?"+00.0":"+00";case 10:return "000.0";case Telemetry.DPF_SOOT:return "00.0";case Telemetry.SPARK:return "-00";
             case Telemetry.DPF_SINCE_KM:return "0000";case Telemetry.RANGE:return "000";}
         String u=unit(sig);
@@ -400,7 +400,7 @@ public final class FloatPanel {
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
     /** The name as the window shows it (translated). */
     static String label(int sig){return sig==CAM?camLabel():sig==WX?com.veloster.i18n.UiText.t(Wx.name):com.veloster.i18n.UiText.t(name(sig));}
-    public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(sig==WX)return "날씨";if(sig==ICE)return "노면 결빙";if(sig==TUN)return "터널";if(calc(sig))return FloatSettings.calcName(sig);if(train(sig))return TRAIN_NAMES[sig-READY];if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.LABELS[sig];}
+    public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(sig==WX)return "날씨";if(sig==ICE)return "노면 결빙";if(sig==TUN)return "터널";if(calc(sig))return FloatSettings.calcName(sig);if(train(sig))return TRAIN_NAMES[sig-READY];if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.name(sig);}
 
     private static final Paint p=new Paint(3);private static final RectF r=new RectF();
     private static final int WARM=0xffffaa3c,HOT=0xffff4b3c;
@@ -612,7 +612,7 @@ public final class FloatPanel {
         if(demo!=null)return demo;Telemetry.Sample[] d=new Telemetry.Sample[Telemetry.LABELS.length];
         for(int i=0;i<d.length;i++){float f0=Tiles.fraction(i,0),f1=Tiles.fraction(i,1),v=Float.isNaN(f0)||Float.isNaN(f1)||f1==f0?0:(.55f-f0)/(f1-f0);
             if(i==0)v=3500;else if(i==1||i==2)v=88;else if(i==7)v=87;else if(i==8)v=3;else if(i==9)v=35;else if(i==Telemetry.BOOST)v=.42f;
-            else if(i==Telemetry.INTAKE)v=34;else if(i==Telemetry.BAT_VOLTAGE)v=13.8f;else if(i==Telemetry.AMBIENT)v=14;
+            else if(i==Telemetry.INTAKE)v=34;else if(i==Telemetry.BAT_VOLTAGE)v=13.8f;else if(i==Telemetry.AMBIENT)v=14;else if(i==Telemetry.BAT_SOC)v=78;else if(i==Telemetry.BAT_CURRENT)v=4.5f;else if(i==Telemetry.BAT_TEMP)v=24;
             d[i]=new Telemetry.Sample(v,true,false,true,false,0);}
         return demo=d;
     }
