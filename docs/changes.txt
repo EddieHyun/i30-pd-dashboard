@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223b] 2026-12-23
+내 차(3D): 첫 화면 멈춤 고침 (원작) | My car (3D): first screen no longer stuck (upstream)
+N 앰프: 블루투스 파형 빨리 되살아남 (원작) | N-Amp: Bluetooth waveform back sooner (upstream)
+N 앰프: iPod 긴 목록 · USB 곡 제목순 (원작) | N-Amp: long iPod lists, USB songs by title (upstream)
+N 앰프: 다른 화면에 다녀와도 최고값 유지 | N-Amp: peaks kept when you leave the screen
+내 앱: 화면 밝기 (낮 · 미등 · 야간, 기본 끔) (원작) | My Apps: screen brightness, off by default (upstream)
+
 [car test-1223a] 2026-12-23
 상단 바 시계: 순정 글꼴에서도 고른 글꼴로 · 보통 굵기 | Top bar clock: in your chosen font, regular weight
 
