@@ -4,7 +4,7 @@ import java.awt.Font;
 
 /** Preview-only subset of android.graphics.Paint. */
 public class Paint {
-    public enum Style{FILL,STROKE}
+    public enum Style{FILL,STROKE,FILL_AND_STROKE}
     public enum Cap{BUTT,ROUND}
     public enum Align{LEFT,CENTER,RIGHT}
     private static final Font BASE=Canvas.base();

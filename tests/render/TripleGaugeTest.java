@@ -30,23 +30,28 @@ public final class TripleGaugeTest {
         System.out.println("TripleGaugeTest PASS (draws: triple "+three+", VFD "+vfd+", rainbow "+rainbow+"; the needle clear of the figures at "+places+" values)");
     }
     private static android.graphics.Typeface chakra(){return android.graphics.Typeface.createFromFile("apps/dashboard/res/raw/chakra_petch_bold.ttf");}
-    /** The needle, the peak mark and the warning lamp on every figure of every value's scale, and at 60 places between (owner 12-23):
-     *  the figures' pixels stay as without them; the figures clear of each other and of the housing. Upright phones scale the same dial. */
+    /** The needle, the peak mark and the warning lamp on every figure of every value's scale, and at 60 places between (owner 12-23, 12-24):
+     *  the digits and 3 px round them stay as without them; the figures clear of each other and of the scale's marks. Upright phones scale the same dial. */
     static int clear(android.graphics.Typeface face){
         android.graphics.Typeface was=LambdaCluster.FACE_BOLD;LambdaCluster.FACE_BOLD=face;int n=0;final int CL=Telemetry.CLUTCH_ODD;
         for(VehicleProfile p:new VehicleProfile[]{VehicleProfile.PETROL_DCT,VehicleProfile.DIESEL_DCT})for(int s:Tiles.dials(p)){
             Tiles.picked[Tiles.TRIPLE][1]=s;TripleCluster t=new TripleCluster();Peaks.clear();BufferedImage none=one(t,p,new Telemetry());
-            int a=t.first(s),z=t.last(s);float[][] box=new float[z-a+1][];check(z>a,"figures on "+s);
-            for(int k=a;k<=z;k++){float[] b=box[k-a]=t.labelBox(s,k,t.ring(s));
-                for(int i=0;i<4;i++)check(Math.hypot(b[i%2*2],b[i/2*2+1])<113,"signal "+s+": figure "+k+" inside the housing");
-                for(int j=0;j<k-a;j++){float[] o=box[j];check(b[0]>o[2]||o[0]>b[2]||b[1]>o[3]||o[1]>b[3],"signal "+s+": figures "+k+" and "+(a+j)+" apart");}}
-            float lo=t.lowest(s),hi=t.highest(s),step=(hi-lo)/60;
-            for(int i=0;i<=60+z-a+1;i++){float v=i<=60?lo+i*step:(a+i-61)*TripleCluster.major(s);
+            float[][] box=t.box[1];check(box.length>1,"figures on "+s);java.util.BitSet near=new java.util.BitSet();
+            for(int k=0;k<box.length;k++){float[] b=box[k];
+                for(int i=0;i<4;i++)check(Math.hypot(b[i%2*2],b[i/2*2+1])<85,"signal "+s+": figure "+k+" inside the marks");
+                for(int j=0;j<k;j++){float[] o=box[j];check(b[0]>o[2]||o[0]>b[2]||b[1]>o[3]||o[1]>b[3],"signal "+s+": figures "+k+" and "+j+" apart");}
+                int ink=0;for(int y=(int)(TripleCluster.Y+b[1]);y<=TripleCluster.Y+b[3];y++)for(int x=(int)(TripleCluster.X[1]+b[0]);x<=TripleCluster.X[1]+b[2];x++)if((none.getRGB(x,y)>>16&255)>150){
+                    ink++;for(int yy=-3;yy<=3;yy++)for(int xx=-3;xx<=3;xx++)if(xx*xx+yy*yy<=9)near.set((y+yy)*800+x+xx);}
+                check(ink>12,"signal "+s+": digits to look for in figure "+k);}
+            float lo=t.lowest(s),hi=t.highest(s),step=(hi-lo)/60,mj=TripleCluster.major(s);int a=(int)Math.ceil(lo/mj-1e-3);
+            for(int i=0;i<=60+box.length;i++){float v=i<=60?lo+i*step:(a+i-61)*mj;
                 Telemetry m=new Telemetry();m.tm(s==Tiles.CLUTCH?CL:s,s==0?v*1000:v,true,T);Peaks.clear();Peaks.feed(m.snapshot(T+10),T+10);
                 BufferedImage img=one(t,p,m);check(i!=30||differs(none,img,new float[]{-109,-109,109,109}),"signal "+s+": a needle to look for");
-                for(int k=a;k<=z;k++)check(!differs(none,img,box[k-a]),"signal "+s+" at "+v+": figure "+k+" is covered, box "+java.util.Arrays.toString(box[k-a]));n++;}}
+                for(int q=near.nextSetBit(0);q>=0;q=near.nextSetBit(q+1))check(same(img.getRGB(q%800,q/800),none.getRGB(q%800,q/800)),"signal "+s+" at "+v+": a figure is touched at "+q%800+","+q/800+" "+Integer.toHexString(none.getRGB(q%800,q/800))+" "+Integer.toHexString(img.getRGB(q%800,q/800)));n++;}}
         Peaks.clear();Tiles.picked[Tiles.TRIPLE][1]=-1;LambdaCluster.FACE_BOLD=was;return n;
     }
+    /** Drawn twice, a smoothed edge may differ by a hair. */
+    private static boolean same(int a,int b){for(int i=0;i<24;i+=8)if(Math.abs((a>>i&255)-(b>>i&255))>20)return false;return true;}
     private static BufferedImage one(TripleCluster t,VehicleProfile p,Telemetry m){
         BufferedImage i=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);t.frame(new Canvas(i.createGraphics()),m.snapshot(T+40),null,null,p,T+40,null);return i;}
     /** b: px from the middle dial's centre. */

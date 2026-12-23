@@ -105,8 +105,12 @@ public class Canvas {
         if(p.shR>0){shadow(s,at,y,p);apply(p);}
         for(int i=0,j;i<s.length();i=j){Font f=fontFor(p,s.charAt(i));
             for(j=i+1;j<s.length()&&fontFor(p,s.charAt(j)).equals(f);j++);
-            g.setFont(f);g.drawString(s.substring(i,j),at,y);at+=width(f,s.substring(i,j));}
+            g.setFont(f);if(p.style!=Paint.Style.FILL)outline(f.createGlyphVector(g.getFontRenderContext(),s.substring(i,j)).getOutline(at,y),p);if(p.style!=Paint.Style.STROKE)g.drawString(s.substring(i,j),at,y);at+=width(f,s.substring(i,j));}
     }
+    /** A text's outline; with the fill also at narrower ones, as Java leaves a gap in a wide stroke round a dot. */
+    private void outline(java.awt.Shape o,Paint p){
+        g.draw(o);if(p.style==Paint.Style.STROKE)return;
+        java.awt.Stroke was=g.getStroke();for(int i=1;i<4;i++){g.setStroke(new BasicStroke(p.width*i/4,BasicStroke.CAP_BUTT,BasicStroke.JOIN_ROUND));g.draw(o);}g.setStroke(was);}
     /** Paint.setShadowLayer: the text blurred under itself (sigma = radius * .57735 + .5, as Skia), in device pixels. */
     private void shadow(String s,float x,float y,Paint p){
         AffineTransform t=g.getTransform();float k=(float)t.getScaleX();int pad=Math.round(p.shR*k*3)+4,w=Math.round(measure(p,s)*k)+2*pad,h=Math.round(p.size*k*1.6f)+2*pad;double[] o={x,y};t.transform(o,0,o,0,1);
