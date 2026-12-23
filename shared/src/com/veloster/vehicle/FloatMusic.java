@@ -140,7 +140,7 @@ final class FloatMusic {
         bar(c,lx,by,right,2.5f*k,progress(t));
         c.restore();
     }
-    /** The music shape at 0,0 for size k: n cells (1 or 2) of signals sigs, slots from first; rec feeds the peaks and line graphs. */
+    /** The music shape at 0,0 for size k: n cells (1 or 2) of signals sigs, slots from first; rec feeds the line graphs. */
     static void shape(Canvas c,float k,int n,Telemetry.Sample[] q,int[] sigs,int first,boolean rec,long now){
         MediaState.Snapshot t=track;boolean on=playing(t);float w=W*k,h=H*k;int sk=FloatPanel.skinNow();look(sk);
         back(c,sk,w,h,k);
@@ -161,7 +161,7 @@ final class FloatMusic {
             int f=FloatPanel.fmt(sig),lv=FloatPanel.level(sig,v),col=FloatSkin.warn(lv,sInk,FloatSkin.light(FloatPanel.skinNow()));
             String val=FloatPanel.valText(q,sig,v),unit=FloatPanel.unit(sig),wide=FloatPanel.wide(sig);
             if(j==0){say(c,FloatPanel.label(sig),x,76*k,11*k,sMut,Paint.Align.LEFT,sFace);
-                float pk=FloatPanel.peak(first+j,sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
+                float pk=FloatPanel.peak(sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
                 if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),11*k,sFace)+8*k;
                     if(lx+width(ps,9*k,sFace)<=right-side-8*k)say(c,ps,lx,76*k,9*k,sMut,Paint.Align.LEFT,sFace);}
                 // 26 down to 14 until value and unit end 8 short of the right column: -0.65 bar beside 1561 rpm ran into it

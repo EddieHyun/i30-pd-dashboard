@@ -419,7 +419,7 @@ public final class VehicleDash extends View implements Runnable {
         if(renderer.ovList){int k=OverviewLayout.listAt(x,y);if(k>=0){int s=o.item(k);o.on(s,!o.on(s));ovSave();invalidate();}return true;}
         int s=o.hit(x,y);if(s<0)return true;int ch=o.chip(s,x,y);
         if(ch==OverviewLayout.CHIP_HIDE)o.on(s,false);else if(ch==OverviewLayout.CHIP_SIZE)o.size(s,o.nextSize(s));
-        else if(ch==OverviewLayout.CHIP_MAX){Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();say(UiText.t("지움"));invalidate();return true;}
+        else if(ch==OverviewLayout.CHIP_MAX){OverviewLayout.clearMax(s);say(UiText.t("지움"));invalidate();return true;}
         else{o.cycle(s);activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("overview_style_"+s,o.style(s)).apply();}
         ovSave();invalidate();return true;
     }
@@ -1507,7 +1507,8 @@ public final class VehicleDash extends View implements Runnable {
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(RATIOS_KEY,gr.encode(ratiosTag(st.profile))).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
-        if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
+        Peaks.feed(st.samples,now);   // 최고값: 플로팅 and 전체 조망, whatever is on show
+        if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's line graphs go on while it is down (its own tick records them when up)
     }
     /** The WHY log line's words for CarEngine.WHY (ASCII, for the Pi's readers). */
     static final String[] WHY_LOG={"none","hscan","obd","link"};

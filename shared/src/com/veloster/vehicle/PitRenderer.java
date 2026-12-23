@@ -61,6 +61,7 @@ public final class PitRenderer {
     private final PerformanceRenderer performanceRenderer=new PerformanceRenderer();
     private final RaceRenderer raceRenderer=new RaceRenderer();
     private final NumText.Memo widths=new NumText.Memo();   // fitted(): card titles
+    private final NumText.Memo peakW=new NumText.Memo();   // peakTag(): apart, so 13 peaks do not push the titles out
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();   // fittedNumber: digit widths per size
     private final LambdaCluster mtSport=new LambdaCluster();
     private final EcoCluster eco=ClusterRenderer.ECO;   // the engine's (its trip counts on CarEngine's tick)
@@ -2162,7 +2163,7 @@ public final class PitRenderer {
         stroke(c,m-6,n-6,m+6,n+6,WHITE,2.5f);stroke(c,m-6,n+6,m+6,n-6,WHITE,2.5f);
         r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_SIZE);
         round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);centered(c,OverviewLayout.SIZE_NAMES[overviewLayout.size(i)],(r[0]+r[2])/2,r[3]-8,15,WHITE,true);
-        if(OverviewLayout.hasMax(i)){r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_MAX);   // 출력 · 토크: the MAX starts over here (owner 12-14; was the card's hold)
+        if(OverviewLayout.hasMax(i)){r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_MAX);   // the card's peak starts over here (owner 12-14; was the card's hold)
             round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);centered(c,UiText.t("MAX 지움"),(r[0]+r[2])/2,r[3]-10,14,WHITE,true);}
     }
     /** 편집's bar over the header and, with ovList, the 항목 list (every card: 켬 · 끔, its size, 자리 없음). The car's only:
@@ -2193,7 +2194,9 @@ public final class PitRenderer {
     /** The list's name of a card (the phone's list too). */
     public static String overviewName(OverviewLayout o,int s){return o.headline(s)?HEAD_KO[o.headIndex(s)]:o.grouped(s)?GROUP_KO[groupIndex(s)]:Telemetry.LABELS[s];}
     private void groupCard(Canvas c,int i,float x,float y,float w,float h){
-        if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);return;}
+        if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);
+            boolean hot=Telemetry.clutchLevel(clutchT(Telemetry.CLUTCH_ODD))==2||Telemetry.clutchLevel(clutchT(Telemetry.CLUTCH_EVEN))==2;   // on the red face: its dark text
+            peakTag(c,Peaks.DCT2,UiText.t("DCT 클러치"),x+10,x+w-10,y+20,11,hot?BG:PEAK);return;}
         if(i==Telemetry.DCT_LIFE_ODD){lifeCard(c,x,y,w,h);return;}
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         if(i==Telemetry.POWER){
@@ -2223,6 +2226,16 @@ public final class PitRenderer {
                 text(c,s.valid?(s.value==1?UiText.t(n==2?"경고":"꺼짐"):UiText.t("정상")):"—",x+66,t,16,s.valid&&s.value==1?D():bOn?WHITE:Theme.current().calm(BLUE),!bOn||s.valid&&s.value==1);   // B: 정상 regular in text colour, 꺼짐 · 경고 bold red   // TCS / ESC 1 = switched off, ABS 1 = warning lamp
             }
         }
+    }
+    /** 최고값's yellow (dash-design), as 부스트 · 출력·토크 draw theirs. */
+    private static final int PEAK=0xffffd23f;
+    /** This drive's highest reading of sig (Peaks, the floating window's own figure), right-aligned at r. left: what is already on
+     *  that line (13 px, from l), null for nothing; no room beside it, no peak. */
+    private void peakTag(Canvas c,int sig,String left,float l,float r,float y,float size,int color){
+        String s=Peaks.text(sig);if(s==null)return;
+        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);float w=peakW.width(s,paint);
+        if(left!=null){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);l+=widths.width(left,paint)+6;}
+        if(w<=r-l)text(c,s,r-w,y,size,color,false);
     }
     private void overviewCard(Canvas c,int i,String title,float x,float y,float w,float h){
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value);
@@ -2259,6 +2272,7 @@ public final class PitRenderer {
             fittedNumber(c,number,x+58,y+(head?54:66),head?26:28,w-68,color);
         }
         if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
+        peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);   // the unit's line, at the right
     }
     /** A value card larger than 1 x 1 (owner 12-13): the number larger and its gauge with the scale's ends, whatever the
      *  1 x 1 style. 2 x 1: the number at the left, a bar at the right; 1 x 2: the number on top, an arc under it; 2 x 2: a
@@ -2288,7 +2302,10 @@ public final class PitRenderer {
         if(lpP()){String number=ok||i==8?value(PREFIX[i]):"—";
             if(sz==OverviewLayout.S21)fittedNumber(c,number,x+10,y+66,head?40:36,w*0.52f-22,color);
             else if(sz==OverviewLayout.S12)fittedNumber(c,number,x+10,y+68,head?40:36,w-20,color);
-            else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);}
+            else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);
+            if(sz==OverviewLayout.S21)peakTag(c,i,title,x+10,x+w-14,y+34,15,PEAK);   // over the bar's right end
+            else if(sz==OverviewLayout.S12)peakTag(c,i,null,x+45,x+w-10,y+94,14,PEAK);   // the unit's line, over the arc
+            else{String s=Peaks.text(i);if(s!=null)text(c,s,x+10,y+182,20,PEAK,false);}}   // under the unit, at the left
     }
     /** A gauge's two ends under it: lo centred at l, hi at r. */
     private void scaleEnds(Canvas c,float lo,float hi,float l,float r,float y,float size){

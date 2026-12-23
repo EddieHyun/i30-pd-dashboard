@@ -91,14 +91,19 @@ public final class OverviewLayout {
     }
     // ---- 편집's touch places, car px (PitRenderer draws them there) ----
     public static final int CHIP_HIDE=1,CHIP_SIZE=2,CHIP_MAX=3;
-    /** CHIP_MAX (owner 12-14): the 출력 · 토크 card's 'MAX 지움' under its name (12-21: was top right, over the PS), the car's only (the phone leaves it false: the
+    /** CHIP_MAX (owner 12-14; every card with a peak since 12-23): 'MAX 지움' under its name (12-21: was top right, over the PS), the car's only (the phone leaves it false: the
      *  MAX is the car's). Its hold opens 편집 as every card's does; this chip is where the MAX starts over. */
     public static boolean maxChip;
     /** A card's chip: hide at its bottom left, size at its bottom right, MAX under the name (left), {l, t, r, b}. */
     public static float[] chipRect(float x,float y,float w,float h,int which){
         return which==CHIP_HIDE?new float[]{x+5,y+h-35,x+45,y+h-5}:which==CHIP_MAX?new float[]{x+5,y+30,x+95,y+60}:new float[]{x+w-61,y+h-35,x+w-5,y+h-5};}
+    /** The peak card s shows (최고값, owner 12-23): the hotter clutch's on the clutch card, else its own signal's; -1 for a card
+     *  without one. 출력 · 토크 has its own two MAX lines. */
+    public static int peakOf(int s){return s==Telemetry.CLUTCH_ODD?Peaks.DCT2:Peaks.has(s)?s:-1;}
     /** Whether card s has the MAX chip. */
-    public static boolean hasMax(int s){return maxChip&&s==Telemetry.POWER;}
+    public static boolean hasMax(int s){return maxChip&&(s==Telemetry.POWER||peakOf(s)>=0);}
+    /** The chip's tap: the card's peak starts over, here and in the floating window (one store, Peaks). */
+    public static void clearMax(int s){if(s==Telemetry.POWER){Peaks.reset(s);Peaks.reset(Telemetry.TORQUE);}else Peaks.reset(peakOf(s));}
     /** The chip of card s under (x, y): CHIP_HIDE, CHIP_SIZE, CHIP_MAX or 0 (a few px round them count too). */
     public int chip(int s,float x,float y){
         for(int m=0;m<=6;m+=6)for(int k=CHIP_HIDE;k<=CHIP_MAX;k++){if(k==CHIP_MAX&&!hasMax(s))continue;float[] r=chipRect(left(s),top(s),width(s),height(s),k);if(x>=r[0]-m&&x<=r[2]+m&&y>=r[1]-m&&y<=r[3]+m)return k;}   // on a chip first: MAX and ✕ are 3 px apart
