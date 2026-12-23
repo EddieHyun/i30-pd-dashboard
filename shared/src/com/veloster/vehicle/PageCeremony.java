@@ -9,7 +9,7 @@ import static com.veloster.vehicle.DashMotion.sweep;
 
 /**
  * One short lighting sequence on the incoming instruments (from upstream af19dfe3 · 4236b2ea · f67af01f PageCeremony, its 드래그 ·
- * 카세트 · 레트로 8종 parts; screens are ClusterPicker numbers). Works in the same 800 x 480 coordinates as their faces. Only the
+ * 카세트 · 레트로 9종 parts; screens are ClusterPicker numbers). Works in the same 800 x 480 coordinates as their faces. Only the
  * rim, glass and trim animate here. Needles, warnings and values stay live.
  */
 final class PageCeremony {
@@ -22,11 +22,11 @@ final class PageCeremony {
     private float fade;
 
     /** The incoming face settles (not the header, the tab strip or the navigation band drawn after): 7.5 % smaller (워프 15 %),
-     *  or 26 px to the left (그래프 · 기록 · 택시), back in place by t .46. 드래그 · 카세트 · 레트로 8종 move on their own. Ends in finish(). */
+     *  or 26 px to the left (그래프 · 기록 · 택시), back in place by t .46. 드래그 · 카세트 · 레트로 9종 move on their own. Ends in finish(). */
     void begin(Canvas c,int screen,float t){
         c.save();
         c.clipRect(0,52,800,480);
-        if(screen==DRAG||screen==CASSETTE||screen==RETRO)return;
+        if(screen==DRAG||screen==CASSETTE||screen==RETRO||screen==ClusterPicker.TRIPLE)return;
         float travel=DashMotion.remaining(t,0,.46f);
         if(screen==ClusterPicker.GRAPHS||screen==ClusterPicker.TAXI||screen==6)c.translate(-26*travel,0);   // 6: 기록
         else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),266*(1-z));c.scale(z,z);}   // 21: 워프
@@ -182,6 +182,9 @@ final class PageCeremony {
                 rail(c,19,469,345,delay(t,.1f),accent);
                 scan(c,501,90,778,414,delay(t,.16f),accent);
                 break;
+            case ClusterPicker.TRIPLE:   // 트리플 게이지: a light round each rim; its needles sweep by themselves (TripleCluster)
+                for(int i=0;i<3;i++)rim(c,TripleCluster.X[i],TripleCluster.Y,TripleCluster.R0-1,90,270,delay(t,i*.07f),accent);
+                break;
             case ClusterPicker.CLASSIC:case 9:   // 클래식 (its looks), 레트로
                 frame(c,t);
                 break;
@@ -309,6 +312,16 @@ final class PageCeremony {
                 c.save();c.translate(800,0);c.scale(-1,1);
                 rim(c,205,282,169,135,270,t,0xffdef94d);
                 c.restore();
+                break;
+            case 8: // VFD: up the rpm ramp, then along the boost cells.
+                for(int i=0;i<RetroCluster.V_N;i++){
+                    float a=trail(t,i,RetroCluster.V_N);
+                    if(a>0)cap(c,RetroCluster.vx(i+1),RetroCluster.vy(i),4,5,0xff4ff3d3,a);
+                }
+                for(int i=0;i<20;i++){
+                    float a=trail(delay(t,.3f),i,20);
+                    if(a>0)cap(c,479+i*13.2f,305,4,8,0xff4ff3d3,a);
+                }
                 break;
         }
     }

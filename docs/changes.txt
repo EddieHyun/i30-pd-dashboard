@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1223q] 2026-12-23
+새 화면 트리플 게이지: 부스트·유온·냉각수, 길게 눌러 바꿈 | New Triple Gauge: boost, oil, coolant; hold to change
+트리플 게이지 색: 테마색 · 흰색 · 빨강 · 파랑 | Triple Gauge colour: theme, white, red, blue
+레트로 9번째 VFD: 청록 형광 표시관 계기판 (원작) | Retro 9, VFD: teal fluorescent dash (upstream)
+
 [car test-1223p] 2026-12-23
 견인력: 세로축 눈금 0·4·8·12·16, 변속 속도에 겹친 점선 정리 | Traction: even kN scale, dashes end above shift speeds
 HUD·아날로그 레이스: 숫자·과열 배지 겹침 바로잡음 | HUD, Analog race: number and overheat badge overlaps fixed
@@ -964,6 +969,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.18] 2026-12-23
+새 화면 트리플 게이지: 큰 눈금판 하나와 작은 둘 | New Triple Gauge: one large dial, two small
+레트로 9번째 VFD: 청록 형광 표시관 계기판 (원작) | Retro 9, VFD: teal fluorescent dash (upstream)
 
 [phone 2.17] 2026-12-23
 견인력: 세로축 눈금 0·4·8·12·16, 변속 속도에 겹친 점선 정리 | Traction: even kN scale, dashes end above shift speeds

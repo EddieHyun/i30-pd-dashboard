@@ -50,7 +50,7 @@
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9u_cluster_neon.png" alt="신스웨이브"><br><b>신스웨이브</b> — 사이버펑크 네온, 모습 3종</td>
-<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
+<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 9종"><br><b>레트로 9종</b> [원작] — 80년대 디지털 계기판 9가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/neon_drive.png" alt="네온 드라이브"><br><b>네온 드라이브</b> [원작] — 실제 속도·핸들·등화를 따라가는 도트 화면</td>
@@ -149,7 +149,7 @@
 
 MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
 
-- 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 8종, 내비 알림 · 회전 카드 · 내비 패치(test), USB 마운트 검사.
+- 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 9종, 내비 알림 · 회전 카드 · 내비 패치(test), USB 마운트 검사.
 - 외부 기여: EddieHyun(PR #7~#9, 상단 바 시계 · MODE 버튼 · ☆ 원래 기능), icq4ever(PR #5 A–A 케이블 안내 · #6 신호 목록) — 고맙습니다.
 
 **출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE`](LICENSE)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.

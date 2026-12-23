@@ -46,6 +46,13 @@ public final class TilesTest {
         Tiles.picked[Tiles.RACE][0]=Telemetry.CAT_TEMP;check(Tiles.signal(Tiles.RACE,0,VehicleProfile.PETROL_DCT)==Telemetry.CAT_TEMP,"a pick shows");
         Tiles.picked[Tiles.RACE][0]=Telemetry.DPF_DP;check(Tiles.signal(Tiles.RACE,0,VehicleProfile.PETROL_DCT)==2,"a diesel pick on a petrol falls back");
         Tiles.picked[Tiles.RACE][0]=-1;
+        // 트리플 게이지: only values with a dial scale, and only this car's
+        for(VehicleProfile p:cars)for(int s:Tiles.dials(p))check(Tiles.available(s,p),"dial value "+s+" exists on this car");
+        check(!contains(Tiles.dials(VehicleProfile.PETROL_MT),Tiles.CLUTCH)&&contains(Tiles.dials(VehicleProfile.PETROL_DCT),Tiles.CLUTCH),"no DCT clutch dial on a 6MT");
+        Tiles.picked[Tiles.TRIPLE][0]=Telemetry.INTAKE;check(Tiles.signal(Tiles.TRIPLE,0,VehicleProfile.PETROL_DCT)==Telemetry.INTAKE,"a dial's pick shows");
+        Tiles.picked[Tiles.TRIPLE][0]=Tiles.TIRES;check(Tiles.signal(Tiles.TRIPLE,0,VehicleProfile.PETROL_DCT)==Telemetry.BOOST,"no scale: the default");
+        Tiles.picked[Tiles.TRIPLE][0]=Tiles.CLUTCH;check(Tiles.signal(Tiles.TRIPLE,0,VehicleProfile.PETROL_MT)==Telemetry.BOOST,"a DCT's pick on a 6MT: the default");
+        Tiles.picked[Tiles.TRIPLE][0]=-1;
         // text, levels, bars
         check("—".equals(Tiles.text(2,Float.NaN))&&"85".equals(Tiles.text(2,85.4f))&&"+0.35".equals(Tiles.text(Telemetry.BOOST,0.35f)),"numbers");
         check("ON".equals(Tiles.text(Telemetry.PARK_BRAKE,1))&&"13.8".equals(Tiles.text(Telemetry.BAT_VOLTAGE,13.8f)),"words and decimals");

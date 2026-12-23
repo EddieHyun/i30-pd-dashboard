@@ -1865,8 +1865,8 @@
   "오늘 교환한 것으로 기록할까요?": "Record it as changed today?",
   "기록하기": "Record",
   "정차 중에만": "Parked only",
-  "레트로 8종": "Retro 8",
-  "레트로 8가지": "8 retro styles",
+  "레트로 9종": "Retro 9",
+  "레트로 9가지": "9 retro styles",
   "트윈 포드": "Twin pods",
   "그린 아크": "Green arcs",
   "곡선 타코": "Curved tach",
@@ -3436,5 +3436,10 @@
   "차 효과음": "Car's sound effects",
   "소리 조절": "Sound sliders",
   "이 폰이 내는 소리 · 차 설정과 별개": "What this phone plays \u00b7 not the car's setting",
-  "재생 중 · 합성기 안 됨": "Playing \u00b7 synths not supported"
+  "재생 중 · 합성기 안 됨": "Playing \u00b7 synths not supported",
+  "트리플 게이지": "Triple Gauge",
+  "바늘 3개·최고값": "3 needles · peaks",
+  "트리플 게이지 색": "Triple Gauge colour",
+  "테마 또는 고정 색": "Theme or a fixed colour",
+  "최고 ": "Peak "
 }

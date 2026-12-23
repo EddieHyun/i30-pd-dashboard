@@ -34,7 +34,8 @@ final class RetroFascia {
         new Mount("prism",    .92f,.83f, 94),
         new Mount("road",     .90f,.78f,100),
         new Mount("gold",     .91f,.91f, 85),
-        new Mount("walnut",   .90f,.90f, 80)
+        new Mount("walnut",   .90f,.90f, 80),
+        new Mount("teal",     1f,1f,52)      // VFD: drawn in screen px, no hood
     };
 
     /** The fixed dial marks, live telemetry and entry lights must use precisely the same transform. */

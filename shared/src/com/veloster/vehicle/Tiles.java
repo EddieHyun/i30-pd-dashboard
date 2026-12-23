@@ -11,14 +11,15 @@ public final class Tiles {
     /** Not Telemetry signals: a tile that shows several values (the four tyres, both DCT clutches, the DPF cell) or a
      *  session statistic. Above every Telemetry index, stable because they are saved. */
     public static final int TIRES=1000,CLUTCH=1001,DPF=1002,CORNER_MIN_SPEED=1003,CORNER_MAX_LAT=1004,EXHAUST=1005;
-    public static final int CLASSIC=0,RACE=1,F1=2,RETRO=3;
-    public static final String[] KEYS={"classic","race","f1","retro"};
+    public static final int CLASSIC=0,RACE=1,F1=2,RETRO=3,TRIPLE=4;
+    public static final String[] KEYS={"classic","race","f1","retro","triple"};
     /** Tile rectangles {l,t,r,b} on the 800 x 480 page, drawn and hit-tested alike. */
     public static final float[][][] RECTS={
         {{12,138,133,258},{141,138,262,258},{12,266,133,386},{141,266,262,386},{538,138,659,258},{667,138,788,258},{538,266,659,386},{667,266,788,386}},
         {{12,320,154,382},{158,320,300,382},{12,386,154,448},{158,386,300,448}},
         {{18,280,276,318},{524,280,782,318}},
-        {{12,382,203,472},{207,382,398,472},{402,382,593,472},{597,382,788,472}}};
+        {{12,382,203,472},{207,382,398,472},{402,382,593,472},{597,382,788,472}},
+        {{4,106,264,474},{270,106,530,474},{536,106,796,474}}};
     /** What each tile shows until the driver picks something else. */
     public static int[] defaults(int layout,VehicleProfile p){
         boolean mt=p.trans==VehicleProfile.Trans.MT,diesel=p.fuel==VehicleProfile.Fuel.DIESEL;
@@ -26,16 +27,22 @@ public final class Tiles {
             case CLASSIC:return new int[]{2,Telemetry.INTAKE,p.turbo?Telemetry.BOOST:Telemetry.ENGINE_LOAD,9,TIRES,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,mt?(p.turbo?Telemetry.ENGINE_LOAD:Telemetry.THROTTLE_POS):p.trans==VehicleProfile.Trans.DCT?CLUTCH:Telemetry.THROTTLE_POS};   // no turbo: load where boost was (owner 12-22); AT / IVT: no DCT clutch
             case RACE:return new int[]{2,Telemetry.INTAKE,diesel?EXHAUST:Telemetry.THROTTLE_POS,diesel?DPF:Telemetry.SPARK};   // a diesel's DPF splits in two: soot | temperatures
             case F1:return new int[]{Telemetry.INTAKE,2};
+            case TRIPLE:return new int[]{p.turbo?Telemetry.BOOST:Telemetry.ENGINE_LOAD,1,2};
             default:return new int[]{CORNER_MIN_SPEED,CORNER_MAX_LAT,11,Telemetry.BAT_VOLTAGE};
         }
     }
     /** The driver's choices, -1 = the default; VehicleDash fills it from preferences.
      *  ponytail: one static table for the one dashboard; pass it through the renderers if there are ever two. */
-    public static final int[][] picked={{-1,-1,-1,-1,-1,-1,-1,-1},{-1,-1,-1,-1},{-1,-1},{-1,-1,-1,-1}};
+    public static final int[][] picked={{-1,-1,-1,-1,-1,-1,-1,-1},{-1,-1,-1,-1},{-1,-1},{-1,-1,-1,-1},{-1,-1,-1}};
     /** What tile i of a layout shows on this car: the pick if this car has it, else the default. */
     public static int signal(int layout,int i,VehicleProfile p){
-        int s=Telemetry.pick(picked[layout][i]);return s>=0&&available(s,p)?s:defaults(layout,p)[i];
+        int s=Telemetry.pick(picked[layout][i]);return s>=0&&available(s,p)&&(layout!=TRIPLE||dial(s))?s:defaults(layout,p)[i];
     }
+    /** 트리플 게이지's values: the ones with a dial scale (TripleCluster). */
+    private static final int[] DIALS={Telemetry.BOOST,1,2,Telemetry.INTAKE,CLUTCH,Telemetry.CAT_TEMP,Telemetry.BAT_VOLTAGE,0,Telemetry.ENGINE_LOAD};
+    private static boolean dial(int s){for(int d:DIALS)if(d==s)return true;return false;}
+    /** The ones this car has. */
+    public static int[] dials(VehicleProfile p){int n=0;int[] o=new int[DIALS.length];for(int s:DIALS)if(available(s,p))o[n++]=s;return java.util.Arrays.copyOf(o,n);}
     /** The tile under (x, y), or -1. */
     public static int hit(int layout,float x,float y){
         float[][] r=RECTS[layout];

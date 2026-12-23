@@ -229,6 +229,9 @@ public final class Pages {
         else if(screen==ClusterPicker.TRAIN)l=new int[]{0,7,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.INTAKE,
             com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.CLUTCH_ODD,com.veloster.vehicle.Telemetry.CLUTCH_EVEN,8};   // boost panel, the gear, the table's head
         else if(screen==ClusterPicker.BOOST)l=new int[]{0,8,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.INTAKE};   // 부스트: the dial or graph and its column
+        else if(screen==ClusterPicker.TRIPLE){final int l3=com.veloster.vehicle.Tiles.TRIPLE;com.veloster.vehicle.VehicleProfile p=com.veloster.vehicle.VehicleProfile.PETROL_DCT;
+            com.veloster.vehicle.CarEngine.CarState st=com.veloster.vehicle.CarEngine.state;if(st!=null&&st.profile!=null)p=st.profile;
+            for(int i=0;i<3;i++){int s=com.veloster.vehicle.Tiles.signal(l3,i,p);if(s==sig||s==com.veloster.vehicle.Tiles.CLUTCH&&(sig==com.veloster.vehicle.Telemetry.CLUTCH_ODD||sig==com.veloster.vehicle.Telemetry.CLUTCH_EVEN))return true;}return false;}   // 트리플 게이지: its three dials as picked
         else if(screen==ClusterPicker.APEX)l=new int[]{0,7,8,9,10,11,12,1,2,18,19,20,21,13,17,15,16,14,26,com.veloster.vehicle.Telemetry.INTAKE,70,71,72,73};   // N 에이펙스: the dial and every tab's values
         else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
             com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
@@ -554,7 +557,7 @@ public final class Pages {
                 return v;}
             case ClusterPicker.NEON_DRIVE:{float[] top={1,0,0,140,62,470,8,300,34},bot={1,0,392,215,80,712,312,88,80,548,392,252,86};   // 네온: the road, sun and car tall in the middle; clock · time · distance above, speed · gear · track below
                 return new float[][][]{{top,{1,200,62,400,418},bot},{top,{1,240,62,320,418},bot},{top,{1,262,62,276,418},bot}};}
-            case ClusterPicker.RETRO8:switch(sub){   // 레트로 8종 (sub: the car's style): each style's speed readout on top, its other panels under it
+            case ClusterPicker.RETRO8:switch(sub){   // 레트로 9종 (sub: the car's style): each style's speed readout on top, its other panels under it
                 case 0:{float[] strip={1,20,64,770,38},spd={.85f,20,100,366,322},rpm={.85f,414,100,368,322};   // a tall phone: three cards under them, not gaps (owner 12-12)
                     return new float[][][]{{strip,spd,rpm},{strip,spd,rpm,cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.AMBIENT)}};}
                 case 1:return new float[][][]{{{1,140,70,530,32},{.7f,140,138,283,272},{.7f,423,138,249,272},cards(1,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,2,1,com.veloster.vehicle.Telemetry.BOOST)}};   // the edge arcs (half dials at the car's sides) as cards
@@ -565,7 +568,16 @@ public final class Pages {
                     return new float[][][]{{road,spd,rg,{1,590,66,184,52,590,126,184,52,590,186,184,52},{1,590,246,184,52,590,306,184,52,590,366,184,52},oil},
                         {road,spd,rg,{1,590,66,184,52,590,126,184,52},{1,590,186,184,52,590,246,184,52},{1,590,306,184,52,590,366,184,52},oil}};}
                 case 6:return new float[][][]{{{1,20,58,770,28},{.8f,262,84,276,312},{1,20,84,234,312,546,84,236,312},{.6f,250,398,300,40}}};
+                case 8:{   // VFD: speed on top, the rpm ramp, gear · boost, oil · coolant, cards (volts first)
+                    final int V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,I=com.veloster.vehicle.Telemetry.INTAKE,T=com.veloster.vehicle.Telemetry.THROTTLE_POS,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE;
+                    final float[] spd=row(.8f,new float[]{44,218,284,122}),ramp=row(1,new float[]{44,112,712,108}),gb=row(1,new float[]{328,218,128,122},new float[]{458,218,298,122}),oc=row(1,new float[]{44,342,236,70},new float[]{282,342,236,70}),c1=cards(1,V,I,T);
+                    return new float[][][]{{spd,ramp,gb,oc,c1},{spd,ramp,gb,oc,c1,cards(1,P,Q,L)},{row(1,new float[]{44,218,284,122}),ramp,gb,oc,c1,cards(1,P,Q,L)},
+                        {row(1,new float[]{44,218,284,122}),ramp,gb,oc,c1,cards(1,P,Q,L),cards(1,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.RANGE)}};}
                 default:return new float[][][]{{{1,20,62,770,38},{.85f,40,118,328,328},{1,368,118,66,328,434,118,326,328},{.5f,300,436,200,34}}};}   // the dials round (rounds)
+            case ClusterPicker.TRIPLE:{   // 트리플 게이지: the first dial large on top, the other two side by side, cards on a tall phone
+                final int I=com.veloster.vehicle.Telemetry.INTAKE,T=com.veloster.vehicle.Telemetry.THROTTLE_POS,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
+                final float[] a={2,104,264,372},b={268,104,264,372},c={534,104,264,372},two=row(1,b,c);
+                return new float[][][]{{row(.62f,a),row(.95f,b,c)},{row(.75f,a),two},{row(.75f,a),two,cards(1,0,8,7)},{row(.78f,a),two,cards(1,0,8,7),cards(1,I,T,V)}};}
             case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
             case ClusterPicker.TACHO:if(sub>0)return tachoPort(sub);{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
                     A=com.veloster.vehicle.Telemetry.AMBIENT,F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,R=com.veloster.vehicle.Telemetry.RANGE,

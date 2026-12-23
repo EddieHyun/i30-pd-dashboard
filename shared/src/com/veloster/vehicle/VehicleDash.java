@@ -368,7 +368,7 @@ public final class VehicleDash extends View implements Runnable {
     private int tileLayout(){
         if(cluster)return media?-1:Tiles.F1;   // the album view draws no tiles
         if(!symmetric)return -1;
-        return page==PitRenderer.PAGE_RACE?Tiles.RACE:page==PitRenderer.PAGE_CLASSIC?Tiles.CLASSIC:page==PitRenderer.PAGE_RETRO?Tiles.RETRO:-1;
+        return page==PitRenderer.PAGE_RACE?Tiles.RACE:page==PitRenderer.PAGE_CLASSIC?Tiles.CLASSIC:page==PitRenderer.PAGE_RETRO?Tiles.RETRO:page==ClusterPicker.page(ClusterPicker.TRIPLE)?Tiles.TRIPLE:-1;
     }
     private TilePicker tilePicker;
     /** Hold a tile: pick what it shows from the grouped list, or put its default back; kept per layout and tile. */
@@ -376,8 +376,10 @@ public final class VehicleDash extends View implements Runnable {
         final int l=tileLayout(),i=l<0?-1:Tiles.hit(l,downX,downY);
         if(i<0||!touching||blocked||picker||getVisibility()!=VISIBLE)return;
         touching=false;int cur=Tiles.signal(l,i,DATA.profile());
-        tilePicker.open(UiText.t("표시 항목")+" · "+UiText.t(Tiles.label(cur)),DATA.profile(),true,true,cur,new TilePicker.Pick(){public void pick(int sig){
-            Tiles.picked[l][i]=sig;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt(Tiles.key(l,i),sig).apply();invalidate();}});
+        String title=UiText.t("표시 항목")+" · "+UiText.t(Tiles.label(cur));
+        TilePicker.Pick pick=new TilePicker.Pick(){public void pick(int sig){
+            Tiles.picked[l][i]=sig;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt(Tiles.key(l,i),sig).apply();invalidate();}};
+        if(l==Tiles.TRIPLE)tilePicker.dials(title,DATA.profile(),cur,pick);else tilePicker.open(title,DATA.profile(),true,true,cur,pick);
     }};
     /** Lap card on the performance page (PerformanceRenderer.LAP_*). */
     private boolean onLap(float x,float y){return symmetric&&page==PitRenderer.PAGE_PERFORMANCE&&x>=PerformanceRenderer.LAP_L&&x<=PerformanceRenderer.LAP_R&&y>=PerformanceRenderer.LAP_T&&y<=PerformanceRenderer.LAP_B;}
@@ -2697,6 +2699,8 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_TUNNEL){TunnelAlert.on=!TunnelAlert.on;e.putBoolean("tunnel_alert",TunnelAlert.on);}
                     else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
                     else if(i==SettingsLayout.MODE_TAPE){CassetteCluster.tapeMotion=!CassetteCluster.tapeMotion;e.putBoolean("tape_motion",CassetteCluster.tapeMotion);}   // owner 12-23
+                    else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=segTap(x,n);if(sg<0)sg=(PitRenderer.look(ClusterPicker.TRIPLE)+1)%n;
+                        PitRenderer.look(ClusterPicker.TRIPLE,sg);e.putInt(PitRenderer.lookKey(ClusterPicker.TRIPLE),sg);}   // the name steps
                     else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(x,3);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
                         PitRenderer.headerLogo=sg>0;PitRenderer.headerLogoN=sg==2;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);}
                     else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(x,2);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold

@@ -1078,8 +1078,8 @@ public final class UiText {
         EN.put("레이싱 합성기","Racing synth");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
-        EN.put("레트로 8가지","8 retro styles");
-        EN.put("레트로 8종","Retro 8");
+        EN.put("레트로 9가지","9 retro styles");
+        EN.put("레트로 9종","Retro 9");
         EN.put("로고","Logo");
         EN.put("로그 모으는 중…","Collecting log…");
         EN.put("로그 저장","Save log");
@@ -1217,6 +1217,7 @@ public final class UiText {
         EN.put("바꿀 수 있는 순정 설정 · 지금 실제 값 · [되돌리기] = 순정 값","Stock settings this app can change · live values · [Restore] = stock value");
         EN.put("바뀌는 것","Changes");
         EN.put("바뀐 부분","Changed");
+        EN.put("바늘 3개·최고값","3 needles · peaks");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");
@@ -2907,6 +2908,7 @@ public final class UiText {
         EN.put("촉매 온도","Catalyst temp");
         EN.put("촉매 효율 저하 (기준 미달)","Catalyst efficiency low (below threshold)");
         EN.put("최고","Best");
+        EN.put("최고 ","Peak ");
         EN.put("최고  0 → 100 km/h","Best  0 → 100 km/h");
         EN.put("최고 / Peak","Peak");
         EN.put("최고 0→100 km/h 초","Best 0→100 km/h s");
@@ -3171,6 +3173,7 @@ public final class UiText {
         EN.put("테마","Theme");
         EN.put("테마 · 색","Theme · colour");
         EN.put("테마 따라","Theme");
+        EN.put("테마 또는 고정 색","Theme or a fixed colour");
         EN.put("테스트","Test");
         EN.put("테이프 교체 움직임","Tape change motion");
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
@@ -3189,6 +3192,8 @@ public final class UiText {
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");
         EN.put("트렁크","Trunk");
         EN.put("트렁크 열림","Trunk open");
+        EN.put("트리플 게이지","Triple Gauge");
+        EN.put("트리플 게이지 색","Triple Gauge colour");
         EN.put("트립 거리","Trip distance");
         EN.put("트립 연료비","Trip fuel cost");
         EN.put("트립 연비","Trip economy");

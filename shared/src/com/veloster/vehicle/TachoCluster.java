@@ -16,7 +16,7 @@ import android.graphics.Typeface;
  * load) with their own arc graph; outside, a grid: trapezoids for ambient, fuel, battery, range, and between them the
  * downshift list (left) and the pedals as they sit in the car (right: clutch, brake, accelerator; DCT brake, accelerator).
  *
- * Five looks (owner 12-13, a tap on the right half: the next, the left half: back, as 레트로 8종): 0 기본 (the above),
+ * Five looks (owner 12-13, a tap on the right half: the next, the left half: back, as 레트로 9종): 0 기본 (the above),
  * 1 미니멀 링, 2 레이스 바, 3 N 퍼포먼스, 4 글래스. Every look shows the same downshift reading, worked out once a frame
  * (state()): the targets, the blip's distance to the nearest one (a bar, ±100 rpm green), the gear, the clutch, the rpm one
  * gear up, the shift lights and target, the 3 s peak, the pedals, the redline, and the same eight values; a DCT shows its

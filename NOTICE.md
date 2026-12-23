@@ -65,7 +65,7 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 ## 레트로 계기판
 
-레트로 8종의 대시보드 바탕(`apps/dashboard/assets/retro/`)은 원작(reikop/veloster-n-dashboard)에서 가져왔으며, 원작 NOTICE에 따라 1980년대 자동차 내장재에서 영감을 받아 OpenAI 이미지 생성 도구로 만든 그림입니다. 계기 테두리·표시창·눈금·수치·경고등은 앱이 그립니다.
+레트로 9종의 대시보드 바탕(`apps/dashboard/assets/retro/`)은 원작(reikop/veloster-n-dashboard)에서 가져왔으며, 원작 NOTICE에 따라 1980년대 자동차 내장재에서 영감을 받아 OpenAI 이미지 생성 도구로 만든 그림입니다. 계기 테두리·표시창·눈금·수치·경고등은 앱이 그립니다. 아홉째 모습 VFD의 유리판(`teal.jpg`)도 원작의 것(원작 커밋 `278aacd`, MIT, 같은 원작 NOTICE)이고 배치와 글자는 이 레포에서 새로 만들었습니다.
 
 ## 카세트 덱
 

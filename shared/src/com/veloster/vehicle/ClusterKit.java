@@ -58,7 +58,7 @@ abstract class ClusterKit {
     static volatile android.content.res.AssetManager ASSETS;
     /** The phone app draws this: 카세트 and N앰프 leave out what works only on the car (their keys, the music needles). */
     static boolean phone;
-    /** 0..1 while the screen's entrance runs (PitRenderer: 드래그 · 카세트 · 레트로 8종, PageCeremony), else 1. */
+    /** 0..1 while the screen's entrance runs (PitRenderer: 드래그 · 카세트 · 레트로 9종, PageCeremony), else 1. */
     float entryPhase=1;
     /** The header's 12-hour setting (PitRenderer.clock12), set every frame: the night screen's clock follows it (owner 12-12),
      *  the other screens' clocks stay 24-hour by design. */
@@ -356,7 +356,7 @@ abstract class ClusterKit {
         }
         p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawPath(m,p);
     }
-    /** Seven-segment halo: the most it spreads past a segment's edge, px (0: none). 레트로 8종 sets it for its lit layer. */
+    /** Seven-segment halo: the most it spreads past a segment's edge, px (0: none). 레트로 9종 sets it for its lit layer. */
     protected float segGlow;
     private static final String SEGS="abcdefg";
     private float base;

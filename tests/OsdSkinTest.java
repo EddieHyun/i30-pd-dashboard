@@ -8,7 +8,7 @@ public class OsdSkinTest {
   // the screens are named in OsdSkin by number: a renumbered ClusterPicker must fail here, not show the wrong look
   String[] want={"레트로","80년대","HUD","8비트","아케이드","야간","카세트","워프"};int[] at={OsdSkin.S_RETRO_LCD,OsdSkin.S_VFD,OsdSkin.S_HUD,OsdSkin.S_8BIT,OsdSkin.S_ARCADE,OsdSkin.S_NIGHT,OsdSkin.S_CASSETTE,OsdSkin.S_WARP};
   for(int i=0;i<at.length;i++)check(ClusterPicker.NAMES[at[i]].equals(want[i]),"screen "+at[i]+" is "+want[i]+": "+ClusterPicker.NAMES[at[i]]);
-  check(ClusterPicker.NAMES[ClusterPicker.NEON_DRIVE].equals("네온 드라이브")&&ClusterPicker.NAMES[ClusterPicker.RETRO8].equals("레트로 8종"),"네온 드라이브 and 레트로 8종");
+  check(ClusterPicker.NAMES[ClusterPicker.NEON_DRIVE].equals("네온 드라이브")&&ClusterPicker.NAMES[ClusterPicker.RETRO8].equals("레트로 9종"),"네온 드라이브 and 레트로 9종");
   check(OsdSkin.of(OsdSkin.S_8BIT,0,n).kind==OsdSkin.PIXEL&&OsdSkin.of(OsdSkin.S_ARCADE,0,n).kind==OsdSkin.PIXEL,"8비트 and 아케이드 in pixels");
   check(OsdSkin.of(OsdSkin.S_RETRO_LCD,0,n).kind==OsdSkin.PHOSPHOR&&OsdSkin.of(OsdSkin.S_RETRO_LCD,0,n).ink==OsdSkin.RETRO[6][0],"레트로 LCD in amber");
   check(OsdSkin.of(ClusterPicker.NEON_DRIVE,0,n).kind==OsdSkin.PIXEL,"Neon Drive draws the OSD in pixels");

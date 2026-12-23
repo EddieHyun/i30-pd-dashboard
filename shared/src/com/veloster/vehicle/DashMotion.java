@@ -1,6 +1,6 @@
 package com.veloster.vehicle;
 
-/** Entry motion of the 드래그 · 카세트 · 레트로 8종 screens (from upstream af19dfe3 DashMotion, its entry part only): the clock
+/** Entry motion of the 드래그 · 카세트 · 레트로 9종 screens (from upstream af19dfe3 DashMotion, its entry part only): the clock
  *  of one short entrance after the screen changes, and two easing helpers. Never interpolates a displayed number or warning. */
 final class DashMotion {
     static final long ENTRY_MS=1080, DRAG_ENTRY_MS=1440;
@@ -17,7 +17,7 @@ final class DashMotion {
         if(!entering(screen))return false;
         if(entryStart<0)entryStart=now;
         long age=now-entryStart;
-        long duration=screen==ClusterPicker.DRAG?DRAG_ENTRY_MS:ENTRY_MS;
+        long duration=screen==ClusterPicker.DRAG||screen==ClusterPicker.TRIPLE?DRAG_ENTRY_MS:ENTRY_MS;
         if(age>=duration||age<0){cancelEntry();return false;}
         phase=age/(float)duration;
         return true;

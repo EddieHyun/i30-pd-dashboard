@@ -28,6 +28,7 @@ public final class OsdSkin {
         {0xff52ffa3, 0xff0c2519, 0xffffb02e},   // 원근 도로
         {0xffffa31f, 0xff2b1a06, 0xffffe146},   // 앰버 트리플
         {0xffd9ff3e, 0xff1d230a, 0xffff4433},   // 트윈 서클
+        {0xff4ff3d3, 0xff0b211d, 0xffffb23e},   // VFD
     };
 
     /** The pixel font of the block looks: Galmuri11 Bold 2.40.3 (© Lee Minseo, SIL OFL 1.1, npm galmuri), unmodified, all
@@ -47,7 +48,7 @@ public final class OsdSkin {
      *  renumbering fails the test). i30 PD port: upstream keys these by its DashboardPage numbers. */
     static final int S_RETRO_LCD = 9, S_VFD = 12, S_HUD = 13, S_8BIT = 14, S_ARCADE = 15, S_NIGHT = 17, S_CASSETTE = 20, S_WARP = 21;
 
-    /** The look on screen (a ClusterPicker number, -1 none), 레트로 8종's style and the theme. */
+    /** The look on screen (a ClusterPicker number, -1 none), 레트로 9종's style and the theme. */
     static OsdSkin of(int screen, int retroStyle, Theme theme) {
         Theme t = theme == null ? Theme.current() : theme;
         switch (screen) {
