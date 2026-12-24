@@ -95,8 +95,8 @@ public final class PitRenderer {
      *  l, r, b scene px to fill the phone's area; off: the car's picture. The car never calls it. */
     /** The phone's RPM 세로 배치: the 타코 dial without its arc cells (TachoCluster.bare), set round the recording. */
     public static void tachoBare(boolean on){TachoCluster.bare=on;}
-    /** 폰 세로 (Board, Pages.tall): 퍼포먼스 and 기록 in their own arrangement, taller than the car's screen. */
-    public static void tall(boolean on){PlateKit.port=on;}
+    /** 폰 세로 (Board, Pages.tall): 퍼포먼스, 기록, 워프, 쇼 and 엔진 in their own arrangement, h car px down to its end (the header's 52 in it); 0: the car's. */
+    public static void tall(float h){PlateKit.port=h>0;if(h>0)PlateKit.H=h-52;}
     /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.overlay), not drawn; on starts empty. */
     public static void lookOverlay(boolean on){ClusterKit.overlay=on;if(on){ClusterKit.ovDot=-1;ClusterKit.ovDots=0;ClusterKit.ovBand=null;}}
     /** What the last noted frame had: {look, count} (count 0: none), the band's line or null. */
@@ -480,23 +480,28 @@ public final class PitRenderer {
         if(!symmetric)return media||cluster?0:3;   // 전체 조망 (drawDashboard)
         if(page==PAGE_RACE&&!media)return 1;
         if(page==PAGE_CLASSIC)return 2;   // 클래식 (ClusterRenderer layout 0)
-        if(page==PAGE_PERFORMANCE)return 5;
-        if(page==PAGE_RECORDS)return 6;
-        return 0;
+        return plated()!=null?5:0;
+    }
+    /** The page on show when it is one of PlateKit's (퍼포먼스, 기록, 쇼, 엔진, 워프), else null. */
+    private PlateKit plated(){
+        ClusterKit k=isCluster(page)?clusterRenderer.kit(page-PAGE_CLASSIC):null;
+        return page==PAGE_PERFORMANCE?performanceRenderer:page==PAGE_RECORDS?recordsRenderer:page==PAGE_SHOW?showRenderer:k instanceof PlateKit?(PlateKit)k:null;
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
         if(which==3&&!ovEdit)keepPeaks(now);
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
         int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
-        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):which==3?overviewKey():which==4?gaugeRenderer.stillKey(gaugeLayout,profile):performanceRenderer.stillKey(profile));   // 5, 6: 퍼포먼스 and 기록 by the profile and the language alone
+        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):which==3?overviewKey():which==4?gaugeRenderer.stillKey(gaugeLayout,profile):plated().stillKey(profile,samples,stats)*31+page);
         if(k==0)k=1;
+        boolean lit=which==5&&page==PAGE_SHOW;   // its edge light lies under its faces: their ground stays clear
         if(stillBmp==null||k!=stillKey){
             stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
-            cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
+            if(!lit){cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);}
             boolean frozen=which==3&&ovEdit;   // 편집: the whole page with its veil and chips in the one bitmap, made again on each change
             layer(frozen?RaceRenderer.ALL:RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
             stillKey=k;baked=true;
         }
+        if(lit){showRenderer.layer=PlateKit.UNDER;showRenderer.draw(c,samples,stats,frameTime,profile);}
         // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
         c.save();c.clipRect(0,52,800,480);cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);c.restore();
         if(which==3&&ovEdit)return;   // 편집: the values wait (parked, editing); nothing drawn over the bitmap
@@ -518,7 +523,7 @@ public final class PitRenderer {
     private boolean lpP(){return stillLayer!=RaceRenderer.STILL;}
     /** The pass under way (RaceRenderer.ALL / STILL / LIVE), for every renderer that keeps layers. */
     private int stillLayer;
-    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;gaugeRenderer.layer=l;performanceRenderer.layer=l;recordsRenderer.layer=l;}
+    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;gaugeRenderer.layer=l;performanceRenderer.layer=l;recordsRenderer.layer=l;showRenderer.layer=l;}
     /** The page on show (no header): the body of draw(), and of the settings' still backdrop. */
     private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         int scr=page+ClusterPicker.F1;
@@ -531,7 +536,7 @@ public final class PitRenderer {
         if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
         else if(gaugeLayout!=null)gaugeRenderer.draw(c,model,now,gaugeLayout);
         else if(symmetric&&page==PAGE_PERFORMANCE)performanceRenderer.draw(c,samples,lap,now,profile);
-        else if(symmetric&&page==PAGE_SHOW)showRenderer.draw(c,samples,frameTime,profile);
+        else if(symmetric&&page==PAGE_SHOW)showRenderer.draw(c,samples,stats,frameTime,profile);
         else if(symmetric&&page==PAGE_RACE)raceRenderer.draw(c,samples,cue,frameTime,stats,profile,media,music,artwork);
         else if(symmetric&&page==PAGE_RECORDS)recordsRenderer.draw(c,samples,stats,frameTime,profile);
         else if(symmetric&&page==PAGE_MANUAL){mtSport.shiftTarget=shiftTarget;mtSport.frame(c,samples,model,stats,profile,frameTime,null);}
@@ -1416,7 +1421,7 @@ public final class PitRenderer {
         else if(s==ClusterPicker.OVERVIEW)drawDashboard(c);
         else{int pg=s-ClusterPicker.F1;
             if(pg==PAGE_PERFORMANCE)performanceRenderer.draw(c,samples,null,frameTime,profile);
-            else if(pg==PAGE_SHOW)showRenderer.draw(c,samples,frameTime,profile);
+            else if(pg==PAGE_SHOW)showRenderer.draw(c,samples,stats,frameTime,profile);
             else if(pg==PAGE_RACE)raceRenderer.draw(c,samples,cue,frameTime,stats,profile,false,null,null);
             else if(pg==PAGE_RECORDS)recordsRenderer.draw(c,samples,stats,frameTime,profile);
             else if(pg==PAGE_MANUAL)mtSport.frame(c,samples,thModel,stats,profile,frameTime,null);

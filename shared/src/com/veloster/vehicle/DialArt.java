@@ -34,14 +34,15 @@ final class DialArt {
     private static final float[] segments=new float[4*SEGMENTS];
     /** An arc whose length follows a reading (from upstream 760eed8f). 4.2 rasterises every new drawArc into a texture
      *  as large as the whole circle, on the UI thread, and its 1 MB cache holds seven of the big ones. Short lines need
-     *  no texture. The joints overlap under an opaque colour and only meet under a translucent one. The ends are square. */
+     *  no texture. The joints overlap under an opaque colour (1.6 px: some piece covers each
+     *  pixel there whole, else a large flat arc shows them) and only meet under a translucent one. The ends are square. */
     static void sweep(Canvas c,float x,float y,float r,float start,float sweep,float w,Paint pen){
         if(Float.isNaN(sweep)||Math.abs(sweep)<.25f)return;
         if(sweep<0){start+=sweep;sweep=-sweep;}
         // Three degrees at most, and no straight piece longer than 5 px on a large dial.
         int n=Math.max(1,Math.min(SEGMENTS,(int)Math.ceil(sweep*Math.max(1/3f,Math.toRadians(r)/5))));
         double step=Math.toRadians(sweep/n),a=Math.toRadians(start),half=step/2;
-        float over=pen.getColor()>>>24==255?(float)(w/2*Math.tan(half))+.3f:0;
+        float over=pen.getColor()>>>24==255?(float)(w/2*Math.tan(half))+.8f:0;
         float px=x+r*(float)Math.cos(a),py=y+r*(float)Math.sin(a);
         for(int i=0,k=0;i<n;i++){
             double b=a+step*(i+1),m=b-half;

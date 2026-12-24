@@ -29,6 +29,7 @@ public class Paint {
     public void setTextSize(float s){size=s;}
     public void setTextAlign(Align a){align=a;}
     public Shader setShader(Shader s){shader=s;return s;}
+    public Shader getShader(){return shader;}
     public ColorFilter setColorFilter(ColorFilter f){light=f instanceof LightingColorFilter?(LightingColorFilter)f:null;return f;}   // preview: a colour matrix is not drawn
     LightingColorFilter light;
     float shR,shX,shY;int shC;public void setShadowLayer(float r,float x,float y,int c){shR=r;shX=x;shY=y;shC=c;}public void clearShadowLayer(){shR=0;}

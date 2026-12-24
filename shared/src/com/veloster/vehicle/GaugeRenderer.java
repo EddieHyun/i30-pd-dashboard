@@ -51,6 +51,7 @@ public final class GaugeRenderer extends PlateKit {
     }
     @Override protected void live(Canvas c){for(int i=0;i<layout.count();i++){float l=layout.left(i),t=layout.top(i);moving(c,i,layout.signal(i),layout.style(i),l,t,l+layout.width());}}
     /** The phone's cards (PhoneCards): a frame's samples, then card() for each place i, w x h (CARD_W x CARD_H at least) at the canvas's origin. */
+    @Override protected void ink(){super.ink();if(dusky)dusk();}
     void begin(Telemetry.Sample[] samples,Telemetry data,long time,VehicleProfile v){s=samples;model=data;now=time;if(v!=null)prof=v;dense=false;ink();}
     void card(Canvas c,int i,int signal,int style,float w,float h){float t=(h-CARD_H)/2;plate(c,0,0,w,h);still(c,signal,style,0,t,w);moving(c,i,signal,style,0,t,w);}
 

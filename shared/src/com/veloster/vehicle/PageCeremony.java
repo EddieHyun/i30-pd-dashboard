@@ -41,7 +41,8 @@ final class PageCeremony {
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
         if(t<.3f&&screen!=DRAG)box(c,0,52,800,PlateKit.port?2000:480,Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
-        if(PlateKit.port){float[][] e=screen==4?PORT_PERF:PORT_RECORDS;for(int i=0;i<e.length;i++)rails(c,e[i][0],e[i][1],e[i][2],delay(t,.05f*i),accent);c.restore();return;}
+        boolean port=PlateKit.port;float y0=port?52:0;   // 폰 세로's 쇼, 엔진 and 워프 have their 0 at the body's top (PlateKit.byH)
+        if(port&&(screen==4||screen==6)){float[][] e=screen==4?PORT_PERF:PORT_RECORDS;for(int i=0;i<e.length;i++)rails(c,e[i][0],e[i][1],e[i][2],delay(t,.05f*i),accent);c.restore();return;}
         int look=PitRenderer.look(screen);
         switch(screen){
             // ---- ours (12-14): each screen's own frame, dial rims and glass, in its 800 x 480 coordinates (look 0 where it has
@@ -79,10 +80,9 @@ final class PageCeremony {
             case 6:   // 기록
                 for(int i=0;i<5;i++){float l=12+i*156.8f;rail(c,l+14,l+135,60,delay(t,i*.048f),accent);rail(c,l+14,l+135,300,delay(t,.2f+i*.048f),accent);}
                 break;
-            case 7:   // 쇼
-                rim(c,400,252,103,140,260,t,accent);
-                rim(c,663,240,97,0,360,delay(t,.16f),accent);
-                scan(c,18,85,250,400,delay(t,.12f),accent);
+            case 7:   // 쇼: the dial, then (the car's places) the G circle and the curve
+                rim(c,400,y0+ShowRenderer.dialY(),ShowRenderer.dialR(),140,260,t,accent);
+                if(!port){rim(c,96,180,70,0,360,delay(t,.16f),accent);scan(c,636,110,772,234,delay(t,.12f),accent);}
                 break;
             case 10:   // 랠리
                 rails(c,12,788,96,t,accent);
@@ -117,14 +117,15 @@ final class PageCeremony {
                 fade*=.53f;
                 if(look==2||look==0)rail(c,120,683,423,t,accent);else frame(c,t);
                 break;
-            case 19:   // 엔진 (aircraft gauges)
-                for(int i=0;i<3;i++)rim(c,92+178*i,152,62,180,210,delay(t,i*.08f),accent);
-                rail(c,25,533,252,delay(t,.2f),accent);
-                trace(c,560,60,560,470,delay(t,.15f),accent);
+            case 19:   // 엔진 (aircraft gauges): N1, then the car's two small dials and its dividing lines
+                rim(c,EngineCluster.n1x(),y0+EngineCluster.n1y(),EngineCluster.n1r(),180,210,t,accent);
+                if(!port){for(int i=0;i<2;i++)rim(c,448,130+154*i,54,180,210,delay(t,.08f+i*.08f),accent);
+                    rail(c,12,540,388,delay(t,.2f),accent);trace(c,552,60,552,472,delay(t,.15f),accent);}
                 break;
-            case 21:   // 워프
-                for(int i=0;i<3;i++)echo(c,400,222,144,delay(t,i*.15f),accent);
-                rim(c,400,222,130,147,246,t,accent);
+            case 21:   // 워프: out of the reticle, along the window's top edge
+                for(int i=0;i<3;i++)echo(c,400,y0+WarpCluster.sightY(),WarpCluster.sightR()*2.7f,delay(t,i*.15f),accent);
+                rim(c,400,y0+WarpCluster.sightY(),WarpCluster.sightR(),147,246,t,accent);
+                rails(c,port?34:58,port?766:742,port?174:92,delay(t,.1f),accent);
                 break;
             case 22:   // 서킷
                 echo(c,242,260,167,t,accent);

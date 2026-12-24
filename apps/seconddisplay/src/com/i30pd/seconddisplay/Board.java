@@ -456,26 +456,26 @@ final class Board extends View {
         float ct=pg.screen==0?Math.max(0,safe[1]-bar()):0;   // 전체 조망 fills to the edges: its cards clear of a notch or hole (the bar already is)
         java.util.List<float[]> ps=pg.screen==0?Pages.moved(Pages.placeOwn(pg,w-safe[0]-safe[2],h-ct,sub),safe[0],ct,w,h):own?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h-pad,sub),w,h-pad,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(pad>0)for(int i=ps.size()-1;i>=0;i--){float[] o=ps.get(i);if(o[8]==0){o[7]=h-o[5];break;}}   // the last row's band to the edge under them (the corner piece can fall off the recording: black at 720 x 1280)
-        if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
+        if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23||Pages.lit(pg.screen,w,h)){pixelDash(c,pg,ps,w,h,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
         if(pg.screen==ClusterPicker.CLASSIC){boolean cut=false;for(float[] o:ps)cut|=o[8]==0&&o[1]>380&&Math.abs(o[0]+o[2]-400)<1;com.veloster.vehicle.ClusterRenderer.split=cut;}   // 입체: the bottom rows in two modules where the page cuts them
         neonK=k;   // 네온 드라이브's car is baked at the largest piece's px, not the picture's (capped at 1600 wide)
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
-        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;int th=own&&Pages.tall(pg.screen)>480?Math.round(k*Pages.tall(pg.screen)):bh;   // 퍼포먼스 · 기록 세로: drawn taller than the car's screen
+        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;float tall=own?Pages.tall(pg.screen,w,h):480;int th=tall>480?Math.round(k*tall):bh;   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 세로: drawn taller than the car's screen
         if(android.os.Build.VERSION.SDK_INT>=23){
             // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
             // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
             // Recorded again only on a new line, or every 100 ms for what moves on its own (blinks, the clock): the car's screen
             // costs 28-37 ms a frame on a Mi A1 (its shared renderer); the frames between replay the last recording.
-            int key=pg.screen*31+bw*7+bh;
+            int key=pg.screen*31+bw*7+bh+th*13;
             if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||entering()&&thumbK>=1||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
-                Canvas pc=pic.beginRecording(bw,th);com.veloster.vehicle.PitRenderer.tall(th>bh);
+                Canvas pc=pic.beginRecording(bw,th);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);
                 com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
                 lookStart(h>w);
                 neonSplit=nd&&own&&thumbK>=1;   // 네온 세로: the HUD bands from their own recording, not the road behind them (owner 12-12)
                 if(neonSplit){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();neon.split(true);}
                 try{screen(pc,pg.screen,bw,bh,now);}
-                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(false);lookEnd(h>w);pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
+                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);lookEnd(h>w);pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 if(neonSplit){Canvas hc=hudPic.beginRecording(bw,bh);try{neon.drawHud(hc,bw,bh);}finally{hudPic.endRecording();neon.split(false);}}
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
@@ -488,8 +488,8 @@ final class Board extends View {
                 if(!(neonSplit&&o[8]==0)){c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(band?hudPic:pic);}}c.restore();}
         }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=th){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,th,android.graphics.Bitmap.Config.ARGB_8888);}
-        com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);com.veloster.vehicle.PitRenderer.tall(th>bh);lookStart(h>w);
-        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(false);lookEnd(h>w);}
+        com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);lookStart(h>w);
+        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);lookEnd(h>w);}
         float[][] rd=own?Pages.rounds(pg.screen,sub):null;
         for(float[] o:ps){if(o[8]>0&&o[0]<0){card(c,o,pg.screen,w,now);continue;}int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(th-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
@@ -531,39 +531,40 @@ final class Board extends View {
         if(Pages.strip(o)){float g=(Pages.CARD_PW-Pages.CARD_W)/2*o[6]/(3*Pages.CARD_PW);int n=Pages.stripSigs(o,stripSig);   // 세로 그래프 (owner 12-15 P3): values on one time axis
             strips.draw(c,o[4]+g,o[5]+g,o[4]+o[6]-g,o[5]+o[7]-g,stripSig,n,Pages.stripWindow(o),model(),now,dp);return;}
         CarEngine.CarState st=state(now);Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);
-        int s=Pages.cardSig(o),s2=Pages.cardSig2(o);if(Pages.faced(screen)){face(c,Pages.face(o,w,neonK),s,Tiles.value(s,q,null));return;}float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
+        int s=Pages.cardSig(o),s2=Pages.cardSig2(o);if(Pages.faced(screen)){face(c,Pages.face(o,w,neonK),s,Tiles.value(s,q,null),0);return;}float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
         c.save();c.translate(o[4]+g*k,o[5]+g*k);c.scale(k,k);spareCell.minLabel=screen==0?0:11*dp/k;spareCell.rpmBar=screen==ClusterPicker.BOOST;   // 부스트 세로: RPM with its bar; 전체 조망: the car's cards' own text sizes (owner 12-23)
         spareCell.draw(c,s,Tiles.value(s,q,null));
         if(s2>=0){c.translate(0,Pages.CARD_PH);spareCell.draw(c,s2,Tiles.value(s2,q,null));}spareCell.rpmBar=false;c.restore();   // a stack (Pages.stack): the second card under it
     }
-    /** 퍼포먼스 · 기록 (owner 12-23): a value as one more of the page's faces, o {x, y, w, h, the page's px per car px}. */
-    private void face(Canvas c,float[] o,int s,float v){
+    /** 퍼포먼스 · 기록 (owner 12-23) · 쇼: a value as one more of the page's faces, o {x, y, w, h, the page's px per car px}; night: the page's step at night. */
+    private void face(Canvas c,float[] o,int s,float v,float night){
         float k=Math.min(o[2]/Pages.CARD_W,o[3]/Pages.CARD_H);c.save();c.translate(o[0],o[1]);c.scale(k,k);
-        spareCell.minLabel=11*dp/k;spareCell.face(c,s,v,o[2]/k,o[3]/k,com.veloster.vehicle.Look.R_CARD*o[4]/k);c.restore();}
+        spareCell.minLabel=11*dp/k;spareCell.face(c,s,v,o[2]/k,o[3]/k,com.veloster.vehicle.Look.R_CARD*o[4]/k,night);c.restore();}
     // ---- 8비트 · 아케이드 (owner 2026-12-10: sharper on the phone): the pixel scene at a whole number n of screen px per scene
     // px (4 car px), square, so no dot is a px wider than its neighbour (scaled 1.35 x, dots were 5 and 6 px; landscape
     // stretched them 8 % wide). It fills the page's area (the piece and its row band) edge to edge: the scene widens by the
     // scene px left over (PixelCluster.extL ...) instead of a stretched edge column. Recorded in screen px like dash(): again on
     // a new line or every 100 ms, replayed unscaled. The car draws them at its own 4 px as before.
+    // 쇼 lying down (Pages.lit, owner 12-24) the same way, at the piece's own scale over the whole area: its ground and edge light go round the phone's screen, not round the car's part of it.
     private final android.graphics.Rect area=new android.graphics.Rect();
     /** --ez pixel_old true (debug): 8비트 · 아케이드 the old way (scaled like the other screens), for the before/after numbers. */
     boolean pixelOld;
-    private void pixelDash(Canvas c,Pages.Page pg,java.util.List<float[]> ps,long now){
+    private void pixelDash(Canvas c,Pages.Page pg,java.util.List<float[]> ps,int w,int h,long now){
         float[] pc=null,band=null;for(float[] o:ps){if(o[8]>0)pc=o;else if(o[0]==0&&o[2]==1)band=o;}   // the one piece (WHOLE) and its row band
         if(pc==null)return;
         float t=pc[5],b=pc[5]+pc[7];if(band!=null){t=Math.min(t,band[5]);b=Math.max(b,band[5]+band[7]);}
-        area.set(Math.round(pc[4]),Math.round(t),Math.round(pc[4]+pc[6]),Math.round(b));
-        int n=Math.max(1,(int)Math.min(area.width()/200f,area.height()/107f)),ox=area.left+(area.width()-200*n)/2,oy=area.top;
-        int key=((pg.screen*31+n)*31+area.width())*31+area.height()+area.left*7+area.top*13;
-        if(entering()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 진입 연출: every frame
-            Canvas pc2=pic.beginRecording(area.right,area.bottom);
+        boolean lit=Pages.lit(pg.screen,w,h);if(lit)area.set(0,0,w,h);else area.set(Math.round(pc[4]),Math.round(t),Math.round(pc[4]+pc[6]),Math.round(b));
+        int n0=Math.max(1,(int)Math.min(area.width()/200f,area.height()/107f));float n=lit?pc[6]/200:n0,ox=lit?pc[4]:area.left+(area.width()-200*n0)/2,oy=lit?pc[5]:area.top;
+        int key=((pg.screen*31+Math.round(n*64))*31+area.width())*31+area.height()+area.left*7+area.top*13;boolean keep=android.os.Build.VERSION.SDK_INT>=23;   // older: drawn as it is
+        if(!keep||entering()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 진입 연출: every frame
+            Canvas pc2=keep?pic.beginRecording(area.right,area.bottom):c;pc2.save();
             try{pc2.clipRect(area);pc2.translate(ox,oy);pc2.scale(n/4f,n/4f);pc2.translate(0,-Pages.HEADER);
-                com.veloster.vehicle.PitRenderer.pixelPhone(true,(ox-area.left+n-1)/n,(area.right-ox-200*n+n-1)/n,(area.bottom-oy-107*n+n-1)/n);
+                com.veloster.vehicle.PitRenderer.pixelPhone(true,(int)Math.ceil((ox-area.left)/n),(int)Math.ceil((area.right-ox-200*n)/n),(int)Math.ceil((area.bottom-oy-107*n)/n));
                 screen(pc2,pg.screen,800,480,now);}
-            finally{com.veloster.vehicle.PitRenderer.pixelPhone(false,0,0,0);pic.endRecording();}
+            finally{com.veloster.vehicle.PitRenderer.pixelPhone(false,0,0,0);pc2.restore();if(keep)pic.endRecording();}
             recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
         if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
-        c.drawPicture(pic);scanlines(c,area,oy,n);
+        if(keep)c.drawPicture(pic);if(!lit)scanlines(c,area,area.top,n0);
     }
     /** Light CRT lines over the pixel scene: the bottom screen px of each line a little darker, one shader rect. A line is a
      *  scene row, or half of one when that is a whole 4 px or more (the cars and the HUD font are drawn in half rows: a line
@@ -681,9 +682,9 @@ final class Board extends View {
             if(lay>=0){if(!Tiles.available(s,prof))continue;for(int i=0;i<Tiles.RECTS[lay].length;i++)own|=Tiles.signal(lay,i,prof)==s;}
             if(!own)sig[n++]=s;}
         boolean taxi=pg.screen==ClusterPicker.TAXI;
-        p.setColor(taxi?0xff14110e:com.veloster.vehicle.Theme.current().map(faced?0xff070b0e:0xff040506));for(float[] b:bands)c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
-        if(dial){cardsView.side(c,cells,sig,n,model(),now);return;}
-        if(faced){for(int i=0;i<n;i++)face(c,cells.get(i),sig[i],Tiles.value(sig[i],q,null));return;}
+        p.setColor(taxi?0xff14110e:com.veloster.vehicle.Theme.current().map(faced?0xff070b0e:0xff040506));if(pg.screen!=7)for(float[] b:bands)c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
+        if(dial){cardsView.side(c,cells,sig,n,model(),now,pg.screen==7);return;}
+        if(faced){for(int i=0;i<n;i++)face(c,cells.get(i),sig[i],Tiles.value(sig[i],q,null),pg.screen==7?.3f:0);return;}
         if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);spareCell.minLabel=11*dp/o[2];
                 if(taxi)spareCell.taxi(c,sig[i],Tiles.value(sig[i],q,null));else spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}
         float[][] rects=Tiles.RECTS[lay];int per=rects.length,batches=(n+per-1)/per;float k=0;for(int i=0;i<n;i++)k=Math.max(k,cells.get(i)[2]);

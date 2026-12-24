@@ -2,7 +2,7 @@ package android.graphics;
 
 /** Preview-only subset of android.graphics.Path. */
 public class Path {
-    final java.awt.geom.Path2D.Float shape=new java.awt.geom.Path2D.Float();
+    public final java.awt.geom.Path2D.Float shape=new java.awt.geom.Path2D.Float();
     public Path(){}
     public Path(Path src){shape.append(src.shape,false);}
     public void reset(){shape.reset();}

@@ -33,10 +33,11 @@ public final class PhoneCards {
         ColdRpm.shown=st!=null?st.cold:0;   // 냉간 한계 on the rpm card, as PitRenderer.draw
         gauges.begin(s,model,now,st!=null?st.profile:model.profile());
     }
-    /** n gauge cards filling {x, y, w, h} each (퍼포먼스 · 기록 가로's side band, Pages.sideFaces): the first round, the others their last minute. */
-    public void side(Canvas c,java.util.List<float[]> at,int[] sig,int n,Telemetry model,long now){
-        begin(model,now);
+    /** n gauge cards filling {x, y, w, h} each (퍼포먼스 · 기록 · 쇼 가로's side band, Pages.sideFaces): the first round, the others their last minute; dusky: 쇼's step at night. */
+    public void side(Canvas c,java.util.List<float[]> at,int[] sig,int n,Telemetry model,long now,boolean dusky){
+        gauges.dusky=dusky;begin(model,now);
         for(int i=0;i<n;i++){float[] o=at.get(i);float k=Math.min(o[2]/GaugeRenderer.CARD_W,o[3]/GaugeRenderer.CARD_H);c.save();c.translate(o[0],o[1]);c.scale(k,k);gauges.card(c,i,sig[i],i==0?0:2,o[2]/k,o[3]/k);c.restore();}
+        gauges.dusky=false;
     }
     private final TimeStack stack=new TimeStack();
     /** Phone px per dp (Board sets it): the portrait stack's text. */

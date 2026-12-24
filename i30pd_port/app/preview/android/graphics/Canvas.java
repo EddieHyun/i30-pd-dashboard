@@ -25,12 +25,14 @@ public class Canvas {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,RenderingHints.VALUE_STROKE_PURE);
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,RenderingHints.VALUE_FRACTIONALMETRICS_ON);}
+    /** A gradient's colour at the paint's alpha: the device multiplies the two. */
+    private static Color al(int c,Paint p){return new Color(c&0xffffff|(c>>>24)*(p.color>>>24)/255<<24,true);}
     private void apply(Paint p){
         if(p.shader instanceof LinearGradient){LinearGradient s=(LinearGradient)p.shader;
-            if(s.colors!=null){Color[] cs=new Color[s.colors.length];for(int i=0;i<cs.length;i++)cs[i]=new Color(s.colors[i],true);
+            if(s.colors!=null){Color[] cs=new Color[s.colors.length];for(int i=0;i<cs.length;i++)cs[i]=al(s.colors[i],p);
                 g.setPaint(new java.awt.LinearGradientPaint(s.x0,s.y0,s.x1,s.y1,s.pos,cs));}
-            else g.setPaint(new java.awt.GradientPaint(s.x0,s.y0,new Color(s.c0,true),s.x1,s.y1,new Color(s.c1,true)));}
-        else if(p.shader instanceof RadialGradient){RadialGradient s=(RadialGradient)p.shader;Color[] cs=new Color[s.colors.length];for(int i=0;i<cs.length;i++)cs[i]=new Color(s.colors[i],true);
+            else g.setPaint(new java.awt.GradientPaint(s.x0,s.y0,al(s.c0,p),s.x1,s.y1,al(s.c1,p)));}
+        else if(p.shader instanceof RadialGradient){RadialGradient s=(RadialGradient)p.shader;Color[] cs=new Color[s.colors.length];for(int i=0;i<cs.length;i++)cs[i]=al(s.colors[i],p);
             g.setPaint(new java.awt.RadialGradientPaint(s.x,s.y,s.r,s.pos,cs));}
         else g.setColor(new Color(p.color,true));
         g.setStroke(new BasicStroke(Math.max(p.width,1),p.cap==Paint.Cap.ROUND?BasicStroke.CAP_ROUND:BasicStroke.CAP_BUTT,BasicStroke.JOIN_ROUND));

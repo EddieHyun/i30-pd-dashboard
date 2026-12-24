@@ -14,7 +14,7 @@ public final class SpareCell {
     private static final float W=com.i30pd.seconddisplay.Pages.CARD_W,H=com.i30pd.seconddisplay.Pages.CARD_H;
     private static final int PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,MUTED=PitRenderer.MUTED;
     private final Paint p=new Paint(3);private final Path path=new Path();private final RectF r=new RectF();
-    private boolean info;private int T(int c){return info?Look.info(c):Look.map(c);}
+    private boolean info;private float night;private int T(int c){return info?PlateKit.dusk(Look.info(c),night):Look.map(c);}
     /** B's thin digits (the car's TachoCluster.light). */
     public static Typeface light(){return TachoCluster.light();}
 
@@ -24,8 +24,8 @@ public final class SpareCell {
     /** RPM's card with a bar under the number (부스트 세로, owner 12-15): rpm over the redline, as the car's column. */
     public boolean rpmBar;
     public void draw(Canvas c,int sig,float value){info=false;panel(c,p,path,r,0,0,W,H,T(PANEL),T(LINE),1);text(c,sig,value,W,MUTED,Typeface.DEFAULT);}
-    /** The same card as one of 퍼포먼스 · 기록's faces (owner 12-23): w x h (W x H at least), corners rad, their shade, inks and accent name. */
-    public void face(Canvas c,int sig,float value,float w,float h,float rad){info=true;PlateKit.plate(c,p,r,0,0,w,h,rad);c.translate(0,(h-H)/2);text(c,sig,value,w,BLUE,Typeface.DEFAULT_BOLD);}
+    /** The same card as one of 퍼포먼스 · 기록 · 쇼's faces (owner 12-23): w x h (W x H at least), corners rad, their shade, inks and accent name; night: 쇼's step then (PlateKit.dusk). */
+    public void face(Canvas c,int sig,float value,float w,float h,float rad,float night){info=true;this.night=night;PlateKit.plate(c,p,r,0,0,w,h,rad,night);c.translate(0,(h-H)/2);text(c,sig,value,w,BLUE,Typeface.DEFAULT_BOLD);}
     private void text(Canvas c,int sig,float value,float W,int name,Typeface face){
         float ls=Math.max(13,minLabel);   // a caption grown to its least size sits under the strip, not through it (12-17)
         fit(c,UiText.t(Telemetry.name(sig)),10,Math.max(22,4+ls),ls,W-20,name,face);

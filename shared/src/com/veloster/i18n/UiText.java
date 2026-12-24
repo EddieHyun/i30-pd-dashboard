@@ -271,7 +271,6 @@ public final class UiText {
         EN.put("PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐","adb mode for a PC or Pi · USB CarPlay dongle off meanwhile · off at engine off");
         EN.put("Pro-1","Pro-1");
         EN.put("R · 부스트","R · boost");
-        EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
         EN.put("RPM 바 토크 음영","RPM bar torque shading");
@@ -557,7 +556,6 @@ public final class UiText {
         EN.put("과속 차임","Speed chime");
         EN.put("과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로","Speed cameras and other alerts in the dashboard's look · needs the patch · off = factory");
         EN.put("과열","Overheated");
-        EN.put("관성","Inertia");
         EN.put("광장","Square");
         EN.put("광주","Gwangju");
         EN.put("교체","Replaced");
@@ -793,7 +791,6 @@ public final class UiText {
         EN.put("냉각 팬 1 회로 높음","Cooling fan 1 circuit high");
         EN.put("냉각 팬 2 제어 회로 이상","Cooling fan 2 control circuit");
         EN.put("냉각수","Coolant");
-        EN.put("냉각수 °C","Coolant °C");
         EN.put("냉각수 과열","Coolant overheat");
         EN.put("냉각수 온도","Coolant temperature");
         EN.put("냉각수 온도 늦게 오름 (연료 제어 진입 지연)","Coolant slow to warm up for fuel control");
@@ -912,7 +909,6 @@ public final class UiText {
         EN.put("다이얼","Dial");
         EN.put("단","gear");
         EN.put("단 / Gear label","Gear");
-        EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단별 RPM","RPM per gear");
         EN.put("단선","Open circuit");
         EN.put("단속","Camera");
@@ -1417,7 +1413,6 @@ public final class UiText {
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
         EN.put("부하","Load");
-        EN.put("부하 %","Load %");
         EN.put("부하율","LOAD");
         EN.put("분","min");
         EN.put("분 전"," min ago");

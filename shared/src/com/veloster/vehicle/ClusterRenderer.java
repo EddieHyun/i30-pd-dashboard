@@ -45,15 +45,15 @@ public final class ClusterRenderer {
     private VehicleProfile prof=VehicleProfile.PETROL_DCT;
 
     /** Layouts 3 and up (ClusterPicker order); null until a layout is ported. */
-    private final ClusterKit[] extra={TAXI,VFD,new HudCluster(),new PixelCluster(false),new PixelCluster(true),new GCircleCluster(),new NightCluster(),new DragCluster(),new EngineCluster(),new CassetteCluster(),WARP,new CircuitCluster()};
-    /** 데이터 엔진 3단계: the screens that keep a running total (택시 fare, the VFD and 워프 trip km, the 에코 trip) are one each for
+    private final ClusterKit[] extra={TAXI,VFD,new HudCluster(),new PixelCluster(false),new PixelCluster(true),new GCircleCluster(),new NightCluster(),new DragCluster(),new EngineCluster(),new CassetteCluster(),new WarpCluster(),new CircuitCluster()};
+    /** 데이터 엔진 3단계: the screens that keep a running total (택시 fare, the VFD trip km, the 에코 trip) are one each for
      *  the process and counted on CarEngine's tick (VehicleDash.engineTick), whatever is on screen — only the floating window,
      *  내 차 3D, or no dashboard view at all; the screens only draw them. Until 2026-12 the dashboard's frame fed them. */
-    static final TaxiCluster TAXI=new TaxiCluster();static final VfdCluster VFD=new VfdCluster();static final WarpCluster WARP=new WarpCluster();static final EcoCluster ECO=new EcoCluster();
+    static final TaxiCluster TAXI=new TaxiCluster();static final VfdCluster VFD=new VfdCluster();static final EcoCluster ECO=new EcoCluster();
     public static void meters(Telemetry.Sample[] s,VehicleProfile p,long now){TAXI.background(s,now);trips(s,p,now);}
     /** The trips alone: the phone (RemoteState) counts them from the received values; its 택시 fare is the car's (TAXI.restore).
      *  Until phone 1.11 nothing counted them there: 에코's bottles stayed empty, its fare at 0. */
-    public static void trips(Telemetry.Sample[] s,VehicleProfile p,long now){VFD.background(s,now);WARP.background(s,now);ECO.prof=p;ECO.background(s,now);}
+    public static void trips(Telemetry.Sample[] s,VehicleProfile p,long now){VFD.background(s,now);ECO.prof=p;ECO.background(s,now);}
     /** The screen of layout (ClusterPicker index from 클래식), or null. */
     ClusterKit kit(int layout){return layout>=3&&layout-3<extra.length?extra[layout-3]:null;}
     /** Every extra screen lets go of its kept bitmaps (see ClusterKit.trim). */
@@ -98,11 +98,10 @@ public final class ClusterRenderer {
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
         if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
         fixedPalette=layout==1;
+        ClusterKit k=kit(layout);boolean plate=k instanceof PlateKit;if(plate)((PlateKit)k).layer=layer;   // 엔진, 워프: a still layer and a ground of their own
         if(layout!=0)layer=ALL;solidPage=layout==0;
-        if(sp())fill(c,0,52,800,480,fixedPalette?R_BG:BG);
-        if(layout>=3&&layout-3<extra.length&&extra[layout-3]!=null){
-            extra[layout-3].frame(c,samples,model,stats,profile,frameTime,music);
-        }
+        if(sp()&&!plate)fill(c,0,52,800,480,fixedPalette?R_BG:BG);
+        if(k!=null)k.frame(c,samples,model,stats,profile,frameTime,music);
         else if(layout==1)retro(c);else if(layout==2)rally(c);else classic(c);
     }
 

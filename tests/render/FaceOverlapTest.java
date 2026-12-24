@@ -23,14 +23,15 @@ import java.util.List;
  *  -Dface.out=DIR keeps the picture of each kind of failure. */
 public final class FaceOverlapTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    /** What was drawn, in order, in the picture's pixels: a text {string, box, size} or a shape {null, shape, clip, thin}. */
+    /** What was drawn, in order, in the picture's pixels: a text {Ink} or a shape {null, shape, clip, full}; full: nothing under it shows (a light is a rectangle fading out). */
     static final class Watch extends Canvas{
         final Graphics2D g;final List<Object[]> l=new ArrayList<Object[]>();
         Watch(Graphics2D g){super(g);this.g=g;}
-        void put(Shape s,Paint p){if(p.getStyle()==Paint.Style.STROKE)s=new BasicStroke(Math.max(p.getStrokeWidth(),1),BasicStroke.CAP_BUTT,BasicStroke.JOIN_ROUND).createStrokedShape(s);
-            Shape k=g.getClip();java.awt.geom.AffineTransform t=g.getTransform();l.add(new Object[]{null,t.createTransformedShape(s),k==null?null:t.createTransformedShape(k)});}
+        void put(Shape s,Paint p){boolean full=p.getStyle()==Paint.Style.FILL&&p.getColor()>>>24==255&&!(s instanceof Rectangle2D&&p.getShader()!=null);if(p.getStyle()==Paint.Style.STROKE)s=new BasicStroke(Math.max(p.getStrokeWidth(),1),BasicStroke.CAP_BUTT,BasicStroke.JOIN_ROUND).createStrokedShape(s);
+            Shape k=g.getClip();java.awt.geom.AffineTransform t=g.getTransform();l.add(new Object[]{null,t.createTransformedShape(s),k==null?null:t.createTransformedShape(k),full});}
         @Override public void drawRect(float a,float t,float r,float b,Paint p){super.drawRect(a,t,r,b,p);put(new Rectangle2D.Float(a,t,r-a,b-t),p);}
         @Override public void drawRoundRect(RectF r,float x,float y,Paint p){super.drawRoundRect(r,x,y,p);put(new RoundRectangle2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,2*x,2*y),p);}
+        @Override public void drawPath(android.graphics.Path q,Paint p){super.drawPath(q,p);put(q.shape,p);}
         @Override public void drawCircle(float x,float y,float r,Paint p){super.drawCircle(x,y,r,p);put(new Ellipse2D.Float(x-r,y-r,2*r,2*r),p);}
         @Override public void drawLine(float x,float y,float x2,float y2,Paint p){super.drawLine(x,y,x2,y2,p);Paint.Style s=p.getStyle();p.setStyle(Paint.Style.STROKE);put(new Line2D.Float(x,y,x2,y2),p);p.setStyle(s);}
         @Override public void drawArc(RectF r,float a,float w,boolean c,Paint p){super.drawArc(r,a,w,c,p);put(new Arc2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,-a,-w,Arc2D.OPEN),p);}
@@ -55,7 +56,7 @@ public final class FaceOverlapTest {
             for(int m=0;m<w.l.size();m++){if(m==n)continue;Object[] q=w.l.get(m);
                 if(q[0] instanceof Ink){Ink o=(Ink)q[0];if(m>n)continue;Rectangle2D x=b.createIntersection(o.box);
                     if(x.getWidth()>1.5&&x.getHeight()>1.5&&!(t.s.equals(o.s)&&Math.abs(b.getX()-o.box.getX())<1))say(what,"text",t.s+" over "+o.s+" by "+x.getWidth()+" x "+x.getHeight(),i);continue;}
-                Shape s=(Shape)q[1],k=(Shape)q[2];if(!s.intersects(b)||k!=null&&!k.intersects(b))continue;
+                Shape s=(Shape)q[1],k=(Shape)q[2];if(!s.intersects(b)||k!=null&&!k.intersects(b)||m<n&&hidden(w.l,m,n,b))continue;
                 if(m>n&&s.contains(b)&&(k==null||k.contains(b))&&again(w.l,m,t))continue;   // a head's new face, and the same words on it
                 Rectangle2D r=s.getBounds2D();boolean thin=Math.min(r.getWidth(),r.getHeight())<5;
                 if(k!=null||!s.contains(b)){Area a=new Area(b);a.intersect(new Area(s));if(k!=null)a.intersect(new Area(k));Rectangle2D v=a.getBounds2D();if(v.getWidth()<=.8||v.getHeight()<=.8)continue;
@@ -65,6 +66,8 @@ public final class FaceOverlapTest {
                 say(what,m>n?"covers":"behind",t.s+" "+box(b)+" "+(m>n?"under":"over")+" a "+(thin?"line ":"shape ")+box(r),i);}}
         return out;
     }
+    /** A face drawn after m carries the whole text n: what m left there is under it. */
+    private static boolean hidden(List<Object[]> l,int m,int n,Rectangle2D b){for(int i=m+1;i<n;i++){Object[] q=l.get(i);if(q[0]==null&&(Boolean)q[3]&&((Shape)q[1]).contains(b)&&(q[2]==null||((Shape)q[2]).contains(b)))return true;}return false;}
     /** The colour most of a line round the box has (16 steps a channel): the words may be there already. */
     private static int under(BufferedImage i,Rectangle2D b){int[] n=new int[4096],c=new int[4096];int best=0;
         for(int k=0;k<128;k++){double u=(k%32+.5)/32;int e=k/32,x=(int)(e<2?b.getX()+b.getWidth()*u:e==2?b.getX()-2:b.getMaxX()+2),y=(int)(e>1?b.getY()+b.getHeight()*u:e==0?b.getY()-2:b.getMaxY()+2);if(x<0||y<0||x>=i.getWidth()||y>=i.getHeight())continue;
@@ -75,15 +78,17 @@ public final class FaceOverlapTest {
     private static double area(Area a){double s=0,x=0,y=0,x0=0,y0=0;double[] c=new double[6];for(java.awt.geom.PathIterator p=a.getPathIterator(null,.2);!p.isDone();p.next()){int k=p.currentSegment(c);
         if(k==0){x=x0=c[0];y=y0=c[1];}else if(k==1){s+=x*c[1]-c[0]*y;x=c[0];y=c[1];}else{s+=x*y0-x0*y;x=x0;y=y0;}}return Math.abs(s)/2;}
     private static String box(Rectangle2D b){return String.format(java.util.Locale.US,"(%.0f,%.0f %.0fx%.0f)",b.getX(),b.getY(),b.getWidth(),b.getHeight());}
-    static void say(String what,String kind,String s,BufferedImage i){String line=what+kind+s;if(!seen.add(line))return;if(bads++<60)bad.append(what).append(": ").append(kind).append(' ').append(s).append('\n');
+    static void say(String what,String kind,String s,BufferedImage i){String line=what+kind+s;if(!seen.add(line))return;if(bads++<Integer.getInteger("face.max",60))bad.append(what).append(": ").append(kind).append(' ').append(s).append('\n');
         String o=System.getProperty("face.out");if(o!=null&&i!=null&&kinds.add(what.replaceAll("[0-9.]+","")+kind))try{javax.imageio.ImageIO.write(i,"png",new java.io.File(o,"bad_"+kinds.size()+".png"));}catch(java.io.IOException e){throw new RuntimeException(e);}}
 
     static void set(Telemetry m,long t,float... kv){for(int i=0;i<kv.length;i+=2)if(!Float.isNaN(kv[i+1]))m.tm((int)kv[i],kv[i+1],true,t);}
     static PitRenderer page(int s){PitRenderer p=new PitRenderer();p.setSymmetric(true);p.setPage(ClusterPicker.page(s));return p;}
     /** A page on the car (480) or 폰 세로 (its own height, Pages.tall). */
-    static List<Ink> draw(String what,final PitRenderer p,int s,boolean port,float[] bar,final Telemetry m,final long t){
-        int h=port?com.i30pd.seconddisplay.Pages.tall(s):480;PitRenderer.tall(port);
-        try{return look(what+(port?" 세로":""),h,bar,c->p.draw(c,800,480,false,m,t,0,false,null));}finally{PitRenderer.tall(false);}
+    static List<Ink> draw(String what,PitRenderer p,int s,boolean port,float[] bar,Telemetry m,long t){return draw(what,p,s,port?1480:0,bar,m,t);}
+    /** ph: the phone's area, its height to a width of 800 (0: the car). */
+    static List<Ink> draw(String what,final PitRenderer p,int s,float ph,float[] bar,final Telemetry m,final long t){
+        int h=ph>0?com.i30pd.seconddisplay.Pages.tall(s,800,ph):480;PitRenderer.tall(ph>0?h:0);
+        try{return look(what+(ph>0?" 세로":""),h,bar,c->p.draw(c,800,480,false,m,t,0,false,null));}finally{PitRenderer.tall(0);}
     }
 
     static void performance(String lang,long t){
@@ -136,6 +141,21 @@ public final class FaceOverlapTest {
         Theme.select("n");pc.reset();
     }
 
+    /** 토크 농담 on 퍼포먼스's rpm bar (the car, 12-24: a hole up to 3000, the 3's ground in strips), learned from the redline down to there or not at all, with the
+     *  cold limit on it and not: unlit, the bar stands out of its card at every rpm as the plain one does, with no step but the gaps, the limit and the redline. */
+    static void bar(long t){
+        PowerCurve pc=PowerCurve.shared();
+        for(String id:Theme.IDS){Theme.select(id);for(int from:new int[]{9000,3000,1000})for(int cold=0;cold<2;cold++){pc.reset();
+            for(int n=0;n<PowerCurve.CONF_N;n++)for(int r=from+50;r<6800;r+=100)pc.learn(r,r<4200?254:254-(r-4200)*.07f,100,95,85);
+            int[][] row=new int[2][];for(int k=0;k<2;k++){PowerBand.onBars=k==1;Telemetry m=new Telemetry();set(m,t+=5000,0,0,7,0,2,cold==1?20:90);BufferedImage i=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+                page(4).draw(new Canvas(i.createGraphics()),800,480,false,m,t,0,false,null);row[k]=i.getRGB(0,118,800,1,null,0,800);}   // over the figures and the short gaps
+            int face=row[0][20];float red=28+744*VehicleProfile.PETROL_DCT.redline/8000,lim=cold==1?28+744*ColdRpm.DEFAULT/8000f:0;
+            for(int x=36;x<764;x++){float gap=(x-28)%93;if(gap<3||gap>90||Math.abs(x-red)<4||Math.abs(x-lim)<4)continue;String at=id+" learned from "+from+(cold==1?", cold":"")+", x "+x+": ";int a=row[1][x],b=row[1][x-1];
+                check(Theme.contrast(a,face)>=Theme.contrast(row[0][x],face)-.04,at+"nearer the card than the plain bar, "+Integer.toHexString(a)+" for "+Integer.toHexString(row[0][x]));
+                for(int s=0;s<24;s+=8)check(gap<4||Math.abs((a>>s&255)-(b>>s&255))<7,at+"a step, "+Integer.toHexString(b)+" to "+Integer.toHexString(a));}}}
+        PowerBand.onBars=false;Theme.select("n");pc.reset();
+    }
+
     /** The diesel's 게이지 scales: its tile bars' own, and a distance goes past 1 km (they stood at 160 °C, 1 g and 1 km, the needle at the end). */
     static void scales(){
         for(int s:new int[]{Telemetry.DPF_TEMP,Telemetry.EGT_CAT,Telemetry.DPF_SOOT,Telemetry.DPF_DP}){String u=Telemetry.UNITS[s];float lo=GaugeRenderer.min(s,u),hi=GaugeRenderer.max(s,u);
@@ -164,7 +184,7 @@ public final class FaceOverlapTest {
         try{for(String lang:only){UiText.configure(lang,lang);t+=1_000_000_000L;
                 performance(lang,t);records(lang,t+300_000_000L);gauges(lang,t+500_000_000L);}}
         finally{UiText.configure("ko","ko");}
-        themes(t+1_000_000_000L);PitRenderer.stillOn=true;
+        themes(t+1_000_000_000L);bar(t+2_000_000_000L);PitRenderer.stillOn=true;
         check(bads==0,bads+" places:\n"+bad);
         System.out.println("PASS FaceOverlapTest: "+frames+" frames, nothing over a number");
     }

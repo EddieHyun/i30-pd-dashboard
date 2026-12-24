@@ -15,10 +15,10 @@ public final class StillLayerTest {
     static void busy(Telemetry m,long t,boolean on){
         float[][] v={{0,on?6400:900},{7,on?118:0},{9,on?82:0},{10,on?32:0},{Telemetry.BOOST,on?.9f:-.6f},{13,on?-45:0},{11,on?.4f:0},{12,on?-.6f:0},
             {Telemetry.BRAKE_SWITCH,on?2:1},{Telemetry.DOOR_DRIVER,on?1:0},{Telemetry.TURN_LEFT,on?1:0},{Telemetry.TCS,on?1:0},{Telemetry.PARK_BRAKE,on?1:0},
-            {Telemetry.CLUTCH_ODD,on?260:80},{Telemetry.CLUTCH_EVEN,on?140:75},{8,on?4:2},{2,88},{Telemetry.TPMS_FL,on?24:34},{Telemetry.TPMS_FR,34},{Telemetry.TPMS_RL,33},{Telemetry.TPMS_RR,33}};
+            {Telemetry.CLUTCH_ODD,on?260:80},{Telemetry.CLUTCH_EVEN,on?140:75},{8,on?4:2},{2,88},{Telemetry.TPMS_FL,on?24:34},{Telemetry.TPMS_FR,34},{Telemetry.TPMS_RL,33},{Telemetry.TPMS_RR,33},{Telemetry.ENGINE_LOAD,on?98:20},{Telemetry.FUEL_RATE,on?31:1}};
         for(float[] x:v)m.tm((int)x[0],x[1],true,t);
     }
-    static int[] page={PitRenderer.PAGE_RACE,PitRenderer.PAGE_CLASSIC,PitRenderer.PAGE_PERFORMANCE,PitRenderer.PAGE_RECORDS,-1,-2};   // -1: 전체 조망, -2: 게이지
+    static int[] page={PitRenderer.PAGE_RACE,PitRenderer.PAGE_CLASSIC,PitRenderer.PAGE_PERFORMANCE,PitRenderer.PAGE_RECORDS,ClusterPicker.page(7),ClusterPicker.page(19),ClusterPicker.page(21),-1,-2};   // 쇼, 엔진, 워프; -1: 전체 조망, -2: 게이지
     public static void main(String[] a){
         Telemetry m=new Telemetry();long t=2_000_000;
         int worst=0,diffs=0,frames=0;
