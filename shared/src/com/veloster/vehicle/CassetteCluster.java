@@ -28,7 +28,7 @@ final class CassetteCluster extends ClusterKit {
     AmpSpectrum spectrum;
     private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
     int session(){return motion.playing&&music!=null?AmpSpectrum.session(music.source):0;}
-    private Bitmap shell,pocket,meter,key,display,meterFace,pedalFace,boostFace,panel;
+    private Bitmap shell,pocket,meter,key,display,rmsFace,peakFace,pedalFace,boostFace,panel;
     private float boostLimit;private int panelKeys=-1;private boolean loaded;
     private Bitmap tapeWindow;
     private Canvas tapeCanvas;
@@ -58,7 +58,7 @@ final class CassetteCluster extends ClusterKit {
     @Override void trim(){
         super.trim();
         pocket=recycle(pocket);shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
-        panel=recycle(panel);meterFace=recycle(meterFace);pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);spectrum=null;loaded=false;
+        panel=recycle(panel);rmsFace=recycle(rmsFace);peakFace=recycle(peakFace);pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);spectrum=null;loaded=false;
         tapeCanvas=null;tapeWindow=recycle(tapeWindow);
         printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;
         stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();
@@ -121,9 +121,10 @@ final class CassetteCluster extends ClusterKit {
             vu(c,416,pedalFace,PEDAL,motion.throttle.value(),"%",t("가속 페달"),fmt("%.0f",pedal)+" %",pedal/100>=DeckMotion.RED_FRACTION);
             vu(c,602,boostFace,BOOST,motion.boost.value(),"bar",t("부스트"),fmt("%.2f",boost)+" bar",BoostCluster.scale(boost,top)>=DeckMotion.RED_FRACTION);
         }else{
-            if(meter!=null&&meterFace==null)meterFace=dial(MUSIC);
-            vu(c,416,meterFace,MUSIC,motion.rms.value(),"VU","RMS",decibel(db[0]),db[0]>=-6);
-            vu(c,602,meterFace,MUSIC,motion.peak.value(),"PEAK","HOLD",decibel(db[1]),db[1]>=-6);
+            if(meter!=null&&rmsFace==null)rmsFace=dial(RMS);
+            if(meter!=null&&peakFace==null)peakFace=dial(PEAK);
+            vu(c,416,rmsFace,RMS,motion.rms.value(),"VU","RMS",decibel(db[0]),DeckMotion.Scale.RMS.hot(db[0]));
+            vu(c,602,peakFace,PEAK,motion.peak.value(),"PEAK","HOLD",decibel(db[1]),DeckMotion.Scale.PEAK.hot(db[1]));
         }
         analyzer(c,scale);
         counter(c,has,known);
@@ -474,8 +475,9 @@ final class CassetteCluster extends ClusterKit {
                 mono(c,scale[i],444+50*i,345,12,0xff91c5b4,i==0?Paint.Align.LEFT:Paint.Align.CENTER);
         }
     }
-    /** The three faces of a meter: dB, pedal %, boost bar (from -0.2, as every boost scale here). */
-    private static final int MUSIC=0,PEDAL=1,BOOST=2;
+    /** The faces of a meter: RMS and peak dB (DeckMotion.Scale), pedal %, boost bar (from -0.2, as every boost scale here). */
+    private static final int RMS=0,PEDAL=1,BOOST=2,PEAK=3;
+    private static boolean music(int kind){return kind==RMS||kind==PEAK;}
     private Bitmap dial(int kind){
         Bitmap face=opaqueBitmap(180,127);
         Canvas c=new Canvas(face);
@@ -486,18 +488,19 @@ final class CassetteCluster extends ClusterKit {
     private void scaleMarks(Canvas c,int kind){
         r.set(CX-RAD,CY-RAD,CX+RAD,CY+RAD);
         p.setStyle(Paint.Style.STROKE);
-        float red=kind==MUSIC?5f/6:DeckMotion.RED_FRACTION;
+        int[] marks=(kind==PEAK?DeckMotion.Scale.PEAK:DeckMotion.Scale.RMS).marks;   // the music's seven numbers, evenly spaced
+        float red=music(kind)?5f/6:DeckMotion.RED_FRACTION;
         p.setStrokeWidth(1.5f);p.setColor(BLACK);c.drawArc(r,-90+angle(0),SWEEP*red,false,p);
         p.setStrokeWidth(4);p.setColor(RED);c.drawArc(r,-90+angle(red),SWEEP*(1-red),false,p);
-        int count=kind==MUSIC?36:kind==PEDAL?20:Math.round((boostLimit-BoostCluster.LO)*10);
+        int count=music(kind)?36:kind==PEDAL?20:Math.round((boostLimit-BoostCluster.LO)*10);
         for(int i=0;i<=count;i++){
             float at=i/(float)count,d=angle(at);
             int color=at>=red-.001f?RED:BLACK,bar10=i-2;   // boost: a tick each 0.1 bar from -0.2, a number each 0.5
-            boolean numbered=kind==MUSIC?i%6==0:kind==PEDAL?i%4==0:bar10%5==0;
-            float end=RAD+(numbered?8:kind==MUSIC&&i%3==0?5:3);
+            boolean numbered=music(kind)?i%6==0:kind==PEDAL?i%4==0:bar10%5==0;
+            float end=RAD+(numbered?8:music(kind)&&i%3==0?5:3);
             line(c,px(CX,RAD,d),py(CY,RAD,d),px(CX,end,d),py(CY,end,d),numbered?1.7f:1,color);
             if(!numbered)continue;
-            if(kind==MUSIC)bold(c,String.valueOf(i-36),px(CX,78,d)+(i==0?5:i<12?-4:i<18?-2:0),py(CY,78,d)+(i==0?0:4),11,color,Paint.Align.CENTER);
+            if(music(kind))bold(c,String.valueOf(marks[i/6]),px(CX,78,d)+(i==0?5:i<12?-4:i<18?-2:0),py(CY,78,d)+(i==0?0:4),11,color,Paint.Align.CENTER);
             else bold(c,kind==PEDAL?String.valueOf(i*5):Fmt.f("%.1f",bar10/10f),px(CX,77,d),py(CY,77,d)+(i==0||i==count?0:4),11,color,Paint.Align.CENTER);
         }
     }
@@ -505,7 +508,7 @@ final class CassetteCluster extends ClusterKit {
         c.save();c.translate(x,71);
         if(face!=null)blit(c,face,0,0,180,127,0,0,180,127);
         else{round(c,6,8,174,118,5,FACE);scaleMarks(c,kind);}
-        bold(c,unit,CX,82,kind==MUSIC?17:15,BLACK,Paint.Align.CENTER);
+        bold(c,unit,CX,82,music(kind)?17:15,BLACK,Paint.Align.CENTER);
         fitText(c,mode,13,104,12,66,BLACK,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         bold(c,reading,167,104,12,BLACK,Paint.Align.RIGHT);
         c.clipRect(10,14,170,111);

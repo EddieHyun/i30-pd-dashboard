@@ -13,9 +13,12 @@ final class AmpCapture implements Runnable {
         return target.session==AmpSpectrum.BLUETOOTH?250:4000;
     }
 
-    synchronized AmpSpectrum select(int session){
-        if((current==null?0:current.session)!=session){
-            current=session==0?null:new AmpSpectrum(session);
+    AmpSpectrum select(int session){return select(session,false);}
+    /** asPlayed: the waveform at the level it plays, for 카세트's music needles (from upstream 576937e8). A change of it is a new
+     *  capture with a new effect, so neither screen keeps the other's levels. */
+    synchronized AmpSpectrum select(int session,boolean asPlayed){
+        if(current==null?session!=0:current.session!=session||current.asPlayed!=asPlayed){
+            current=session==0?null:new AmpSpectrum(session,asPlayed);
             notifyAll();
             if(worker==null&&current!=null){
                 worker=new Thread(this,"N-Amp FFT");
@@ -48,7 +51,7 @@ final class AmpCapture implements Runnable {
     }
     private void capture(AmpSpectrum target){
         Visualizer effect=new Visualizer(target.session);
-        boolean enabled=false;
+        boolean enabled=false,scaled=false;
         try{
             int[] sizes=Visualizer.getCaptureSizeRange();
             // Reuse a running effect without calling setCaptureSize or setEnabled.
@@ -60,6 +63,9 @@ final class AmpCapture implements Runnable {
             byte[] fft=new byte[n],wave=new byte[n];
             if(current!=target)return;
             if(!running){
+                // The default capture lifts a quiet passage to full scale: the peak needle stood in the red. Refused: the default stays.
+                if(target.asPlayed)try{scaled=effect.setScalingMode(Visualizer.SCALING_MODE_AS_PLAYED)==Visualizer.SUCCESS;}
+                catch(RuntimeException unsupported){}
                 if(effect.setEnabled(true)!=Visualizer.SUCCESS)throw new IllegalStateException();
                 enabled=true;
             }
@@ -75,7 +81,10 @@ final class AmpCapture implements Runnable {
                 if(!waitFor(target,50))return;
             }
         }finally{
-            try{if(enabled)effect.setEnabled(false);}finally{effect.release();}
+            try{
+                if(enabled)effect.setEnabled(false);
+                if(scaled)effect.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED);   // an effect another handle keeps alive goes on as it was
+            }finally{effect.release();}
         }
     }
 }

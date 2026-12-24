@@ -16,7 +16,7 @@ public final class AmpFacesTest {
     static String dump=System.getProperty("amp.dump");
     public static void main(String[] args)throws Exception{
         com.veloster.i18n.UiText.configure("ko","ko");
-        looks();taps();faces();film();cassette();
+        looks();taps();faces();film();scales();cassette();
         for(int i=0;i<2;i++)PitRenderer.look(i==0?A:K,0);
         System.out.println("AmpFacesTest PASS");
     }
@@ -125,6 +125,25 @@ public final class AmpFacesTest {
         for(int i=0;i<200&&!r.amp.faces.film.idle();i++)Thread.sleep(10);check(r.amp.faces.film.idle(),"trim lets the picture go");PitRenderer.look(A,0);
     }
 
+    static void close(float a,float b){check(Math.abs(a-b)<.0001f,a+" != "+b);}
+    /** 카세트's dB scales: the marks, where red starts (from upstream 576937e8). */
+    static void scales(){
+        DeckMotion.Scale peak=DeckMotion.Scale.PEAK,rms=DeckMotion.Scale.RMS;
+        float[] at={-36,-24,-12,-6,-3,-1,0};
+        for(int i=0;i<7;i++){close(peak.level(at[i]),i/6f);close(rms.level(-36+6*i),i/6f);}
+        close(peak.level(-2),.75f);close(rms.level(-3),11/12f);
+        for(DeckMotion.Scale s:DeckMotion.Scale.values()){
+            close(s.level(Float.NaN),0);close(s.level(Float.NEGATIVE_INFINITY),0);close(s.level(-50),0);close(s.level(1),1);
+            check(!s.hot(Float.NaN)&&!s.hot(Float.NEGATIVE_INFINITY)&&s.hot(0),"red at 0, not without a level");
+        }
+        check(peak.hot(-1)&&!peak.hot(-1.01f)&&!peak.hot(-3)&&!peak.hot(-6)&&rms.hot(-6)&&!rms.hot(-6.01f),"red from -1 and from -6");
+    }
+    /** A steady wave of this height (0-127 of 128): its RMS and peak are the same. */
+    static AmpSpectrum steady(int height,long t){
+        AmpSpectrum s=new AmpSpectrum(13,true);byte[] f=new byte[1024],w=new byte[1024];
+        for(int i=1;i<430;i++)f[2*i]=(byte)(1+(int)(Math.pow(.5+.5*Math.sin(Math.log(i)*3.65+.6),2)*45));
+        java.util.Arrays.fill(w,(byte)(128+height));s.accept(f,w,44100,t);return s;}
+
     static void cassette()throws Exception{
         ClusterKit.ASSETS=new android.content.res.AssetManager();
         PitRenderer r=screen(K);long t=100000;MediaState ms=new MediaState();ms.mode(0x36);
@@ -133,6 +152,11 @@ public final class AmpFacesTest {
         for(int i=0;i<30;i++){t+=50;m=car(t);play(ms,"해안도로의 밤","Night Coast","/x/a",84000+i*50,t);r.setArtwork(a1);
             draw(r,m,t,ms.snapshot(t));r.deck().spectrum=music(t);music=draw(r,m,t,ms.snapshot(t));}
         write(music,"cas_music_n");
+        // the lamps (their lit ink) at levels around each scale's red: -7.2, -5.9, -3.0, -1.2, -0.9 dB
+        int[] heights={56,65,91,112,116};
+        for(int k=0;k<5;k++){BufferedImage b=null;for(int i=0;i<30;i++){t+=50;r.deck().spectrum=steady(heights[k],t);b=draw(r,car(t),t,ms.snapshot(t));}
+            write(b,"cas_level"+k);
+            check(count(b,570,97,579,106,0xffff4322)>0==(k>0),"RMS lamp from -6 dB, level "+k);check(count(b,756,97,765,106,0xffff4322)>0==(k==4),"PEAK lamp from -1 dB, level "+k);}
         check(r.clusterTap(500,140)&&PitRenderer.look(K)==1,"the needles: the car's");for(int i=0;i<20;i++){t+=50;m=car(t);r.deck().spectrum=music(t);car=draw(r,m,t,ms.snapshot(t));}
         write(car,"cas_car_n");check(NAmpTest.differ(music,car)>800,"pedal and boost on the needles");
         check(r.clusterTap(700,190)&&PitRenderer.look(K)==0,"again: the music");

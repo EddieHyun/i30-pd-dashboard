@@ -1861,7 +1861,7 @@ public final class VehicleDash extends View implements Runnable {
     private void ampTick(long now,boolean amp){
         if(ampCapture==null){ampCapture=new AmpCapture();ampQueue=new AmpLibrary();}
         CassetteCluster d=renderer.deck();
-        if(!amp){ampQueue.clear();d.spectrum=ampCapture.select(d.session());return;}   // 카세트: the capture alone, no playlist
+        if(!amp){ampQueue.clear();d.spectrum=ampCapture.select(d.session(),!CassetteCluster.carNeedles);return;}   // 카세트: the capture alone, no playlist; at the playing level for the music needles
         d.spectrum=null;
         NAmpCluster a=renderer.amp;
         a.setQueue(ampQueue.update(activity.getApplicationContext(),mediaState.snapshot(now),now));

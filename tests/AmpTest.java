@@ -56,6 +56,23 @@ public final class AmpTest {
         assert s.copy(levels,caps,wave,600)==96000&&caps[0]==0;
         s.accept(null,null,0,650);
         assert s.copy(levels,caps,wave,650)==0;
-        System.out.println("PASS AmpTest: iPod play order, spectrum bands and peaks");
+        deck();
+        System.out.println("PASS AmpTest: iPod play order, spectrum bands and peaks, 카세트's peak hold");
+    }
+    static void close(float a,float b){assert Math.abs(a-b)<.0001f:a+" != "+b;}
+    /** 카세트's needles: how long a peak stays. */
+    static void deck(){
+        AmpSpectrum s=new AmpSpectrum(13,true);
+        float[] levels=new float[32],caps=new float[32],db=new float[2];
+        byte[] fft=new byte[1024],loud=new byte[1024],quiet=new byte[1024];
+        Arrays.fill(loud,(byte)(128+64));Arrays.fill(quiet,(byte)(128+16));
+        s.accept(fft,loud,44100,1000);
+        assert s.copyDeck(levels,caps,db,1000)!=null;close(db[0],-6.0206f);close(db[1],-6.0206f);
+        s.accept(fft,quiet,44100,1050);
+        assert s.copyDeck(levels,caps,db,1099)!=null;close(db[0],-18.0618f);close(db[1],-6.0206f);   // held 0.1 s
+        assert s.copyDeck(levels,caps,db,1100)!=null;close(db[1],-18.0618f);   // then the value now, before the next capture
+        s.accept(fft,loud,44100,1120);s.copyDeck(levels,caps,db,1120);close(db[1],-6.0206f);
+        s.accept(fft,null,44100,1130);s.copyDeck(levels,caps,db,1130);assert Float.isNaN(db[0])&&Float.isNaN(db[1]);
+        assert s.copyDeck(levels,caps,db,1431)==null;
     }
 }

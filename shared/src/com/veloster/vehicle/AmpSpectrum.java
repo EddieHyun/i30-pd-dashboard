@@ -8,6 +8,7 @@ final class AmpSpectrum {
         return "USB".equals(source)?11:"Bluetooth".equals(source)?BLUETOOTH:"iPod".equals(source)?15:0;
     }
     final int session;
+    final boolean asPlayed;   // the capture asks for the playing level (카세트's music needles), else the default
     volatile float fall=1;
     private final float[] bars=new float[BANDS],peaks=new float[BANDS];
     private final long[] hold=new long[BANDS];
@@ -18,7 +19,8 @@ final class AmpSpectrum {
     private final float[] trace=new float[SAMPLES];
     // The level needles of 카세트 (from upstream 5c06d2ac): dB against the capture's range over the whole buffer, not a
     // calibrated level nor two channels. The labels are the bands' real middles: made when the capture format changes.
-    private float rmsDb,peakDb;
+    private float rmsDb,peakDb,instantDb;
+    static final int HOLD_MS=100;
     private long peakUntil;
     private String[] labels;
     private void updateLabels(){
@@ -36,12 +38,13 @@ final class AmpSpectrum {
         System.arraycopy(bars,0,levels,0,BANDS);
         System.arraycopy(peaks,0,caps,0,BANDS);
         db[0]=hasWave?rmsDb:Float.NaN;
-        db[1]=hasWave?peakDb:Float.NaN;
+        db[1]=hasWave?now<peakUntil?peakDb:instantDb:Float.NaN;   // the hold ends on time even when the next capture is late
         return labels;
     }
     private boolean hasWave;
     private long stamp=-1;
-    AmpSpectrum(int id){session=id;}
+    AmpSpectrum(int id){this(id,false);}
+    AmpSpectrum(int id,boolean asPlayed){session=id;this.asPlayed=asPlayed;}
 
     // Visualizer stores DC and Nyquist in bytes 0 and 1, then signed real/imaginary pairs.
     synchronized void accept(byte[] fft,byte[] wave,int hz,long now){
@@ -65,8 +68,8 @@ final class AmpSpectrum {
             int sum=0,peak=0;
             for(int j=0;j<wave.length;j++){int v=(wave[j]&255)-128;peak=Math.max(peak,Math.abs(v));sum+=v*v;}
             rmsDb=db(Math.sqrt(sum/(double)wave.length)/128);
-            float instant=db(peak/128f);
-            if(reset||now>=peakUntil||instant>=peakDb){peakDb=instant;peakUntil=now+200;}
+            instantDb=db(peak/128f);
+            if(reset||now>=peakUntil||instantDb>=peakDb){peakDb=instantDb;peakUntil=now+HOLD_MS;}
         }else peakUntil=0;
         for(int i=0;i<BANDS;i++){
             int power=0;

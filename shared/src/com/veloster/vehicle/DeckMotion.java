@@ -38,10 +38,22 @@ final class DeckMotion {
     }
 
     final Needle throttle=new Needle(),boost=new Needle();
-    /** The music needles: RMS and peak on a -36 to 0 dB scale, at rest with no signal or no playback (from upstream 5c06d2ac). */
+    /** The dB scale of a music needle, one for its marks, needle and lamp (from upstream 576937e8): RMS even, the peak with its
+     *  last 6 dB on half the dial. Red from the mark before 0. */
+    enum Scale {
+        RMS(-36,-30,-24,-18,-12,-6,0),PEAK(-36,-24,-12,-6,-3,-1,0);
+        final int[] marks;
+        Scale(int... marks){this.marks=marks;}
+        boolean hot(float db){return db>=marks[marks.length-2];}
+        float level(float db){
+            if(Float.isNaN(db)||db<=marks[0])return 0;
+            for(int i=1;i<marks.length;i++)if(db<=marks[i])return (i-1+(db-marks[i-1])/(marks[i]-marks[i-1]))/(marks.length-1);
+            return 1;
+        }
+    }
+    /** The music needles: RMS and peak, at rest with no signal or no playback (from upstream 5c06d2ac). */
     final Needle rms=new Needle(),peak=new Needle();
-    static float level(float db){return Float.isNaN(db)?0:Math.max(0,Math.min(1,1+db/36));}
-    void levels(float rmsDb,float peakDb){rms.follow(playing?level(rmsDb):0,dt);peak.follow(playing?level(peakDb):0,dt);}
+    void levels(float rmsDb,float peakDb){rms.follow(playing?Scale.RMS.level(rmsDb):0,dt);peak.follow(playing?Scale.PEAK.level(peakDb):0,dt);}
     static final float RED_FRACTION=.8f;
     private float boostRange=1.5f;
     float boostRange(){return boostRange;}
