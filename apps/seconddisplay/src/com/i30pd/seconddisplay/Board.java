@@ -314,7 +314,7 @@ final class Board extends View {
             others=Pages.others(l);String[] on=new String[others.size()],ok=new String[on.length];int pk=-1;
             for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,a.portrait);   // placed as it would show (peek), its preview too
                 if(a.peek!=null&&a.peek.type==o.type&&a.peek.screen==o.screen)pk=i;}
-            thumbWant=null;if(thumbCache.look(com.veloster.vehicle.Theme.current(),com.veloster.vehicle.CarPaint.index(),com.veloster.i18n.UiText.language()))thumbDisk();
+            thumbWant=null;{long lk=com.veloster.vehicle.ThumbDisk.mix(PitRenderer.lookKey(a.remote.model.profile(),0),a.cfg.clock12?1:0);if(thumbCache.look(lk))thumbLook(lk);}
             {boolean[] fresh=new boolean[n.length+1+on.length];for(int i=0;i<fresh.length;i++){Pages.Page o=i<n.length?l.get(i):i>n.length?others.get(i-n.length-1):null;fresh[i]=o!=null&&o.type==Pages.DASH&&NewMarks.tile(o.screen);}PageGrid.fresh=fresh;}
             PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll,listEdit,off,listEdit&&listDragging?listDrag:-1,dragX,dragY,thumbs);c.restore();
             if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}   // turned, or a page added: no further than the end
@@ -341,8 +341,11 @@ final class Board extends View {
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
-        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH&&pg.screen==ClusterPicker.MUSIC&&PitRenderer.musicFull()?1:PitRenderer.look(pg.screen))+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
-        if(b==null&&thumbDir!=null&&!notOnDisk.contains(k)){b=readThumb(k);if(b!=null)thumbCache.put(k,b);else notOnDisk.add(k);}
+        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH?(int)PitRenderer.screenKey(pg.screen,a.remote.model.profile(),a.cfg.overview):0)+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
+        if(b==null&&thumbDisk!=null){com.veloster.vehicle.ThumbDisk.Ask q=asked.get(k);
+            if(q==null)asked.put(k,q=thumbDisk.ask(Long.toHexString(thumbId(k)),thumbId(k),thumbWake));
+            if(!q.done)return null;   // read off this thread: its well stays empty until then
+            if(q.b!=null){b=q.b;asked.remove(k);thumbCache.put(k,b);}}
         if(b==null&&thumbWant==null&&!k.equals(neonWait)){thumbWant=pg;thumbWantKey=k;}
         return b;}};
     /** The preview's size, px: the tile's well (PageGrid) at 2 px a dp at most. */
@@ -402,36 +405,17 @@ final class Board extends View {
                 post(new Runnable(){public void run(){neonPic=o;neonPicKey=key;neonBusy=false;neonWait=null;invalidate();}});}}.start();}
         throw new NotYet();
     }
-    // ---- ☷'s previews on the disk (app cache folder, a folder a look: theme, paint, language, app version), so a later
-    // start shows them at once. Raw RGB 565 (w, h, pixels): no PNG coding on the UI thread.
-    // ponytail: a settings change other than the look (units, 12 h clock) keeps the old previews until the next look or version.
-    private java.io.File thumbDir;private final java.util.HashSet<String> notOnDisk=new java.util.HashSet<String>();
-    /** The look changed (ThumbCache.look): its folder, the others' deleted. */
-    private void thumbDisk(){
-        thumbGen++;notOnDisk.clear();stillRead=false;carStill=null;
-        String id=Integer.toHexString((com.veloster.vehicle.Theme.current().id+"|"+com.veloster.vehicle.CarPaint.index()+"|"+com.veloster.i18n.UiText.language()+"|"+a.myName()+"|"+a.myCode()).hashCode());
-        java.io.File root=new java.io.File(getContext().getCacheDir(),"thumbs");thumbDir=new java.io.File(root,id);
-        java.io.File[] old=root.listFiles();if(old!=null)for(java.io.File d:old)if(!d.getName().equals(id)){java.io.File[] f=d.listFiles();if(f!=null)for(java.io.File x:f)x.delete();d.delete();}
-        if(!thumbDir.isDirectory()&&!thumbDir.mkdirs())thumbDir=null;
+    // ---- ☷'s previews on the disk (ThumbDisk, the dashboard's list too since 12-24): a folder a look, so a later start shows them.
+    private com.veloster.vehicle.ThumbDisk thumbDisk;private final java.util.HashMap<String,com.veloster.vehicle.ThumbDisk.Ask> asked=new java.util.HashMap<String,com.veloster.vehicle.ThumbDisk.Ask>();
+    private final Runnable thumbWake=new Runnable(){public void run(){postInvalidate();}};
+    /** The look changed (ThumbCache.look): its folder. */
+    private void thumbLook(long look){
+        thumbGen++;asked.clear();stillRead=false;carStill=null;
+        if(thumbDisk==null)thumbDisk=new com.veloster.vehicle.ThumbDisk(new java.io.File(getContext().getCacheDir(),"thumbs"),a.myName()+"|"+a.myCode(),3);
+        thumbDisk.look(look);
     }
-    private java.io.File thumbFile(String k){return new java.io.File(thumbDir,Integer.toHexString(k.hashCode())+".565");}   // ponytail: a hash name; a clash shows another page's preview until the next look
-    private android.graphics.Bitmap readThumb(String k){
-        java.io.File f=thumbFile(k);if(!f.isFile())return null;java.io.DataInputStream in=null;
-        try{in=new java.io.DataInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(f)));int w=in.readInt(),h=in.readInt();
-            if(w<1||h<1||w>2048||h>2048)throw new java.io.IOException("size");
-            android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.RGB_565);byte[] px=new byte[b.getByteCount()];in.readFully(px);
-            b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));return b;}
-        catch(Exception e){f.delete();return null;}
-        finally{if(in!=null)try{in.close();}catch(java.io.IOException e){/* read */}}
-    }
-    private void writeThumb(String k,android.graphics.Bitmap b){
-        if(thumbDir==null)return;notOnDisk.remove(k);java.io.File f=thumbFile(k),t=new java.io.File(f.getPath()+".tmp");java.io.DataOutputStream o=null;
-        try{java.nio.ByteBuffer px=java.nio.ByteBuffer.allocate(b.getByteCount());b.copyPixelsToBuffer(px);
-            o=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(t)));o.writeInt(b.getWidth());o.writeInt(b.getHeight());o.write(px.array());o.close();o=null;
-            if(!t.renameTo(f))t.delete();}
-        catch(Exception e){t.delete();}
-        finally{if(o!=null)try{o.close();}catch(java.io.IOException e){/* written */}}
-    }
+    private static long thumbId(String k){return com.veloster.vehicle.ThumbDisk.mix(1,k);}
+    private void writeThumb(String k,android.graphics.Bitmap b){asked.remove(k);if(thumbDisk!=null)thumbDisk.write(Long.toHexString(thumbId(k)),thumbId(k),b);}
 
     // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
     private android.graphics.Bitmap cutBmp;private android.graphics.Picture pic=new android.graphics.Picture(),hudPic=new android.graphics.Picture();private boolean neonSplit;private final android.graphics.Picture thumbPic=new android.graphics.Picture();
@@ -590,7 +574,7 @@ final class Board extends View {
     // beside the previews (raw 565, the look's folder: a new paint or theme, a new still), its time in the previews' key
     private static final String STILL="car3d-still";private android.graphics.Bitmap carStill;private boolean stillRead;private long stillAt;
     private android.graphics.Bitmap carStill(){
-        if(!stillRead&&thumbDir!=null){stillRead=true;carStill=readThumb(STILL);stillAt=carStill==null?0:a.prefs.getLong("car3d_still_at",0);}
+        if(!stillRead&&thumbDisk!=null){stillRead=true;carStill=thumbDisk.read(Long.toHexString(thumbId(STILL)),thumbId(STILL));stillAt=carStill==null?0:a.prefs.getLong("car3d_still_at",0);}
         return carStill;}
     private final Runnable stillShot=new Runnable(){public void run(){
         if(!carOn||car==null||android.os.Build.VERSION.SDK_INT<24)return;

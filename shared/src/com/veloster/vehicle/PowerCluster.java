@@ -86,7 +86,7 @@ final class PowerCluster extends ClusterKit {
             stripKey=key;}
         c.drawBitmap(strip,0,0,null);
         if(pc.recording())dot(c,16+3*TAB_W+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));   // the recording dot blinks over the cached strip
-        if(VirtualDyno.pulling)dot(c,16+4*TAB_W+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));
+        if(pulling())dot(c,16+4*TAB_W+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));
     }
     /** The view's picture when it is still good (same key), or when the key changed less than 500 ms ago (a growing curve); null = build it. */
     private Bitmap cached(int i,String key,long now){Bitmap b=plots[i];if(b==null)return null;if(key.equals(plotKeys[i])||now-plotAts[i]<500)return b;return null;}
@@ -105,7 +105,7 @@ final class PowerCluster extends ClusterKit {
         String g=gear();if(manualGate(g))g=g.substring(1);
         label(c,t("단 / Gear label"),x,224,acc);   // a label like 출력 · 토크 ("Gear"); t("단") is the unit after a number ("gear")label(c,"km/h",x+96,224,acc);
         text(c,g,x+4,274,50,FG,Paint.Align.LEFT,num());text(c,fmt("%.0f",v(7)),x+164,274,50,FG,Paint.Align.RIGHT,num());
-        String pp=Telemetry.POWER_PEAK.text(true,true),tp=Telemetry.TORQUE_PEAK.text(true,true);
+        String pp=Telemetry.peak(Telemetry.POWER).text(true,true),tp=Telemetry.peak(Telemetry.TORQUE).text(true,true);
         label(c,t("이번 주행"),x,306,acc);
         text(c,pp==null?"—":pp,x,332,15,MUT,Paint.Align.LEFT,Typeface.DEFAULT);text(c,tp==null?"—":tp,x,354,15,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
     }
@@ -344,6 +344,7 @@ final class PowerCluster extends ClusterKit {
             else{VirtualDyno.Result r=sv.list.get(i);sv.pinned=sv.pinned==r.wall?0:r.wall;sv.version++;}}
         Runnable h=VirtualDyno.changed;if(b==2&&h!=null)h.run();
     }
+    private static boolean pulling(){return VirtualDyno.pulling&&!Example.on();}
     static int shown(VirtualDyno.Saved sv){return index(sv);}
     private static int index(VirtualDyno.Saved sv){int n=sv.list.size();for(int i=0;i<n;i++)if(sv.list.get(i).wall==dynoSel)return i;return n-1;}
     private float xw(float rpm){return WL+(rpm-1000)/(rpmMaxS-1000)*(WR-WL);}
@@ -354,8 +355,8 @@ final class PowerCluster extends ClusterKit {
         String key=sv.version+"/"+i+"/"+m+"/"+k+"/"+System.identityHashCode(sheet)+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+Telemetry.torqueUnit;
         Bitmap plot=cached(4,key,now);if(plot==null){plot=buildWheel(acc,r,pin,sheet,m,k,i,n);store(4,plot,key,now);}
         c.drawBitmap(plot,0,0,null);
-        String st=VirtualDyno.pulling?t("기록 중"):now-VirtualDyno.lastWhyAt<60000&&VirtualDyno.lastWhy.length()>0?t(VirtualDyno.lastWhy):null;
-        if(st!=null){round(c,WL,WT-14,WL+250,WT+12,6,VirtualDyno.pulling?mix(RED,BG,.6f):CELL);bold(c,st,WL+10,WT+5,14,FG,Paint.Align.LEFT);}
+        String st=pulling()?t("기록 중"):now-VirtualDyno.lastWhyAt<60000&&VirtualDyno.lastWhy.length()>0?t(VirtualDyno.lastWhy):null;
+        if(st!=null){round(c,WL,WT-14,WL+250,WT+12,6,pulling()?mix(RED,BG,.6f):CELL);bold(c,st,WL+10,WT+5,14,FG,Paint.Align.LEFT);}
     }
     private Bitmap buildWheel(int acc,VirtualDyno.Result r,VirtualDyno.Result pin,float[] sheet,int m,int k,int i,int n){
         Bitmap b=target(4);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);

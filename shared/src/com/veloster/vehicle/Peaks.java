@@ -40,6 +40,7 @@ public final class Peaks {
     }
     /** The peak as shown (corrected speed, the torque unit), NaN for none yet or a signal without one. */
     public static synchronized float value(int s){
+        if(Example.on())return Float.NaN;
         if(s==DCT2){float a=raw[Telemetry.CLUTCH_ODD],b=raw[Telemetry.CLUTCH_EVEN];return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
         Telemetry.Peak p=Telemetry.peak(s);float x=p!=null?p.value:s>=0&&s<N?raw[s]:Float.NaN;
         return Float.isNaN(x)?x:Telemetry.displayValue(s,x);

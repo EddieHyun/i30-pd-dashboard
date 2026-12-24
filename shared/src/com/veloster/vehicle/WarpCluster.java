@@ -116,7 +116,7 @@ final class WarpCluster extends PlateKit {
     }
     /** Across the rpm band at f; it stops short of the figures. */
     private void needle(Canvas c,float f,int color){ray(c,400,cy,br-bw/2-(port?6:4),br+bw/2+(port?6:4),deg(f),port?7:4,color);}
-    private String status(int i){return i==0?fmt("%.0f",v(2)):i==1?fmt("%.0f",v(Telemetry.RANGE)):fmt("%.1f",(float)TripSummary.driveKm);}
+    private String status(int i){return i==0?fmt("%.0f",v(2)):i==1?fmt("%.0f",v(Telemetry.RANGE)):fmt("%.1f",Example.on()?Example.TRIP_KM:(float)TripSummary.driveKm);}
     /** The gear, "M" small beside it in the manual gate. */
     private void stage(Canvas c,float x,float y,float size){String g=gear();boolean m=manualGate(g);if(m)g=NumText.str(g.charAt(1));bold(c,g,x,y,size,acc,LEFT);if(m)bold(c,"M",x+Math.max(size*.62f,width(g,size,BOLD)+size*.02f),y-size*.52f,size*.32f,acc,LEFT);}   // a wide font's digit
 

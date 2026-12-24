@@ -198,8 +198,8 @@ public final class Telemetry {
     }
     public static final Peak POWER_PEAK=new Peak(POWER),TORQUE_PEAK=new Peak(TORQUE);
     /** The peak of a power or torque signal, null for any other. */
-    public static Peak peak(int s){return s==POWER?POWER_PEAK:s==TORQUE?TORQUE_PEAK:null;}
-    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*speedScale:signal==TORQUE?raw*torqueScale:signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
+    public static Peak peak(int s){if(Example.on())return Example.peak(s);return s==POWER?POWER_PEAK:s==TORQUE?TORQUE_PEAK:null;}
+    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*(Example.on()?1:speedScale):signal==TORQUE?raw*torqueScale:signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
     /** What the outlet sends: as shown, but 경사 always in %; a phone turns it into the unit the car's settings line says. */
     static float outValue(int signal,float raw){return signal==GRADE?raw:displayValue(signal,raw);}
     /** 경사 as shown, 설정 → 언어 · 단위 → 경사 단위: 0 % (the default), 1 ° (by 0.5). GRADE stays % inside. */
@@ -431,7 +431,10 @@ public final class Telemetry {
     }
     /** 설정 → 차 · 번호판 → 변속기: null = the car's (CarModel.trans, or detected as below). */
     public static volatile VehicleProfile.Trans transPick;
+    /** Example's values: the car's own profile, not one told from them. */
+    VehicleProfile as;
     public VehicleProfile profile() {
+        if(as!=null)return as;
         CarModel car=CarModel.current();
         VehicleProfile.Fuel fuel = sparkSeen ? VehicleProfile.Fuel.PETROL
             : (diesel() || (rpmMax>2000 && rpmMax<5200) ? VehicleProfile.Fuel.DIESEL : VehicleProfile.Fuel.PETROL);

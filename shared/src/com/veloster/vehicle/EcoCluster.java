@@ -113,7 +113,16 @@ final class EcoCluster extends ClusterKit {
     private final float[] puffT=new float[6],puffX=new float[6],puffY=new float[6];private int pn;
     private final java.util.Random rnd=new java.util.Random(7);
 
+    /** A preview's trip (Example): the totals are one for the process, so this drive's are put aside while it is drawn. UI thread, as tick. */
     @Override protected void draw(Canvas c){
+        if(!Example.on()){page(c);return;}
+        float[] was={km,fkm,litres,coastS,savedL,idleLph,wD,wF},bars=bar.clone();boolean[] rg=barRegen.clone();int n=barN,h=barHead;boolean sync=resync,anim=animating;int cl=clink;float cg=clinkGain;long since=shownSince;boolean hint=hintDone;hintDone=resync=true;
+        km=fkm=Example.TRIP_KM;litres=1.9f;coastS=70;savedL=.08f;idleLph=.8f;wD=.06f;wF=.004f;barN=BARS;barHead=0;
+        for(int i=0;i<BARS;i++){bar[i]=i%17<3?-2:(float)(8+4*Math.sin(i/6.0));barRegen[i]=false;}
+        try{page(c);}
+        finally{km=was[0];fkm=was[1];litres=was[2];coastS=was[3];savedL=was[4];idleLph=was[5];wD=was[6];wF=was[7];System.arraycopy(bars,0,bar,0,BARS);System.arraycopy(rg,0,barRegen,0,BARS);barN=n;barHead=h;resync=sync;animating=anim;clink=cl;clinkGain=cg;shownSince=since;hintDone=hint;}
+    }
+    private void page(Canvas c){
         long t=now;float dt=lastDraw==0?0:(t-lastDraw)/1000f;
         if(dt>0.5f||resync){resync=false;prevMoney=money(prof);pend=0;cn=gn=dn=sn=pn=0;prevDone=(int)(litres/BOTTLE_L);dt=0;shownSince=t;}
         lastDraw=t;dt=Math.min(dt,0.1f);

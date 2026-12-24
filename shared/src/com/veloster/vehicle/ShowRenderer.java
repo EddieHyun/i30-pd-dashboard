@@ -114,7 +114,7 @@ public final class ShowRenderer extends PlateKit {
         dialLive(c,266,190,24,139,10);rpm(c,300,102);sub(c,gear(),400,208,40,acc,MID);
         float b=v(Telemetry.BOOST),w=v(Telemetry.POWER);num(c,fmt("%+.2f",b),"bar",400,378,40,15,on(b),MID);peak(c,0,"%+.2f",st==null?Float.NaN:st.maxBoost,400,406,16);
         gLive(c,96,180,70,5);num(c,g(),"g",96,304,38,15,on(v(11)),MID);peak(c,1,"%.2f",maxG(),96,334,16);
-        bandLive(c,636,110,772,234,5);num(c,fmt("%.0f",w),Telemetry.UNITS[Telemetry.POWER],704,304,38,15,on(w),MID);peak(c,2,"%.0f",Telemetry.POWER_PEAK.value,704,334,16);
+        bandLive(c,636,110,772,234,5);num(c,fmt("%.0f",w),Telemetry.UNITS[Telemetry.POWER],704,304,38,15,on(w),MID);peak(c,2,"%.0f",Telemetry.peak(Telemetry.POWER).value,704,334,16);
         num(c,fmt("%.0f",v(7)),"km/h",96,440,40,15,on(v(7)),MID);sub(c,mode(),704,436,28,acc,MID);
     }
 
@@ -135,7 +135,7 @@ public final class ShowRenderer extends PlateKit {
         dialLive(c,y,rad,46,rad-91,18);rpm(c,y+rad*.18f,hero);sub(c,gear(),400,y-rad*.30f,rad*.22f,acc,MID);
         num(c,fmt("%+.2f",b),"bar",400,y+rad*.60f,small,30,on(b),MID);peak(c,0,"%+.2f",st==null?Float.NaN:st.maxBoost,400,y+rad*.60f+48,34);
         gLive(c,208,gy,gr,10);num(c,g(),"g",208,pb-70,small,28,on(v(11)),MID);peak(c,1,"%.2f",maxG(),208,pb-26,30);
-        bandLive(c,438,pt+84,746,gy+gr-30,10);num(c,fmt("%.0f",w),Telemetry.UNITS[Telemetry.POWER],592,pb-70,small,28,on(w),MID);peak(c,2,"%.0f",Telemetry.POWER_PEAK.value,592,pb-26,30);
+        bandLive(c,438,pt+84,746,gy+gr-30,10);num(c,fmt("%.0f",w),Telemetry.UNITS[Telemetry.POWER],592,pb-70,small,28,on(w),MID);peak(c,2,"%.0f",Telemetry.peak(Telemetry.POWER).value,592,pb-26,30);
         num(c,fmt("%.0f",v(7)),"km/h",46,s,small,28,on(v(7)),LEFT);sub(c,mode(),430,s,Math.min(60,small),acc,LEFT);
         shiftEdge(c);
     }

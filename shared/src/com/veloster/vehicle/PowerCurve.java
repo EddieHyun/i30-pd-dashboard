@@ -21,7 +21,7 @@ public final class PowerCurve {
 
     /** The one curve of the app: the dashboard's screen, the race page's line and the floating window all read it, and either learns into it. */
     private static final PowerCurve SHARED=new PowerCurve();
-    public static PowerCurve shared(){return SHARED;}
+    public static PowerCurve shared(){return Example.on()?Example.curve():SHARED;}
     public final float[] tq=new float[N],ps=new float[N];          // best per bin, 0 = never seen
     public int version,bestVersion;   // bestVersion: the best run changed (what PowerStore saves)                                            // counts changes of the curve (the drawn copy is rebuilt on it)
 

@@ -194,7 +194,7 @@ abstract class ClusterKit {
      *  changes (a new Calendar every frame was garbage for the collector). UI thread only: call it from draw() (a frame is
      *  serialised per screen, so warm()'s background frame is covered); do not keep or change what it returns. */
     protected java.util.Calendar wallClock(){
-        long sec=System.currentTimeMillis()/1000;
+        long sec=(Example.on()?Example.wall():System.currentTimeMillis())/1000;
         if(wall==null)wall=java.util.Calendar.getInstance();
         if(sec!=wallSec){wallSec=sec;wall.setTimeZone(java.util.TimeZone.getDefault());wall.setTimeInMillis(sec*1000);}   // the zone too, as getInstance() did
         return wall;

@@ -45,7 +45,7 @@ public final class ClusterRenderer {
     private VehicleProfile prof=VehicleProfile.PETROL_DCT;
 
     /** Layouts 3 and up (ClusterPicker order); null until a layout is ported. */
-    private final ClusterKit[] extra={TAXI,VFD,new HudCluster(),new PixelCluster(false),new PixelCluster(true),new GCircleCluster(),new NightCluster(),new DragCluster(),new EngineCluster(),new CassetteCluster(),new WarpCluster(),new CircuitCluster()};
+    private final ClusterKit[] extra={Example.on()?new TaxiCluster():TAXI,Example.on()?new VfdCluster():VFD,new HudCluster(),new PixelCluster(false),new PixelCluster(true),new GCircleCluster(),new NightCluster(),new DragCluster(),new EngineCluster(),new CassetteCluster(),new WarpCluster(),new CircuitCluster()};
     /** 데이터 엔진 3단계: the screens that keep a running total (택시 fare, the VFD trip km, the 에코 trip) are one each for
      *  the process and counted on CarEngine's tick (VehicleDash.engineTick), whatever is on screen — only the floating window,
      *  내 차 3D, or no dashboard view at all; the screens only draw them. Until 2026-12 the dashboard's frame fed them. */
@@ -57,6 +57,7 @@ public final class ClusterRenderer {
     /** The screen of layout (ClusterPicker index from 클래식), or null. */
     ClusterKit kit(int layout){return layout>=3&&layout-3<extra.length?extra[layout-3]:null;}
     /** Every extra screen lets go of its kept bitmaps (see ClusterKit.trim). */
+    void solidTrim(){solid.trim();}
     public void trim(){solid.trim();for(ClusterKit k:extra)if(k!=null)k.trim();}
     /** Background thread: see ClusterKit.warm. layout = ClusterPicker index from 클래식. */
     public void warm(int layout,VehicleProfile p,long now){if(layout>=3&&layout-3<extra.length&&extra[layout-3]!=null)extra[layout-3].warm(p,now);}

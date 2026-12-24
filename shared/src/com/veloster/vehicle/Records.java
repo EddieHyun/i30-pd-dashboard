@@ -45,6 +45,7 @@ public final class Records {
 
     /** A kind's records, best first; empty when there are none (or no store). */
     public static String[] entries(String key){
+        if(Example.on())return NONE;
         synchronized(CACHE){
             String[] e=CACHE.get(key);
             if(e==null){Store s=store;String l=s==null?null:s.get(key);e=l==null||l.length()==0?new String[0]:l.split(",");CACHE.put(key,e);}
@@ -52,7 +53,8 @@ public final class Records {
         }
     }
     /** Lists are kept here (the car; the phone has no store). */
-    static boolean kept(){return store!=null;}
+    private static final String[] NONE=new String[0];
+    static boolean kept(){return Example.on()||store!=null;}
     /** The phone: the car's best of a kind (CarSums) as its one entry, without a date. */
     static void fromCar(String key,double v){
         synchronized(CACHE){if(store!=null||Float.compare((float)v,best(key))==0)return;

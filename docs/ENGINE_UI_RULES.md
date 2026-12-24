@@ -114,8 +114,13 @@
 - 확인: logcat `GC_FOR_ALLOC` 계기판 pid 빈도, `dalvikvm` freed/분 전후.
 
 **3-5. 화면 목록 미리보기는 프레임당 하나(`thumbBudget = 1`).** 미리보기 하나가 화면 하나를 통째로 그린다.
+- 그린 미리보기는 저장해 두고 다시 쓴다(`ThumbDisk`, 차·폰 공용, owner 12-24): 앱 캐시 `thumbs/설치-모습/`에 화면마다 RGB 565 파일 하나(약 6 KB, 한 모습 약 230 KB). 차는 6모습(ECO·NORMAL·SPORT × 낮·밤), 폰은 3모습까지, 먼저 만든 것부터 지우고 앱을 새로 깔면 전부 지운다. 한 번 쓴 파일은 열쇠가 바뀔 때만 다시 쓴다.
+- 열쇠 = 그림을 바꾸는 모든 것. 모든 화면이 따르는 것은 `PitRenderer.lookKey`(테마·모드 색·차 색·번호판·언어·글꼴·낮밤·단위·RPM 표시 단위·차종·레드라인·변속 목표·토크 농담), 화면 하나만 따르는 것은 `screenKey`(고른 모습·탭·칸·에코·람다·음악·다이노·하늘·전체 조망 배치). **정지 화면의 모습을 바꾸는 설정을 새로 만들면 둘 중 하나와 `ThumbKeyTest`에 넣는다**(동기화되는 설정은 안 넣으면 시험이 멈춘다).
+- 미리보기에는 차 값을 쓰지 않는다: `Example`의 정해진 값·시각으로 `PitRenderer.picture`가 따로 그린다. 새 화면이 공용 저장소(기록·주행 합계·GPS…)를 직접 읽으면 `Example.on()`일 때 예시로 답하게 한다. NEW 표시는 넣지 않는다.
+- 파일은 `thumb-disk` 스레드에서만, 목록이 열릴 때부터 읽는다(부팅·앱 시작 때 읽거나 미리 그리지 않음, 4-1). 임시 파일에 쓴 뒤 이름을 바꾸고, 크기·합이 안 맞으면 버리고 새로 그린다. 저장본을 읽는 일은 프레임당 하나에 들지 않는다(첫 프레임에 모두 맡김). 12-24 K88 앱 새로 켠 뒤 첫 목록: 중앙 3956 → 189 ms, 가장 느림 4213 → 239 ms. 확인: `LIST previews shown N ms … files read R written W`.
+- 테마 칸 미리보기 셋은 저장하지 않는다(앱 켜고 한 번, 셋뿐). 플로팅 설정의 그림은 고른 모양 하나를 예시 값으로 바로 그려 저장할 것이 없다.
 - 에코의 길·차 그림(픽셀 계산, 4.2에서 몇 초)은 차에서 그리기가 굽지 않는다: `EcoCluster.ready()`가 `eco-road` 스레드에 맡기고, 그동안 목록의 에코 칸은 비워 두고 다음 미리보기로 넘어가며 에코 화면은 민무늬 길. 설정 동기화(`restyle`)로는 버리지 않고 안 보일 때(`trim`)만 버린다(12-21 앱 8초 멈춤). 확인: `EcoPreviewTest`.
-- 폰 ☷ 페이지 목록 미리보기도 같다(`Board.makeThumb`, owner 12-10): 보이는 칸만, 프레임당 하나, 손가락이 닿아 있거나 관성 스크롤 중이면 안 만듦, 미리보기 px로 바로 녹화(`thumbK`, 큰 화면을 그려 줄이지 않음), 네온 드라이브는 자기 스레드(`neonThumb`), `ThumbCache`(페이지 키·화면 크기, 테마·차 색·언어가 바뀌면 비움, 3 MB) + 앱 캐시 폴더 `thumbs/`(테마·차 색·언어·앱 버전 폴더, RGB 565 원본). 목록이 열려 있으면 차 값이 와도 다시 그리지 않는다(목록 변화·1초 틱만).
+- 폰 ☷ 페이지 목록 미리보기도 같다(`Board.makeThumb`, owner 12-10): 보이는 칸만, 프레임당 하나, 손가락이 닿아 있거나 관성 스크롤 중이면 안 만듦, 미리보기 px로 바로 녹화(`thumbK`, 큰 화면을 그려 줄이지 않음), 네온 드라이브는 자기 스레드(`neonThumb`), `ThumbCache`(페이지 키·화면 크기, `lookKey`가 바뀌면 비움, 3 MB) + 위의 `ThumbDisk`. 목록이 열려 있으면 차 값이 와도 다시 그리지 않는다(목록 변화·1초 틱만).
 
 **3-6. 플로팅은 바뀔 때만 다시 그린다.** 예외는 글라이드·색 전환 중(`GLIDE_FRAME_MS` 30 ms). 틱 50 ms(vsync 맞춤).
 - 왜: 매 vsync 그리기는 초당 ~50장, 틱 간격이 130 ms로 늘어남(FloatService 주석). 12-05 평균 17 fps는 의도된 값, 값이 안 바뀌면 0 fps가 정상.
@@ -230,6 +235,7 @@
 | `FUEL refuel A%->B% L L odo KM` | VehicleDash.fuelTick (maintTick 250 ms) | 연료 잔량(01 2F, 30 s)이 15 %↑ 두 번 연속 올라 주유 기록 생김. 이 뒤 몇 주행의 점화 시기(0x0c)를 주유 전 탱크와 칸별 비교 | 주유마다 1번 |
 | `WHY hscan\|obd\|none[ (was hscan\|obd, N s)]` | VehicleDash.engineMain | '—' 이유가 바뀜(`CarEngine.why`): 시작, 또는 끝과 그 길이. 설정 → 진단 → 연결 상태와 같은 기록(12-19) | 끊길 때마다 2줄 |
 | `DOWNS drive N, matched M, avg E rpm[, kept]` | VehicleDash.tripEnd (`TRIP end` 바로 뒤) | 이번 주행 다운시프트(LAST SHIFT의 REV) 횟수·±100 rpm 안·평균 오차. DCT의 REV는 기어 값이 바뀐 순간이 아니라 1.5초 안에 새 단 회전에 가장 가까이 간 값(기어 값이 먼저 바뀜, 12-19 0 % 원인). `kept` = 3회 이상이라 기록실 `다운시프트 맞춤`에 들어감(12-19 C3) | 주행마다 1번(다운시프트 있을 때) |
+| `LIST previews shown N ms, longest frame F ms, files read R written W` | VehicleDash.onDraw | 설정 → 화면 목록을 연 첫 프레임부터 미리보기가 모두 보일 때까지(3-5). R·W = 앱 시작 뒤 누적. 같은 모습이면 둘째 시작부터 W 0 | 목록에 그릴 것이 있을 때마다 1번 |
 | `SHOT shown\|skipped (other settings or size)\|off (i30pd_noshot)\|none kept in N ms` / `SHOT saved WxH screen S in D ms` / `SHOT none: settings\|screen S` / `SHOT no frame in 1.5 s: built anyway` / `LATER failed: <예외>` | VehicleDash.shotLoad (시작, 별도 스레드) · shotSave (onStop) | 마지막 화면(`LastShot`, 12-20): 멈출 때 그 화면을 값 없이('—'·시계 없음) RGB 565로 `files/last_shot`에 두고, 다음 시작 때 키(화면·동기화 설정·언어·빌드·낮밤)와 크기가 같으면 창 배경으로 먼저 보인 뒤 계기판을 만든다. `D` = 멈출 때 메인에서 그린 시간. 첫 onResume은 창이 붙기 전이라 그림의 첫 프레임 리스너는 창이 붙을 때 단다(4.2는 붙기 전 OnDrawListener를 버림: 이슈 #14 그림만 남고 계기판 안 생김). 1.5초 안에 프레임이 없거나 그 전에 다시 resume되면 바로 만든다(`built anyway`, 0이 정상). 첫 프레임 뒤 늦은 시작 하나가 실패해도 나머지는 돈다(`LATER failed`, 0이 정상) | 시작·멈춤마다 1번, K88 D ≈ 50 ms, 실차 확인 남음 |
 | `STALL main <ms> ms, kept` (tag `VNDiag`) | DiagnosticApplication 감시 스레드(2 s마다 메인에 묻기) | 메인 스레드가 6 s 넘게 응답 없음 → 멈춤 기록 1개(`files/diagnostics/car-<ms>.txt`, 메인 스택+자기 로그 15줄). 크래시도 같은 곳에 `앱 꺼짐` 기록. 최근 5개·30일, 폰 연결 때 `{"crash":1,..}` 한 줄로 넘김(오류 자동 첨부, 12-11) | 0이어야 함 |
 | `NAVI dest route\|search sent` | VehicleDash (NaviDest.sink, 폰 연결 읽기 스레드) | 폰 내비 목적지(`{"cmd":"dest",..}`, 원작 7c68a868)를 순정 내비 수신기 `com.mnsoft.navi/.message.NaviOpenAPIRecevier`에 방송함. 정차 중·수신기 있음·2.5초 간격·같은 id 한 번일 때만. 길 안내 시작 여부는 모름 | 폰에서 보낼 때마다 1번 |

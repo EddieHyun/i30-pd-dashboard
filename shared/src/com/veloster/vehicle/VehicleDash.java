@@ -621,6 +621,8 @@ public final class VehicleDash extends View implements Runnable {
         applySound();
         fonts(a);
         ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
+        if(PitRenderer.thumbDisk==null){PitRenderer.thumbDisk=new ThumbDisk(new java.io.File(a.getCacheDir(),"thumbs"),String.valueOf(shotBuild(a)),6);   // 화면 list's previews; no file touched until the list opens (4-1). 6: ECO · NORMAL · SPORT, day and night
+            PitRenderer.thumbWake=new Runnable(){public void run(){VehicleDash d=current.get();if(d!=null)d.postInvalidate();}};}
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
             EcoCluster.vsAvg=p.getBoolean("eco_vsavg",false);EcoCluster.goal=EcoCluster.goalOk(p.getInt("eco_goal",0));
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
@@ -1034,9 +1036,13 @@ public final class VehicleDash extends View implements Runnable {
         d.syncOverlay();
     }
     private static long shotBuild=-1;
+    private static long shotBuild(android.content.Context c){
+        if(shotBuild<0)try{shotBuild=c.getPackageManager().getPackageInfo(c.getPackageName(),0).lastUpdateTime;}catch(Exception e){shotBuild=0;}
+        return shotBuild;
+    }
     /** This start's key: pit_vehicle_ui and ui_language as saved, this APK's install time, day / night as now. Main thread. */
     static int shotKey(android.content.Context c){
-        if(shotBuild<0)try{shotBuild=c.getPackageManager().getPackageInfo(c.getPackageName(),0).lastUpdateTime;}catch(Exception e){shotBuild=0;}
+        shotBuild(c);
         String lang;try{lang=c.getSharedPreferences("ui_language",0).getString("language","auto");}catch(ClassCastException e){lang="?";}
         return LastShot.key(c.getSharedPreferences("pit_vehicle_ui",0).getAll(),lang,shotBuild,DayNight.HOLD.night);
     }
@@ -1853,6 +1859,9 @@ public final class VehicleDash extends View implements Runnable {
         {CarEngine.CarState st=CarEngine.state;drawnLook=st==null?0:st.look;drawnAt=now;}
         // the page's own cost only (12-18 화면 전환 렉): the first frame of a new screen (its still layer and kept bitmaps baked), an
         // entrance's frames and a still re-bake raised drawCost, so a heavy page ran under its pace for some seconds after each switch
+        if(picker&&editing&&!fadeCapture){boolean want=renderer.previewsPending();ThumbDisk td=PitRenderer.thumbDisk;   // 화면 list: from its first frame to the last preview shown
+            if(want){if(listAt==0){listAt=now;listMax=0;}listMax=Math.max(listMax,lastFrameMs);}
+            else if(listAt>0){android.util.Log.i("VehicleDash","LIST previews shown "+(SystemClock.elapsedRealtime()-listAt)+" ms, longest frame "+(int)listMax+" ms, files read "+td.reads+" written "+td.writes);listAt=0;}}else listAt=0;
         if(!oneOff&&!renderer.baked)drawCost+=(lastFrameMs-drawCost)*.1f;
         if(introStart==0)introStart=now;
         long introEl=now-introStart;
@@ -1861,6 +1870,7 @@ public final class VehicleDash extends View implements Runnable {
         if(uiWait!=null&&!fadeCapture)post(uiWait);   // "ui" / "press": the frame with the settings rows recorded is drawn
         if(opening&&!fadeCapture){removeCallbacks(FLUSH);post(FLUSH);}   // 시작: the car data's later part after this first frame
     }
+    private long listAt;private float listMax;
     /** A colour change fades (Crossfade.look): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
     private final Crossfade fade=new Crossfade();private boolean fadeCapture;
     private final Crossfade.Old fadeOld=new Crossfade.Old(){public void draw(Canvas bc){fadeCapture=true;try{onDraw(bc);}finally{fadeCapture=false;}}};

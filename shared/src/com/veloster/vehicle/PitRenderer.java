@@ -64,7 +64,7 @@ public final class PitRenderer {
     private final NumText.Memo peakW=new NumText.Memo();   // peakTag(): apart, so 13 peaks do not push the titles out
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();   // fittedNumber: digit widths per size
     private final LambdaCluster mtSport=new LambdaCluster();
-    private final EcoCluster eco=ClusterRenderer.ECO;   // the engine's (its trip counts on CarEngine's tick)
+    private final EcoCluster eco=Example.on()?new EcoCluster():ClusterRenderer.ECO;   // the engine's (its trip counts on CarEngine's tick)
     private final TachoCluster tacho=new TachoCluster();
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 9종, 출력·토크): drawn here like 에코 and RPM. */
@@ -268,7 +268,7 @@ public final class PitRenderer {
     private final HeaderTabs header=new HeaderTabs();
     /** The tab strip VehicleDash hit-tests and scrolls; the same instance draws it. */
     public HeaderTabs header(){return header;}
-    private final DriveStats stats=CarEngine.stats;   // the engine's: runs are recorded on its tick, whatever is drawn
+    private final DriveStats stats=Example.on()?Example.stats():CarEngine.stats;   // the engine's: runs are recorded on its tick, whatever is drawn
     /** Session records (CarEngine's, fed on its tick whatever is on screen). */
     public DriveStats stats(){return stats;}
     private boolean symmetric;
@@ -517,12 +517,17 @@ public final class PitRenderer {
     }
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
     private int overviewKey(){
-        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+ovPeakGen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
+        int k=overviewShape(overviewLayout,profile);k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+ovPeakGen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
+        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;
+        return k;
+    }
+    /** Its cards alone (place, size, style, title): the same number in every run, for the kept previews (screenKey) too. */
+    private static int overviewShape(OverviewLayout overviewLayout,VehicleProfile profile){
+        int k=profile.trans.ordinal();
         for(int slot=0;slot<overviewLayout.count();slot++){int i=overviewLayout.signalAt(slot);k=k*31+i;
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
             k=k*31+(head?HEAD[overviewLayout.headIndex(i)]:UiText.t(Telemetry.name(i))).hashCode()+Telemetry.UNITS[i].hashCode();}
-        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;
         return k;
     }
     private boolean spP(){return stillLayer!=RaceRenderer.LIVE;}
@@ -613,7 +618,7 @@ public final class PitRenderer {
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){restyle();EcoCluster.drop();}
     /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
-    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);java.util.Arrays.fill(thumbAsk,null);maker=null;ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
     /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
     private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
@@ -1318,6 +1323,7 @@ public final class PitRenderer {
         float L=SettingsLayout.PANE_L,R=SettingsLayout.PANE_R,rh=SettingsLayout.SCREEN_ROW_H,top=SettingsLayout.TOP,bot=SettingsLayout.BOTTOM;
         boolean drag=dragRow>=0&&dragRow<ord.length;
         thumbBudget=1;   // one preview made a frame: each is a whole screen drawn small
+        thumbsLook();
         c.save();c.clipRect(L-6,top,800,bot);
         for(int p=0;p<ord.length;p++){
             float t=top+p*rh-settingsScroll;
@@ -1330,7 +1336,8 @@ public final class PitRenderer {
             box(c,L,ly-2,R,ly+1,BLUE);   // where it lands
             screenRow(c,dragRow,ord.length,ord[dragRow],dragY-rh/2,8,true);}
         c.restore();
-        for(int s:ord)if(thumbBudget<=0)break;else if(s>=0)thumb(s);   // a frame with none to make makes the next one down the list (the list redraws 10 a second)
+        for(int s:ord)if(thumbBudget<=0&&thumbDisk==null)break;else if(s>=0)thumb(s);   // every kept one asked for in the first frame; a frame with none to make makes the next one down the list (the list redraws 10 a second)
+        if(maker!=null&&!thumbsMissing(ord))maker=null;   // all there: the second renderer goes
         drawScrollHint(c,settingsScroll,SettingsLayout.maxScreenScroll());
         if(undoUntil>frameTime){float[] b=SettingsLayout.UNDO_BOX;   // 되돌리기 (VehicleDash.undoScreens)
             panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],0xff1c303b,BLUE);
@@ -1407,32 +1414,110 @@ public final class PitRenderer {
     private Telemetry thModel;
     private final GaugeLayout thGauge=new GaugeLayout();
     private final GraphLayout thGraph=new GraphLayout();
-    private int thumbPaint=-1;private Theme thumbTheme;
+    // ---- the pictures (owner 12-24): Example's values, never the car's, so one look gives one picture; kept by the app's cache
+    // folder (ThumbDisk) and in memory while the list or the settings are used. A second PitRenderer draws them: the
+    // screens keep their own state (needles, runs, trips), and what each kept for its picture goes at once.
+    /** The disk's previews (VehicleDash); null: the phone (its own list, Board) and the PC, drawn each run. */
+    static volatile ThumbDisk thumbDisk;
+    /** Runs when the disk answered (any thread): the list draws again. */
+    static volatile Runnable thumbWake;
+    private final ThumbDisk.Ask[] thumbAsk=new ThumbDisk.Ask[ClusterPicker.COUNT];
+    private final long[] thumbKey=new long[ClusterPicker.COUNT];private long thumbLook;
+    private PitRenderer maker;
+    /** What every preview follows, whatever the screen: the theme and accent on show, the paint, the plate, the language, the font,
+     *  B's day / night, the units, the car (fuel, gearbox, turbo, product), the redline and shift target, 토크 농담. A setting that changes
+     *  how a screen looks at rest belongs here, or in screenKey when it is one screen's: ThumbKeyTest. */
+    public static long lookKey(VehicleProfile p,int target){return ThumbDisk.mix(ThumbDisk.mix(styleKey(p,target),Theme.current().id),Theme.modeAccent());}
+    /** lookKey but the theme. */
+    private static long styleKey(VehicleProfile p,int target){
+        long h=ThumbDisk.mix(3,CarPaint.index());h=ThumbDisk.mix(h,PlatePixels.narrow);
+        h=ThumbDisk.mix(h,UiText.language());h=ThumbDisk.mix(h,fontKey());h=ThumbDisk.mix(h,Look.key());
+        h=ThumbDisk.mix(h,Telemetry.torqueUnit*100+Telemetry.gradeUnit*10+(ClusterKit.clock12?1:0));h=ThumbDisk.mix(h,RpmText.step);
+        h=ThumbDisk.mix(h,p.fuel.ordinal()*100+p.trans.ordinal()*10+(p.turbo?1:0));h=ThumbDisk.mix(h,CarModel.current().product);
+        h=ThumbDisk.mix(h,(long)p.redline<<20|target);
+        return ThumbDisk.mix(h,(PowerBand.onBars?1:0)+(RaceRenderer.powerLine?2:0));
+    }
+    /** What one screen's preview follows besides: its look or tab, its tiles, 에코's and 람다's choices, 음악's, the sky. */
+    public static long screenKey(int s,VehicleProfile p,OverviewLayout ov){
+        long h=ThumbDisk.mix(s,look(s));int l=s==ClusterPicker.F1?Tiles.F1:s==ClusterPicker.CLASSIC?Tiles.CLASSIC:s==ClusterPicker.TRIPLE?Tiles.TRIPLE:s==ClusterPicker.F1+PAGE_RACE?Tiles.RACE:s==ClusterPicker.F1+PAGE_RETRO?Tiles.RETRO:-1;
+        if(l>=0)for(int i=0;i<Tiles.picked[l].length;i++)h=ThumbDisk.mix(h,Tiles.signal(l,i,p));
+        if(s==ClusterPicker.TRIPLE)h=ThumbDisk.mix(h,look(ClusterPicker.TACHO));   // its dial wears RPM's look
+        if(s==ClusterPicker.POWER)h=ThumbDisk.mix(ThumbDisk.mix(h,VirtualDyno.massKg*1000L+VirtualDyno.kPct),VirtualDyno.sheetText());
+        if(s==ClusterPicker.ECO)h=ThumbDisk.mix(h,(EcoCluster.price(p)*1000L+EcoCluster.goal)*8+(EcoCluster.l100?1:0)+(EcoCluster.vsAvg?2:0)+(EcoCluster.coins?4:0));
+        if(s==ClusterPicker.MANUAL)h=ThumbDisk.mix(h,(LambdaCluster.downAlways?1:0)+(LambdaCluster.FACE!=null?2:0));   // its font is read off the UI thread
+        if(s==ClusterPicker.MUSIC)h=ThumbDisk.mix(h,(MusicCluster.full?1:0)+(AlbumColor.on?2:0)+MusicCluster.lyricSize*4);
+        if(pixelScreen(s))h=ThumbDisk.mix(h,Weather.skyId());
+        if(s==ClusterPicker.OVERVIEW)h=ThumbDisk.mix(h,overviewShape(ov,p));
+        return h;
+    }
+    private static Typeface fontOf;private static long fontIs;
+    /** The unit's font: the widths of a line of it (regular and bold), and the font list's and folder's dates (a new set of the same
+     *  widths). The app reads the font at its start, so once a run. */
+    private static long fontKey(){
+        if(fontOf!=null&&fontOf==Typeface.DEFAULT)return fontIs;
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);long h=5;p.setTextSize(200);
+        for(int b=0;b<2;b++){p.setTypeface(b==0?Typeface.DEFAULT:Typeface.DEFAULT_BOLD);h=ThumbDisk.mix(h,Float.floatToIntBits(p.measureText("RPM 0123456789 km/h 계기판")));h=ThumbDisk.mix(h,Float.floatToIntBits(p.measureText("ABCDEFGabcdefg 속도")));}
+        for(String f:new String[]{"/system/fonts","/system/etc/system_fonts.xml","/system/etc/fallback_fonts.xml","/system/etc/fonts.xml"})h=ThumbDisk.mix(h,new java.io.File(f).lastModified());
+        fontOf=Typeface.DEFAULT;return fontIs=h;
+    }
+    /** Once a frame of the list: another look now, every picture of the old one goes. */
+    private void thumbsLook(){
+        long l=lookKey(profile,shiftTarget);if(l==thumbLook)return;
+        thumbLook=l;java.util.Arrays.fill(thumbs,null);java.util.Arrays.fill(thumbAsk,null);ThumbDisk d=thumbDisk;if(d!=null)d.look(l);
+    }
+    /** Screen s's body (y 52..480) in w x h px, drawn into c with Example's values as it looks parked in the list: no NEW marks, no track. */
+    void picture(Canvas c,int s,float w,float h){
+        Bitmap art=ClusterKit.artwork;boolean drv=ClusterKit.driving,quiet=NewMarks.quiet;ShiftGuide.Cue sc=ClusterKit.shiftCue;int cold=ColdRpm.shown;
+        Example.on(true);NewMarks.quiet=true;ClusterKit.artwork=null;ClusterKit.driving=false;
+        try{
+            PitRenderer m=maker;if(m==null)m=maker=new PitRenderer();
+            if(m.thModel==null||m.profile!=profile||m.shiftFor!=shiftTarget){m.profile=profile;m.shiftFor=shiftTarget;m.thModel=Example.data(profile);}
+            CarEngine.CarState st=CarEngine.judge(m.thModel.snapshot(Example.NOW),profile,shiftTarget,Example.NOW);
+            m.samples=st.samples;m.shiftTarget=st.shiftTarget;m.cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;m.frameTime=Example.NOW;m.overviewLayout=overviewLayout;m.clock12=clock12;
+            c.save();c.scale(w/800f,h/428f);c.translate(0,-52);
+            try{m.drawBodyFor(c,s);}finally{c.restore();m.letGo(s);}
+        }finally{Example.on(false);NewMarks.quiet=quiet;ClusterKit.artwork=art;ClusterKit.driving=drv;ClusterKit.shiftCue=sc;ColdRpm.shown=cold;}
+    }
+    private int shiftFor;
+    /** What screen s kept to draw its one picture. */
+    private void letGo(int s){
+        int pg=s-ClusterPicker.F1;ClusterKit k=pg==PAGE_MANUAL?mtSport:pg==PAGE_ECO?eco:pg==PAGE_TACHO?tacho:pg==PAGE_PERFORMANCE?performanceRenderer:pg==PAGE_SHOW?showRenderer:pg==PAGE_RECORDS?recordsRenderer
+            :more(pg)!=null?more(pg):isCluster(pg)?clusterRenderer.kit(pg-PAGE_CLASSIC):null;
+        if(k!=null)k.trim();else if(pg==PAGE_CLASSIC)clusterRenderer.solidTrim();
+    }
     /** Settings → 화면 is open and a preview of a row is still to be made (one a frame): the list wants frames until then. */
     public boolean previewsPending(){
         if(themePreviewsPending())return true;
         if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return false;
-        for(int s:ClusterPicker.rows(order,hidden,fav))if(s>=0&&s<thumbs.length&&thumbs[s]==null)return true;
-        return false;
+        return thumbsMissing(ClusterPicker.rows(order,hidden,fav));
     }
+    private boolean thumbsMissing(int[] rows){for(int s:rows)if(s>=0&&s<thumbs.length&&thumbs[s]==null)return true;return false;}
     /** Previews still to be made this frame (drawScreenList); one made while scrolling stalled the frame 4 to 6 times over. */
     private int thumbBudget=1;
-    /** Mini preview of a screen: the real layout rendered small, cached. Null if it could not be drawn. */
+    /** Mini preview of a screen: the kept one (the disk asked once, meanwhile null), else the real layout rendered small and kept.
+     *  Null if it could not be drawn. */
     private Bitmap thumb(int s){
         if(s<0||s>=thumbs.length||thModel==null)return null;
-        if(thumbPaint!=CarPaint.index()||thumbTheme!=Theme.current()){for(int i=0;i<thumbs.length;i++)thumbs[i]=null;thumbPaint=CarPaint.index();thumbTheme=Theme.current();}
-        if(thumbs[s]==null&&thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||drag().ready())){thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
+        long key=screenKey(s,profile,overviewLayout);
+        if(thumbs[s]!=null&&thumbKey[s]!=key)thumbs[s]=null;   // its look, a tile: drawn again
+        ThumbDisk d=thumbDisk;boolean own=ownView(s-ClusterPicker.F1);   // a name and a line: not kept, not one of the frame's
+        if(thumbs[s]==null&&d!=null&&!own){ThumbDisk.Ask a=thumbAsk[s];
+            if(a==null||a.key!=key)a=thumbAsk[s]=d.ask("s"+s,key,thumbWake);
+            if(!a.done)return null;
+            if(a.b!=null){Bitmap b=a.b;a.b=null;if(b.getWidth()==TW&&b.getHeight()==TH){thumbs[s]=b;thumbKey[s]=key;}}}
+        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||makerDrag().ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
-                Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.ARGB_8888);
-                Canvas tc=new Canvas(b);tc.drawColor(T(BG));
-                tc.scale(TW/800f,TW/800f);tc.translate(0,-52);   // show the body (y 52..480) only
-                drawBodyFor(tc,s);
-                thumbs[s]=b;
+                Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.RGB_565);   // as it is kept: a stored one and a fresh one are the same px
+                Canvas tc=new Canvas(b);tc.drawColor(T(BG));if(own){tc.scale(TW/800f,TW/800f);tc.translate(0,-52);drawBodyFor(tc,s);}else picture(tc,s,TW,TW*428/800f);
+                thumbs[s]=b;thumbKey[s]=key;
+                if(d!=null&&!own&&(s!=ClusterPicker.ECO||!EcoCluster.coins||EcoCluster.CAR!=null))d.write("s"+s,key,b);   // 에코's car not read yet: this run's only
             }catch(Throwable e){thumbs[s]=null;}
         }
         return thumbs[s];
     }
-    /** Draw a given screen's body (no header) for its thumbnail, using the current frame's data. */
+    /** 드래그's pictures for its preview, read off this thread by the screen that draws it. */
+    private DragCluster makerDrag(){if(maker==null){Example.on(true);try{maker=new PitRenderer();}finally{Example.on(false);}}return maker.drag();}
+    /** Draw a given screen's body (no header) with the values set here (picture). */
     private void drawBodyFor(Canvas c,int s){boolean was=b(false);try{bodyFor(c,s);}finally{bBack(was);}}
     private void bodyFor(Canvas c,int s){
         if(s==ClusterPicker.GRAPHS)graphRenderer.draw(c,thModel,frameTime,thGraph);
@@ -2001,21 +2086,22 @@ public final class PitRenderer {
     }
     // 테마 pane preview (owner 12-14 안 A1): the picked theme on 레이스 · RPM · 게이지, or 레이스 in the ECO · NORMAL · SPORT themes.
     // Each is the screen's body drawn small in that theme (drawBodyFor, Theme.show for the call), kept until the theme it shows
-    // changes; one made a frame (thumbBudget, like the 화면 list), none while the pane is shut.
-    private final Bitmap[] themeThumbs=new Bitmap[3];private final Theme[] themeThumbOf=new Theme[3];private final int[] themeThumbScreen=new int[3];private int themeThumbPaint=-1;
+    // changes; one made a frame (thumbBudget, like the 화면 list), none while the pane is shut. Not on the disk: three, once a run.
+    private final Bitmap[] themeThumbs=new Bitmap[3];private final Theme[] themeThumbOf=new Theme[3];private final int[] themeThumbScreen=new int[3];private final long[] themeThumbKey=new long[3];
     private static final int[] THEME_PREV_SCREENS={ClusterPicker.F1+PAGE_RACE,ClusterPicker.F1+PAGE_TACHO,ClusterPicker.GAUGES};
     private Theme themePreviewOf(int k){return Theme.modeThemeOn?Theme.tab(k):Theme.chosen();}
     private int themePreviewScreen(int k){return Theme.modeThemeOn?THEME_PREV_SCREENS[0]:THEME_PREV_SCREENS[k];}
     private boolean themeThumbOk(int k){Bitmap b=themeThumbs[k];int[] sz=Theme.modeThemeOn?SettingsLayout.THEME_PREV_MODE:SettingsLayout.THEME_PREV[k];
-        return b!=null&&themeThumbOf[k]==themePreviewOf(k)&&themeThumbScreen[k]==themePreviewScreen(k)&&b.getWidth()==sz[0]&&b.getHeight()==sz[1]&&themeThumbPaint==CarPaint.index();}
+        return b!=null&&themeThumbOf[k]==themePreviewOf(k)&&themeThumbScreen[k]==themePreviewScreen(k)&&b.getWidth()==sz[0]&&b.getHeight()==sz[1]&&themeThumbKey[k]==themeKey(k);}
+    private long themeKey(int k){return ThumbDisk.mix(styleKey(profile,shiftTarget),screenKey(themePreviewScreen(k),profile,overviewLayout));}
     private Bitmap themeThumb(int k){
         if(themeThumbOk(k)||thumbBudget<=0||thModel==null)return themeThumbs[k];
         thumbBudget--;int[] sz=Theme.modeThemeOn?SettingsLayout.THEME_PREV_MODE:SettingsLayout.THEME_PREV[k];Theme th=themePreviewOf(k),was=Theme.shown();int s=themePreviewScreen(k);
         Bitmap b=themeThumbs[k];if(b==null||b.getWidth()!=sz[0]||b.getHeight()!=sz[1]){ClusterKit.recycle(b);b=Bitmap.createBitmap(sz[0],sz[1],Bitmap.Config.ARGB_8888);}
         Theme.show(th);
-        try{Canvas tc=new Canvas(b);tc.drawColor(T(BG));tc.save();tc.scale(sz[0]/800f,sz[1]/428f);tc.translate(0,-52);drawBodyFor(tc,s);tc.restore();   // the body (y 52..480), as the 화면 list
+        try{Canvas tc=new Canvas(b);tc.drawColor(T(BG));picture(tc,s,sz[0],sz[1]);   // the body (y 52..480), as the 화면 list
             float cw=Look.R_CARD;ring(tc,-cw,-cw,sz[0]+cw,sz[1]+cw,Look.R_CARD+cw/2,cw,Look.BG);   // B: the corners rounded (the pane's colour over them), once as it is made
-            themeThumbs[k]=b;themeThumbOf[k]=th;themeThumbScreen[k]=s;themeThumbPaint=CarPaint.index();}
+            themeThumbs[k]=b;themeThumbOf[k]=th;themeThumbScreen[k]=s;themeThumbKey[k]=themeKey(k);}
         catch(Throwable e){themeThumbs[k]=null;}
         finally{Theme.show(was);}
         return themeThumbs[k];
@@ -2026,7 +2112,7 @@ public final class PitRenderer {
         return false;
     }
     private void drawThemePreview(Canvas c){
-        thumbBudget=1;float l=SettingsLayout.PANE_L,t=SettingsLayout.TOP+SettingsLayout.THEME_BAR_H;
+        thumbBudget=1;if(maker!=null&&!themePreviewsPending())maker=null;float l=SettingsLayout.PANE_L,t=SettingsLayout.TOP+SettingsLayout.THEME_BAR_H;
         if(Theme.modeThemeOn){int[] sz=SettingsLayout.THEME_PREV_MODE;float step=(SettingsLayout.PANE_R-l-3*sz[0])/2+sz[0];
             for(int k=0;k<3;k++){float x=l+k*step;boolean on=k==themeTab;previewFrame(c,themeThumb(k),x,t,sz[0],sz[1],on);
                 fitted(c,THEME_TABS[k]+" · "+UiText.t(SettingsLayout.THEME_NAMES[themeIndex(Theme.tab(k))]),x,t+sz[1]+16,12,sz[0],on?BLUE:MUTED);}
