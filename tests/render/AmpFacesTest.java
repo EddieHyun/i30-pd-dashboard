@@ -152,6 +152,8 @@ public final class AmpFacesTest {
         for(int i=0;i<30;i++){t+=50;m=car(t);play(ms,"해안도로의 밤","Night Coast","/x/a",84000+i*50,t);r.setArtwork(a1);
             draw(r,m,t,ms.snapshot(t));r.deck().spectrum=music(t);music=draw(r,m,t,ms.snapshot(t));}
         write(music,"cas_music_n");
+        // the deck round a seated tape (owner 12-24): the lamp above, the head and the rollers below
+        check(bright(music,180,60,238,80)>100&&bright(music,180,302,240,320)>100,"the lamp and the head in sight with a tape in");
         // the lamps (their lit ink) at levels around each scale's red: -7.2, -5.9, -3.0, -1.2, -0.9 dB
         int[] heights={56,65,91,112,116};
         for(int k=0;k<5;k++){BufferedImage b=null;for(int i=0;i<30;i++){t+=50;r.deck().spectrum=steady(heights[k],t);b=draw(r,car(t),t,ms.snapshot(t));}
@@ -189,6 +191,7 @@ public final class AmpFacesTest {
         Bitmap b=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);b.eraseColor(fill);return b;}
     static BufferedImage draw(PitRenderer r,Telemetry m,long now,MediaState.Snapshot s){return NAmpTest.draw(r,m,now,s);}
     static boolean has(BufferedImage b,int c){return count(b,0,52,800,480,c)>0;}
+    static int bright(BufferedImage b,int l,int t,int r,int bt){int m=0;for(int y=t;y<bt;y++)for(int x=l;x<r;x++)m=Math.max(m,b.getRGB(x,y)>>16&255);return m;}
     static int count(BufferedImage b,int l,int t,int r,int bt,int c){int n=0;for(int y=t;y<bt;y++)for(int x=l;x<r;x++)if((b.getRGB(x,y)|0xff000000)==c)n++;return n;}
     static void write(BufferedImage b,String name)throws Exception{if(dump!=null)NAmpTest.write(b,dump,name+".png");}
 }

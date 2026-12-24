@@ -99,18 +99,7 @@ final class CassetteCluster extends ClusterKit {
         int[] ks=keys();
         if(panel==null||panelKeys!=ks.length){panel=recycle(panel);panel=faceplate(ks);panelKeys=ks.length;}
         blit(c,panel,0,0,800,428,0,52,800,480);
-        // Keep the tape, its insertion travel and both reels in the shell's native coordinates.
-        c.save();
-        c.translate(5,31);
-        c.scale(.75f,.75f);
-        float drop=-298*Math.max(entryLift,lift);
-        c.clipRect(24,61,520,356);
-        if(drop<0)well(c,349+drop);
-        if(drop>-292){
-            c.translate(0,drop);
-            drawTape(c);
-        }
-        c.restore();
+        cartridge(c,Math.max(entryLift,lift));
         int pressed=motion.playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
         for(int j=0;j<ks.length;j++)key(c,ks[j],kx(ks.length,j),ks[j]==pressed||ks[j]==tapKey&&now<tapUntil);
         if(carVu()){
@@ -162,15 +151,12 @@ final class CassetteCluster extends ClusterKit {
         for(int y=54;y<477;y+=2)fill(c,0,y,800,y+1,y%6==0?0x07ffffff:0x10000000);
         line(c,0,53,800,53,2,0xff888b8b);
         line(c,0,477,800,477,2,0xff101112);
-        line(c,406,65,406,465,1,0xff131517);
-        line(c,407,65,407,465,1,0xff555759);
-        round(c,17,70,401,308,7,0xff676969);
-        round(c,17,69,401,306,7,0xff111214);
-        outline(c,22,74,396,300,5,2,0xff020303);
-        round(c,23,75,395,299,5,0xff090807);
-        line(c,34,302,384,302,1,0xff373837);
+        int seam=pocket==null?65:325;
+        line(c,406,seam,406,465,1,0xff131517);
+        line(c,407,seam,407,465,1,0xff555759);
+        well(c);
         for(int j=0;j<ks.length;j++)
-            bold(c,KEYS[ks[j]],kx(ks.length,j)+KEY_WIDTH/2,334,13,SILVER,Paint.Align.CENTER);
+            bold(c,KEYS[ks[j]],kx(ks.length,j)+KEY_WIDTH/2,339,13,SILVER,Paint.Align.CENTER);
         round(c,18,345,401,459,6,0xff646465);
         round(c,18,344,401,457,6,0xff101113);
         round(c,21,347,398,454,5,0xff050506);
@@ -184,15 +170,42 @@ final class CassetteCluster extends ClusterKit {
         return plate;
     }
 
-    /** The pocket is fixed. The spindles travel with the cassette. */
-    private void well(Canvas c,float edge){
-        if(pocket!=null)blit(c,pocket,0,0,480,282,27,61,520,356);
-        else round(c,27,61,520,356,8,0xff151516);
-        // Darken the pocket under the translucent shell before switching to the seated face.
-        if(edge>325)fill(c,27,61,520,356,(Math.round((edge-325)*255/24)<<24)|0x090807);
-        // Narrow contact shadow follows the leading edge down the slot.
-        fill(c,40,edge,508,Math.min(350,edge+12),0x44000000);
-        fill(c,40,edge,508,Math.min(350,edge+5),0x66000000);
+    /** The pocket, baked into the panel (from upstream 576937e8, dimmed: owner 12-24): cut in pieces round the tape's
+     *  360 x 211.5, so the lamp, the side guides, the head and the rollers stay in sight with a tape in. */
+    private void well(Canvas c){
+        if(pocket==null){   // the phone has no photo to show round the tape: a narrow bezel
+            round(c,17,70,401,308,7,0xff676969);
+            round(c,17,69,401,306,7,0xff111214);
+            outline(c,22,74,396,300,5,2,0xff020303);
+            round(c,23,75,395,299,5,0xff090807);
+            line(c,34,302,384,302,1,0xff373837);
+            return;
+        }
+        round(c,8,55,411,324,6,0xff676969);
+        round(c,8,55,411,322,6,0xff111214);
+        int[] sx={0,52,120,360,428,480},dx={12,36,116,305,383,407};
+        int[] sy={0,28,89,166,218},dy={59,81,149,209,267};
+        for(int y=0;y<sy.length-1;y++)for(int x=0;x<sx.length-1;x++)
+            blit(c,pocket,sx[x],sy[y],sx[x+1]-sx[x],sy[y+1]-sy[y],dx[x],dy[y],dx[x+1],dy[y+1]);
+        // One middle strip, so both pinch rollers keep their shape.
+        blit(c,pocket,0,218,52,64,12,267,36,320);
+        blit(c,pocket,52,218,376,64,36,267,383,320);
+        blit(c,pocket,428,218,52,64,383,267,407,320);
+        fill(c,12,59,407,320,0x70090807);
+    }
+    /** The tape, its insertion travel and both reels in the shell's native coordinates, over the baked pocket. */
+    private void cartridge(Canvas c,float raised){
+        float drop=-298*raised;
+        if(drop<=-292)return;
+        c.save();
+        c.clipRect(23,pocket==null?77:81,395,301);
+        c.translate(5,31);
+        c.scale(.75f,.75f);
+        c.translate(0,drop);
+        fill(c,42,346,506,356,0x44000000);   // its shadow under the leading edge
+        fill(c,42,346,506,352,0x66000000);
+        drawTape(c);
+        c.restore();
     }
 
     private void counter(Canvas c,boolean has,boolean known){

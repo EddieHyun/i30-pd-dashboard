@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1224n] 2026-12-24
+카세트: 테이프가 있어도 보이는 데크 조명 · 헤드 · 롤러 (원작) | Cassette: deck lamp and rollers beside the tape (upstream)
+
 [car test-1224m] 2026-12-24
 워프 · 쇼 · 엔진: 새 모습, 속도 · RPM 크게 | Warp, Show, Engine: new looks, larger speed and RPM
 워프 · 쇼 · 엔진: 밤에는 한 단계 어둡게 | Warp, Show, Engine: a step dimmer at night
