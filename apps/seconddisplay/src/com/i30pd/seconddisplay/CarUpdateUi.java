@@ -175,9 +175,11 @@ final class CarUpdateUi {
     }
     /** 업데이트's top rows of the car (owner 12-10, never folded): 속도 측정 (취소 while it runs, how far under it), and the line
      *  gaps of a send or test under way. */
+    static final boolean SPEED_PROBE=true;   // 속도 측정's button: hidden in 정식 (false there, owner 12-21)
     void probeRows(List<String> it,List<Runnable> ac){
         final boolean busy=busy(),on=busy&&"probe".equals(job);
-        if(a.link==null)put(it,ac,"⊘ 속도 측정: 차 연결 없음",null);
+        if(!SPEED_PROBE){}
+        else if(a.link==null)put(it,ac,"⊘ 속도 측정: 차 연결 없음",null);
         else if(on){put(it,ac,"속도 측정: 취소",new Runnable(){public void run(){cancelProbe();}});put(it,ac,"· "+progress(),null);}
         else put(it,ac,"속도 측정: "+(speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
         final boolean pre=a.prefs.getBoolean("car_presend",true);   // 미리 보내기 (B1)

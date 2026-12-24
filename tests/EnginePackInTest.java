@@ -9,7 +9,7 @@ public final class EnginePackInTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static String r(String a){int i=a.indexOf("\"r\":\"");return a.substring(i+5,a.indexOf('"',i+5));}
     static long got(String a){int i=a.indexOf("\"got\":");if(i<0)return -1;int e=i+6;while(e<a.length()&&Character.isDigit(a.charAt(e)))e++;return Long.parseLong(a.substring(i+6,e));}
-    public static void main(String[] args){
+    public static void main(String[] args){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;
         File dir=new File(System.getProperty("java.io.tmpdir"),"vn-packin-"+System.nanoTime());check(dir.mkdirs(),"folder");
         try{
             check(r(CarOutlet.command("{\"cmd\":\"pack\",\"a\":\"ask\"}")).equals("busy"),"no folder yet: busy");
