@@ -6,7 +6,7 @@
     env: '내 기기', usbc: '노트북에 작은 USB-C 구멍만 있음', envName: { win: 'Windows', phone: '안드로이드 폰', mac: '맥', linux: '리눅스' },
     copied: s => `"${s}" 복사됨. 차 화면에는 직접 입력합니다.`, nocopy: '이 브라우저는 복사가 안 됩니다. 보이는 그대로 입력하세요.', sent: '보냄',
     next: '다음', nextBar: '다음', done: '설치 끝', zoomIn: '확대', zoomOut: '축소', reset: '처음 모습', load: '3D로 보기', hint: '좌우로 끌면 돌아갑니다. 키보드는 ← →, 확대 + −',
-    tryIt: '그림에서 연습', tryLeft: n => `왼쪽 아래 ${n} / 5`, tryRight: '이제 오른쪽 아래 1번', tryOk: '맞습니다. 차에서는 암호 창이 뜹니다. 2026년은 0567', tryMore: '5번에서 멈추고 오른쪽 아래 1번. 다시', tryEarly: '왼쪽 아래 5번이 먼저. 다시', tryWrong: '목록 말고 내용 칸의 왼쪽 아래', tryLate: '10초 지남. 다시', left: '왼쪽 아래', right: '오른쪽 아래',
+    tryIt: '그림에서 연습', tryLeft: n => `왼쪽 아래 ${n} / 5`, tryRight: '이제 오른쪽 아래 1번', tryOk: '맞습니다. 차에서는 암호 창이 뜹니다. 2026년은 0567', tryMore: '5번에서 멈추고 오른쪽 아래 1번. 다시', tryEarly: '왼쪽 아래 5번이 먼저. 다시', tryWrong: '목록 말고 내용 칸의 왼쪽 아래', tryLate: '3초 지남. 다시', left: '왼쪽 아래', right: '오른쪽 아래',
     lab: { ok: 'A–A 이 케이블', no: 'C–C 안 됨', ad: (p) => p ? 'OTG 젠더' : '변환 젠더', port: '차 USB 단자 →', dev: p => p ? '폰' : '노트북' },
     scr: { carScreen: '차 화면', phoneApp: 'i30 PD 설치', install: '설치', done: '완료' },
     cable: { all: ['둘 비교', '양쪽 다 넓적한 USB-A여야 합니다.'], a: ['USB-A 끝', '넓적한 네모. 안에 흰 플라스틱과 금색 접점 4개.'], c: ['USB-C 끝', '작은 타원형. 이 케이블은 차를 못 알아봅니다.'], ad: ['젠더', 'USB-C 쪽은 기기에, 넓적한 구멍에는 케이블을.'] },
@@ -17,7 +17,7 @@
     env: 'My device', usbc: 'My laptop only has small USB-C ports', envName: { win: 'Windows', phone: 'Android phone', mac: 'Mac', linux: 'Linux' },
     copied: s => `"${s}" copied. On the car screen you type it in.`, nocopy: "This browser can't copy. Type it exactly as shown.", sent: 'Sent',
     next: 'Next', nextBar: 'Next', done: 'All done', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset view', load: 'View in 3D', hint: 'Drag sideways to turn. Keyboard: ← →, zoom + −',
-    tryIt: 'Practise on the picture', tryLeft: n => `Bottom left ${n} / 5`, tryRight: 'Now bottom right, once', tryOk: 'Correct. In the car a password box opens. For 2026: 0567', tryMore: 'Stop at 5, then bottom right once. Again', tryEarly: 'Bottom left 5 times first. Again', tryWrong: 'Not the list: bottom left of the content area', tryLate: '10 seconds passed. Again', left: 'Bottom left', right: 'Bottom right',
+    tryIt: 'Practise on the picture', tryLeft: n => `Bottom left ${n} / 5`, tryRight: 'Now bottom right, once', tryOk: 'Correct. In the car a password box opens. For 2026: 0567', tryMore: 'Stop at 5, then bottom right once. Again', tryEarly: 'Bottom left 5 times first. Again', tryWrong: 'Not the list: bottom left of the content area', tryLate: '3 seconds passed. Again', left: 'Bottom left', right: 'Bottom right',
     lab: { ok: 'A–A this cable', no: 'C–C no', ad: p => p ? 'OTG adapter' : 'Adapter', port: 'Car USB port →', dev: p => p ? 'Phone' : 'Laptop' },
     scr: { carScreen: 'Car screen', phoneApp: 'i30 PD', install: '설치', done: '완료' },
     cable: { all: ['Compare', 'Both ends must be the wide USB-A.'], a: ['USB-A end', 'Wide rectangle: white plastic and 4 gold contacts inside.'], c: ['USB-C end', "Small oval. With this cable the car isn't detected."], ad: ['Adapter', 'USB-C side into the device, cable into the wide opening.'] },
@@ -76,7 +76,7 @@
   {
     const svg = $('#s1 svg'), out = el('span', { role: 'status', textContent: T.tryIt }); let n = 0, t0 = 0;
     const hit = where => {
-      const now = Date.now(); if (n && now - t0 > 10000) { n = 0; out.textContent = T.tryLate; return; }
+      const now = Date.now(); if (n && now - t0 > 3000) { n = 0; out.textContent = T.tryLate; return; }
       if (where === 'list') { out.textContent = T.tryWrong; return; }
       if (where === 'L') { if (!n) t0 = now; n++; out.textContent = n > 5 ? T.tryMore : n === 5 ? T.tryRight : T.tryLeft(n); if (n > 5) n = 0; return; }
       out.textContent = n === 5 ? T.tryOk : T.tryEarly; n = 0;
