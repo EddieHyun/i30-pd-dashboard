@@ -126,6 +126,8 @@ public final class NewMarks {
         if(x.kind==CAT)return true;
         for(int p=0,n=SettingsLayout.count(x.a);p<n;p++)if(SettingsLayout.row(x.a,p)==x.b)return true;
         return false;}
+    /** Whether a mark is left at all. */
+    public static boolean any(){return left.length>0;}
     /** Header tab of screen s. */
     public static boolean tab(int s){for(Left x:left)if(x.kind==SCREEN&&x.a==s)return true;return false;}
     /** Screen s in the list: itself, or something in it. */
@@ -144,7 +146,11 @@ public final class NewMarks {
     // ---- opened ---------------------------------------------------------------------------------------------------
     /** What is on the display: screen and its look (-1: none of the dashboard's), or over it the list, or the settings at
      *  category cat (-1: none open). off: the screens switched off. */
-    public static void tick(int screen,int look,boolean list,boolean settings,int cat,long off){hidden=off;if(left.length>0)seen(screen,look,list,settings,cat);}
+    public static void tick(int screen,int look,boolean list,boolean settings,int cat,long off){hidden=off;if(left.length==0)return;
+        // the same display as the frame before: nothing to look for (0.07 ms a frame on K88 with every mark left, 12-24)
+        long k=((((off*31+screen)*31+look)*31+cat)*31+version)*8+(list?1:0)+(settings?2:0)+(SettingsLayout.diesel?4:0);if(k==ticked)return;
+        seen(screen,look,list,settings,cat);ticked=k;}
+    private static long ticked;
     private static synchronized void seen(int screen,int look,boolean list,boolean settings,int cat){
         boolean change=false;int gone=0;Left[] l=left;
         for(int i=0;i<l.length;i++){Left x=l[i];boolean drop=false;

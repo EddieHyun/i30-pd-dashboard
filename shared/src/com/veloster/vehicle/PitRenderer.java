@@ -584,7 +584,19 @@ public final class PitRenderer {
         }
         cellRect.set(0,52,800,480);c.drawBitmap(backdrop,null,cellRect,null);
         if(editing&&settingsCat!=SettingsLayout.DONE&&SettingsLayout.shown(settingsCat)){boolean was=b(true);try{catCell(c,settingsCat,true);}finally{bBack(was);}}
-        if(editing)for(int i=0;i<SettingsLayout.CATS.length;i++)if(i!=settingsCat&&NewMarks.cat(i))NewMarks.draw(c,paint,SettingsLayout.CAT_L+SettingsLayout.CAT_W+4,SettingsLayout.catTop(i)+SettingsLayout.CAT_H/2,1);   // live, not in the backdrop: one that goes would bake the page under it again
+        if(editing&&NewMarks.any())newPills(c,width,height-hh,k);
+    }
+    /** The categories' NEW pills in one small still bitmap, made again only when a mark goes, another category opens or the look
+     *  changes: drawn each frame they took 0.2-0.3 ms of a scroll on K88 (12-24). Not in the backdrop: one that goes would bake the
+     *  page under it again. */
+    private Bitmap pills;private int pillsKey;private boolean pillsOn;
+    private void newPills(Canvas c,int width,int height,int look){
+        int k=(look*31+NewMarks.version)*31+settingsCat*2+(SettingsLayout.diesel?1:0);
+        float sx=width/800f,r=SettingsLayout.CAT_L+SettingsLayout.CAT_W+4;int l=(int)((r-NewMarks.W)*sx)-1,w=(int)Math.ceil(r*sx)+1-l;
+        if(pills==null||k!=pillsKey){pillsKey=k;pillsOn=false;
+            pills=canvasBitmap(pills,w,Math.max(1,height));Canvas b=new Canvas(pills);b.translate(-l,0);b.scale(sx,height/428f);b.translate(0,-52);
+            for(int i=0;i<SettingsLayout.CATS.length;i++)if(i!=settingsCat&&NewMarks.cat(i)){pillsOn=true;NewMarks.draw(b,paint,r,SettingsLayout.catTop(i)+SettingsLayout.CAT_H/2,1);}}
+        if(pillsOn){cellRect.set(l/sx,52,(l+w)/sx,480);c.drawBitmap(pills,null,cellRect,null);}
     }
     // Page background and header strip, painted into two bitmaps and repainted only when they change. On Android 4.2's
     // GPU renderer each drawPath (every chamfered tab and its outline: ~50 a frame) is rasterised on the UI thread every
@@ -601,7 +613,7 @@ public final class PitRenderer {
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){restyle();EcoCluster.drop();}
     /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
-    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
     /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
     private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
