@@ -1079,6 +1079,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.42] 2026-12-24
+음악 화면 세로: 큰 가사, 아래 버튼 다섯 개 | Music upright: large lyrics, buttons at the foot
+가사 없는 곡: 표지를 화면 폭까지 | No lyrics: cover as wide as the phone
+가사 전체 화면 세로: 닫기 · 설정 버튼 아래로 | Full lyrics upright: close, settings at the foot
+고침: 음악 세로 양옆 빈 띠, 차 정보를 가리던 재생 바 | Fixed: music side bands, replay bar over car values
+
 [phone 2.41] 2026-12-24
 전체 조망 배터리 칸: 충전율 · 전류 · 온도를 전압 아래에 | Overview battery card: charge, current, temp added
 차 플로팅 설정에 새 값 배터리 종합 | Car floating settings: new Battery, all value
