@@ -25,13 +25,15 @@ final class PageCeremony {
      *  or 26 px to the left (그래프 · 기록 · 택시), back in place by t .46. 드래그 · 카세트 · 레트로 9종 move on their own. Ends in finish(). */
     void begin(Canvas c,int screen,float t){
         c.save();
-        boolean tall=PlateKit.port;c.clipRect(0,52,800,tall?2000:480);
+        boolean tall=PlateKit.port;c.clipRect(0,52,800,tall?2000:foot(screen));
         if(screen==DRAG||screen==CASSETTE||screen==RETRO||screen==ClusterPicker.TRIPLE)return;
         float travel=DashMotion.remaining(t,0,.46f);
         if(screen==ClusterPicker.GRAPHS||screen==ClusterPicker.TAXI||screen==6)c.translate(-26*travel,0);   // 6: 기록
         else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),(tall?730:266)*(1-z));c.scale(z,z);}   // 21: 워프
     }
 
+    /** The body's foot: the car's 480, or 가사 전체 화면's own in the phone's shape. */
+    private static float foot(int screen){return screen==ClusterPicker.MUSIC&&MusicCluster.full?52+MusicCluster.bodyH:480;}
     /** 폰 세로 (PlateKit.port): each card's top edge {left, right, y}, in the order the phone has them. */
     private static final float[][] PORT_PERF={{26,774,58},{26,774,546},{26,774,858},{26,774,1126}},
         PORT_RECORDS={{26,774,58},{26,380,388},{420,774,388},{26,380,690},{420,774,690},{26,774,992}};
@@ -40,7 +42,7 @@ final class PageCeremony {
         accent=Theme.current().accent|0xff000000;{int m=Theme.modeAccent();if(m!=0)accent=0xff000000|m;}
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
-        if(t<.3f&&screen!=DRAG)box(c,0,52,800,PlateKit.port?2000:480,Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
+        if(t<.3f&&screen!=DRAG)box(c,0,52,800,PlateKit.port?2000:foot(screen),Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
         boolean port=PlateKit.port;float y0=port?52:0;   // 폰 세로's 쇼, 엔진 and 워프 have their 0 at the body's top (PlateKit.byH)
         if(port&&(screen==4||screen==6)){float[][] e=screen==4?PORT_PERF:PORT_RECORDS;for(int i=0;i<e.length;i++)rails(c,e[i][0],e[i][1],e[i][2],delay(t,.05f*i),accent);c.restore();return;}
         int look=PitRenderer.look(screen);
@@ -163,6 +165,7 @@ final class PageCeremony {
                 scan(c,20,92,555,455,delay(t,.15f),accent);
                 break;
             case ClusterPicker.MUSIC:
+                if(MusicCluster.full){float u=MusicCluster.uk;rails(c,24,776,52+56*u,t,accent);break;}   // 가사 전체 화면: along its progress line
                 glint(c,17,53,287,332,delay(t,.1f));
                 rails(c,300,780,363,t,accent);
                 break;

@@ -341,7 +341,7 @@ final class Board extends View {
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
-        String k=ThumbCache.key(pg,getWidth(),getHeight(),PitRenderer.look(pg.screen))+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
+        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH&&pg.screen==ClusterPicker.MUSIC&&PitRenderer.musicFull()?1:PitRenderer.look(pg.screen))+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
         if(b==null&&thumbDir!=null&&!notOnDisk.contains(k)){b=readThumb(k);if(b!=null)thumbCache.put(k,b);else notOnDisk.add(k);}
         if(b==null&&thumbWant==null&&!k.equals(neonWait)){thumbWant=pg;thumbWantKey=k;}
         return b;}};
@@ -442,7 +442,8 @@ final class Board extends View {
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
         if(ovEdit&&!shooting&&pg.screen==0)h-=Math.round(OV_BAR*dp);   // 조망 편집: every card above the bar, its chips in reach
-        if(w>h&&(pg.screen==ClusterPicker.MUSIC||pg.screen==ClusterPicker.TAXI)&&replayBarOn()&&replayBar.top()>bar())h=Math.min(h,Math.round(replayBar.top()-bar()));   // 재생 중 가로 음악 · 택시: their buttons (◀◀ ▶ ▶▶, 운행 시작) above the 재생 바 the whole replay (12-17: under it)
+        boolean mf=pg.screen==ClusterPicker.MUSIC&&PitRenderer.musicFull();   // 가사 전체 화면
+        if((w>h&&(pg.screen==ClusterPicker.MUSIC||pg.screen==ClusterPicker.TAXI)||mf)&&replayBarOn()&&replayBar.top()>bar())h=Math.min(h,Math.round(replayBar.top()-bar()));   // 재생 중 가로 음악 · 택시: their buttons (◀◀ ▶ ▶▶, 운행 시작) above the 재생 바 the whole replay (12-17: under it)
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
@@ -451,17 +452,19 @@ final class Board extends View {
                 dst.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);c.save();c.clipRect(0,0,w,h);c.drawBitmap(st,null,dst,cutPaint);c.restore();}
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
-        int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
+        int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);boolean own=mf||Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
         int pad=h>w&&!own&&pg.screen==ClusterPicker.TAXI?Math.round(14*dp):0;   // 세로 택시: the pieces end over the page dots (12 to 4 dp from the bottom), the radio's frame no longer under them (item 362)
         float ct=pg.screen==0?Math.max(0,safe[1]-bar()):0;   // 전체 조망 fills to the edges: its cards clear of a notch or hole (the bar already is)
-        java.util.List<float[]> ps=pg.screen==0?Pages.moved(Pages.placeOwn(pg,w-safe[0]-safe[2],h-ct,sub),safe[0],ct,w,h):own?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h-pad,sub),w,h-pad,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
+        float ft=mf?Math.max(0,safe[1]-bar()):0;
+        if(mf)PitRenderer.musicShape(Pages.fullBody(w-safe[0]-safe[2],h-ft),h>w);
+        java.util.List<float[]> ps=mf?Pages.full(w,h,safe[0],ft,safe[2]):pg.screen==0?Pages.moved(Pages.placeOwn(pg,w-safe[0]-safe[2],h-ct,sub),safe[0],ct,w,h):own?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h-pad,sub),w,h-pad,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(pad>0)for(int i=ps.size()-1;i>=0;i--){float[] o=ps.get(i);if(o[8]==0){o[7]=h-o[5];break;}}   // the last row's band to the edge under them (the corner piece can fall off the recording: black at 720 x 1280)
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23||Pages.lit(pg.screen,w,h)){pixelDash(c,pg,ps,w,h,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
         if(pg.screen==ClusterPicker.CLASSIC){boolean cut=false;for(float[] o:ps)cut|=o[8]==0&&o[1]>380&&Math.abs(o[0]+o[2]-400)<1;com.veloster.vehicle.ClusterRenderer.split=cut;}   // 입체: the bottom rows in two modules where the page cuts them
         neonK=k;   // 네온 드라이브's car is baked at the largest piece's px, not the picture's (capped at 1600 wide)
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
-        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;float tall=own?Pages.tall(pg.screen,w,h):480;int th=tall>480?Math.round(k*tall):bh;   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 세로: drawn taller than the car's screen
+        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;float tall=own?Pages.tall(pg.screen,w,h):480;int th=mf?Math.round(k*(Pages.HEADER+ps.get(ps.size()-1)[3])):tall>480?Math.round(k*tall):bh;   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 세로: drawn taller than the car's screen
         if(android.os.Build.VERSION.SDK_INT>=23){
             // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
             // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
@@ -729,9 +732,12 @@ final class Board extends View {
     private boolean musicTap(float x,float y){
         float[] s=musicAt(x,y);PitRenderer r=renderers.get(ClusterPicker.MUSIC);if(s==null||r==null)return false;
         int k=r.phoneMusicTap(s[0],s[1]);if(k==PitRenderer.MISS)return false;
-        if(k==PitRenderer.TOOK)musicSend();else if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");else a.send(Frame.media(k));
+        if(k==PitRenderer.TOOK){if(PitRenderer.musicFullEdited()){a.prefs.edit().putBoolean(PitRenderer.MUSIC_FULL,PitRenderer.musicFull()).apply();recDirty=true;}   // 가사 전체 화면: this phone's own, never sent
+            musicSend();}else if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");else a.send(Frame.media(k));
         invalidate();return true;
     }
+    /** On 가사 전체 화면's ⛶ or gear, which reach into the hidden bar's edge. */
+    private boolean musicKey(float x,float y){float[] s=PitRenderer.musicFull()?musicAt(x,y):null;return s!=null&&PitRenderer.musicKey(s[0],s[1]);}
     /** Where (x, y) on the 음악 page is on the car's 800 x 480 screen (through the pieces placed), or null. */
     private float[] musicAt(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
@@ -963,7 +969,7 @@ final class Board extends View {
             musicDir=s==null||r==null?0:r.musicHoldDir(s[0],s[1]);if(musicDir!=0)postDelayed(musicHold,450);}
         else if(!touching){removeCallbacks(musicHold);musicDir=0;}
         if(barHide&&!hud&&!listOpen){long now=SystemClock.uptimeMillis();   // 상단바 숨기기: the top edge brings the bar, not the page under it
-            if(act==MotionEvent.ACTION_DOWN)barPull=!barOn(now)&&e.getY()<safe[1]+28*dp;
+            if(act==MotionEvent.ACTION_DOWN)barPull=!barOn(now)&&e.getY()<safe[1]+28*dp&&!musicKey(e.getX(),e.getY());
             if(barPull){if(act==MotionEvent.ACTION_DOWN||act==MotionEvent.ACTION_UP)barPeek();return true;}
             if(act==MotionEvent.ACTION_DOWN&&barOn(now)&&e.getY()<barPx)barPeek();}   // a touch on it: 3 s more
         if(listOpen&&listEdit&&dragTouch(e))return true;

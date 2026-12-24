@@ -540,7 +540,8 @@ public final class VehicleDash extends View implements Runnable {
     private int musicDir;private boolean musicHeld;static final long MUSIC_REPEAT_MS=150;
     private final Runnable musicHold=new Runnable(){public void run(){if(musicDir==0)return;musicHeld=true;renderer.musicStep(musicDir);saveMusic();invalidate();postDelayed(this,MUSIC_REPEAT_MS);}};
     /** The 음악 screen's own settings into pit_vehicle_ui (the outlet tells the phone: CarOutlet.SYNC). */
-    private void saveMusic(){if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).putInt("lyric_color",AlbumColor.on?0:1).apply();}
+    private void saveMusic(){if(PitRenderer.musicFullEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean(PitRenderer.MUSIC_FULL,MusicCluster.full).apply();   // 가사 전체 화면: the car's own, not in SYNC
+        if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).putInt("lyric_color",AlbumColor.on?0:1).apply();}
     private void saveEco(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("eco_coins",EcoCluster.coins).putBoolean("eco_l100",EcoCluster.l100).putBoolean("eco_vsavg",EcoCluster.vsAvg).putInt("eco_goal",EcoCluster.goal)
         .putInt("eco_grade",EcoCluster.grade).putInt("eco_price_0",EcoCluster.prices[0]).putInt("eco_price_1",EcoCluster.prices[1]).putInt("eco_price_2",EcoCluster.prices[2]).putBoolean("eco_hint_done",EcoCluster.hintDone).putBoolean("eco_coin_sound",EcoCluster.coinSound).apply();}
     /** A 에코 picture from res/raw (PNG), or null. */
@@ -1272,6 +1273,7 @@ public final class VehicleDash extends View implements Runnable {
         try{MusicCluster.lyricSize=LyricLayout.clean(p.getInt("lyric_size",1));}catch(ClassCastException e){MusicCluster.lyricSize=1;}   // 음악 화면 가사 글씨: here, so a phone edit (startIfOn) puts it in place too
         try{if(p.contains("lyric_size")&&!p.getBoolean("lyric_size_v2",false)){MusicCluster.lyricSize=MusicCluster.fromOld(MusicCluster.lyricSize);   // a size picked on the old steps (owner 12-12): the same size on the new
             p.edit().putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).apply();}}catch(ClassCastException e){/* as read */}
+        try{MusicCluster.full=p.getBoolean(PitRenderer.MUSIC_FULL,false);}catch(ClassCastException e){MusicCluster.full=false;}   // 가사 전체 화면 (owner 12-24): off until opened
         try{LyricSync.load(p.getString(LyricSync.KEY,""));}catch(ClassCastException e){LyricSync.load("");}   // 가사 싱크 per track (owner 12-12): here too, so a phone edit takes
         try{AlbumColor.on=p.getInt("lyric_color",0)!=1;}catch(ClassCastException e){AlbumColor.on=true;}   // 음악 화면 색 (음악 화면 and the floating 가사, not the lyrics): 0 앨범 아트, 1 테마
         FloatPanel.keepWayBack();
@@ -2233,6 +2235,8 @@ public final class VehicleDash extends View implements Runnable {
             if(verb.equals("music")){String[] a=cmd.trim().substring(5).trim().split("\\|");String artist=a.length>1?a[0]:"",title=a.length>1?a[1]:a[0];
                 int sec=a.length>2?Integer.parseInt(a[2].trim()):200;mediaState.mode(0x36);mediaState.update(1,true,title,true,artist,true,0,true,sec*1000,false,now);mediaState.playback(1,1);
                 if(a.length>3&&a[3].trim().length()>0)mediaState.artwork(1,true,a[3].trim(),null,false);   // 넷째 칸: album art file (/sdcard/…), read as a stock app's art URI
+                if(a.length>4)try{java.io.File f=new java.io.File(a[4].trim());byte[] b=new byte[(int)Math.min(f.length(),65536)];java.io.DataInputStream in=new java.io.DataInputStream(new java.io.FileInputStream(f));try{in.readFully(b);}finally{in.close();}   // 다섯째 칸: made-up lyrics, an LRC file (none: 가사 없음); not kept
+                    Lrc l=Lrc.parse(new String(b,"UTF-8"));mediaState.lyrics(ArtCache.key(artist,title),l==null?Lrc.NONE:l);}catch(java.io.IOException e){testLog("TEST music lyrics: "+e);}
                 testLog("TEST music "+artist+" - "+title+(a.length>3?" art "+a[3].trim():""));return;}
             if(verb.equals("nav")){if(w.length<4){testLog("TEST nav TYPE DIR METRES [S] (TYPE with _ for a space: U_TURN; off)");return;}
                 final String nl=String.valueOf((char)10),dump="Navigation Cluster:"+nl+"  TBT Info:"+nl+"    Display Type = "+w[1].replace('_',' ')+nl+"    Direction = "+w[2]+nl+"    Distance = "+w[3]+nl+"  TBT SubInfo:"+nl+"    distance = 3.4"+nl;

@@ -30,10 +30,10 @@ public final class NewMarksTest {
         car(null,true,"v1.35.8",ClusterPicker.defaultOrder());check(!NewMarks.tab(TR)&&!NewMarks.tab(NA)&&NewMarks.tile(CL),"screens the saved order already names are not new, the rest is");
         NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)&&NewMarks.cat(NewMarks.PHONE+4),"phone 2.03: every line of the phone");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&left()==2,"a test user on 1223q: only what came after it (1223r, 1223v), "+left());
-        car(null,true,"test-1224i",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
-        NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==2,"phone 2.18: 2.19 and 2.24 only, "+left());
-        NewMarks.load(null,true,"2.33",null,1000,DAY,true);check(!any(),"phone 2.33: none");
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==3,"a test user on 1223q: only what came after it (1223r, 1223v, 1224o), "+left());
+        car(null,true,"test-1224z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
+        NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==3,"phone 2.18: 2.19, 2.24 and 2.37 only, "+left());
+        NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
         check(NewMarks.after("0105a","test-1230b",false)&&!NewMarks.after("1230b","test-0105a",false),"over new year");
         check(NewMarks.after("1224za","test-1224z",false)&&!NewMarks.after("1224z","test-1224za",false)&&!NewMarks.after("1224c","test-1224c",false),"z, then za; the same build is not after itself");
         car("garbage|x",true,"v1.35.8",OLD);check(!any()&&NewMarks.dirty,"a damaged record: none, never all at once");
@@ -62,7 +62,7 @@ public final class NewMarksTest {
         NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
 
         // ---- what this owner cannot open lights no button
-        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA);NewMarks.tick(OV,0,false,false,-1,off);
+        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
         check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
         NewMarks.tick(OV,0,false,false,-1,0);check(NewMarks.list(),"switched on again: marked");
         SettingsLayout.diesel=false;car(null,true,"v1.35.8",OLD);check(!NewMarks.cat(SettingsLayout.FX),"DPF 알림 in a petrol car: 알림음 stays plain");SettingsLayout.diesel=true;

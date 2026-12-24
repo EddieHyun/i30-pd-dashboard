@@ -566,6 +566,14 @@ public final class Pages {
     public static boolean whole(int screen){return screen==7||screen==19||screen==21;}
     /** 쇼 lying down: drawn over the phone's whole area (Board.pixelDash), its edge light round it. */
     public static boolean lit(int screen,float w,float h){return screen==7&&w>=h;}
+    /** 음악의 가사 전체 화면 (owner 12-24): one piece in the page's own shape, clear of a notch or hole (l, t, r px); its edge
+     *  colours run on under them. Its height in car px, 800 wide: fullBody. */
+    public static int fullBody(float w,float h){return Math.max(200,Math.round(h*800/Math.max(1,w)));}
+    public static List<float[]> full(float w,float h,float l,float t,float r){
+        float pw=w-l-r,ph=h-t;int b=fullBody(pw,ph);List<float[]> o=new ArrayList<float[]>();
+        if(t>0)o.add(new float[]{0,HEADER,800,1,0,0,w,t,0});if(l>0)o.add(new float[]{0,HEADER,1,b,0,t,l,ph,0});if(r>0)o.add(new float[]{799,HEADER,1,b,w-r,t,r,ph,0});
+        o.add(new float[]{0,HEADER,800,b,l,t,pw,ph,1});return o;
+    }
     public static int tall(int screen,float w,float h){return screen==4?TALL_PERF:screen==6?TALL_RECORDS:whole(screen)?(int)HEADER+Math.round(Math.max(BODY[0],Math.min(BODY[1],800*h/w))):480;}
     /** base (16:9), then with a row of three value cards of a (18:9), a row of four of b more (19.5:9), three of b more (20:9). */
     private static float[][][] grow(float[][] base,int[] a,int[] b){

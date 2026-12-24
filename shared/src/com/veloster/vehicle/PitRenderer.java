@@ -197,6 +197,14 @@ public final class PitRenderer {
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
     public static boolean musicEdited(){return MusicCluster.consumeEdited();}
     public static int lyricSize(){return MusicCluster.lyricSize;}
+    /** 가사 전체 화면 (MusicCluster.full), this device's own: whether it is on, whether a tap changed it (once), the body's
+     *  height the phone gives it (800 wide). */
+    public static boolean musicFull(){return MusicCluster.full;}
+    public static void musicFull(boolean on){MusicCluster.full=on;}
+    public static boolean musicFullEdited(){boolean e=MusicCluster.fullEdited;MusicCluster.fullEdited=false;return e;}
+    public static void musicShape(int bodyH,boolean port){MusicCluster.shape(bodyH,port);}
+    public static boolean musicKey(float x,float y){return MusicCluster.key(x,y);}
+    public static final String MUSIC_FULL="music_full";
     /** 화면 설명 (Taps): what clusterTap takes on the page on show, from each screen's ClusterKit.taps. */
     public void taps(Taps t){if(!symmetric)return;if(isCluster(page))clusterRenderer.taps(page-PAGE_CLASSIC,t);if(page==PAGE_ECO)eco.taps(t);if(page==PAGE_MANUAL)mtSport.taps(t);
         if(page==PAGE_TACHO)tacho.taps(t);if(more(page)!=null)more(page).taps(t);}
