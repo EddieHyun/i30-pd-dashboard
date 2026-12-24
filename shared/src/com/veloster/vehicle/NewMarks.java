@@ -84,7 +84,8 @@ public final class NewMarks {
         }catch(RuntimeException e){ok=false;l.clear();}   // damaged: as a first install, never a wall of marks
         boolean first=saved==null?!before:!ok;if(!ok)k="";
         StringBuilder all=new StringBuilder(k);
-        for(Object[] t:TABLE){String since=(String)t[phone?4:3];int kind=(Integer)t[0],a=(Integer)t[1],b=(Integer)t[2];String key=key(kind,a,b);
+        for(Object[] t:TABLE){if(phone&&t[1].equals(PHONE+4)&&!SettingsLayout.TRIAL_SOUNDS)continue;   // 폰 소리 is not there yet
+            String since=(String)t[phone?4:3];int kind=(Integer)t[0],a=(Integer)t[1],b=(Integer)t[2];String key=key(kind,a,b);
             if(since==null||has(k,key))continue;
             if(all.length()>0)all.append(',');all.append(key);
             if(first||!after(since,prev,phone)||kind==SCREEN&&in(order,a))continue;

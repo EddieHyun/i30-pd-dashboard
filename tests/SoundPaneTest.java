@@ -31,7 +31,7 @@ public final class SoundPaneTest {
         c.show();check(c.shown()&&SoundPane.hit(all,(c.l+c.r)/2,(c.t+c.b)/2)==c,"reached: "+c.name);return n;}
     private static SoundPane.Cell cell(SoundPane.Cell[] all,int type,int row){for(SoundPane.Cell c:all)if(c.type==type&&c.row==row)return c;throw new AssertionError("no cell "+type+"/"+row);}
     private static SoundPane.Cell tile(SoundPane.Cell[] all,int kind,int k){for(SoundPane.Cell c:all)if(c.type==SoundPane.TILE&&c.kind==kind&&c.k==k)return c;throw new AssertionError("no engine "+kind+"/"+k);}
-    public static void main(String[] a){
+    public static void main(String[] a){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         for(int car=0;car<2;car++){SettingsLayout.soundMyCar=car==1;
             for(int kind=0;kind<3;kind++)for(int e=0;e<(kind==0?20:SynthSet.engine(kind).names.length);e++)for(int mode=0;mode<(kind==2?3:1);mode++){
                 if(kind==0&&e==SettingsLayout.SOUND_MYCAR&&car==0)continue;

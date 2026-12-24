@@ -272,7 +272,7 @@ public final class CarOutlet {
         if(k==null)return false;for(String x:SYNC)if(x.equals(k))return true;for(String x:SYNC_PREFIX)if(k.startsWith(x))return true;
         return SoundSettings.remote(k)!=null;   // 소리 · 플로팅 설정 (the phone's sheets)
     }
-    private static volatile java.util.Map<String,Object> cfg=java.util.Collections.emptyMap();private static volatile int cfgSeq;
+    static volatile java.util.Map<String,Object> cfg=java.util.Collections.emptyMap();private static volatile int cfgSeq;
     /** VehicleDash, once when the outlet starts and then on a settings change (no polling): the synced values out of
      *  pit_vehicle_ui's, and the language (ui_language). Clients get what differs from what they were sent. */
     public static synchronized void config(java.util.Map<String,?> ui,String language){
@@ -280,7 +280,8 @@ public final class CarOutlet {
         if(ui!=null)for(java.util.Map.Entry<String,?> e:ui.entrySet()){Object v=e.getValue();
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
-        if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);   // always there: how a phone knows this car has the synthesizers (SoundSheet)
+        if(!SettingsLayout.TRIAL_SOUNDS){Object e=m.get("engine_sound_engine");if(e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays; no 소리 종류: the phone shows no synthesizers
+        else if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);   // always there: how a phone knows this car has the synthesizers (SoundSheet)
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back
         if(!m.equals(cfg)){cfg=java.util.Collections.unmodifiableMap(m);cfgSeq++;}
     }
@@ -340,7 +341,7 @@ public final class CarOutlet {
         if(c.equals("gears")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");   // 대기 단 on the phone's page now (owner 12-11)
             if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
-        if(c.equals("pack"))return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
+        if(c.equals("pack")&&SettingsLayout.TRIAL_SOUNDS)return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
         if(c.equals("navsearch"))return NaviSearch.command(line,from==null?null:from.q);   // 내비 검색 (from upstream 3a23e795): the navi's own list, answered later
         if(c.equals("peakclr")){peakClear=true;return null;}   // 최고값 지우기: the next peaks line shows it
         if(c.equals("sbin")){if(from!=null)from.bin=line.matches(".*\"on\"\\s*:\\s*(1|true)\\b.*");return null;}   // 바뀐 값만 바이너리 (StateBin), the phone asks on connecting

@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import com.veloster.vehicle.PhoneEngine;
+import com.veloster.vehicle.SettingsLayout;
 import com.veloster.vehicle.Telemetry;
 import com.veloster.vehicle.VehicleProfile;
 import java.util.ArrayList;
@@ -39,15 +40,15 @@ final class PhoneSound {
     private volatile boolean acked;private volatile AudioTrack track;private volatile long noisyAt=-10000;
     PhoneSound(MainActivity a){this.a=a;}
 
-    boolean on(){return a.prefs.getBoolean("phone_sound",false);}
+    boolean on(){return SettingsLayout.TRIAL_SOUNDS&&a.prefs.getBoolean("phone_sound",false);}
     int volume(){return Math.max(5,Math.min(100,a.prefs.getInt("phone_sound_vol",40)));}
     /** What the settings row says. */
     String state(){return state.isEmpty()||a.link==null?"차 연결 대기":state;}
     private void state(String s){if(s.equals(state))return;state=s;Log.i(MainActivity.TAG,"phone sound: "+s);a.runOnUiThread(new Runnable(){public void run(){if(a.screen!=null)a.screen.refresh();}});}
 
-    /** The phone's own engine (PhoneVoice), a copy: it changes on the UI thread. Of the car's settings only whether its sound is on. */
+    /** The phone's own engine (PhoneVoice; without the trial sounds the car's), a copy: it changes on the UI thread. Of the car's settings only whether its sound is on. */
     private volatile Map<String,Object> set;private volatile Object carOn;
-    void settings(){set=new java.util.TreeMap<String,Object>(a.engineSet.draftMap());carOn=a.cfg.car.get("engine_sound");}
+    void settings(){set=new java.util.TreeMap<String,Object>(SettingsLayout.TRIAL_SOUNDS?a.engineSet.draftMap():a.cfg.car);carOn=a.cfg.car.get("engine_sound");}
     Map<String,Object> voice(){if(set==null)settings();return set;}
     /** The thread to match: chosen and the car linked. UI thread. */
     void sync(){

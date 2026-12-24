@@ -74,6 +74,8 @@ def main():
             import re
             changes.need(summaries, "phone", re.search(r'android:versionName="([^"]+)"', (ROOT / "apps/seconddisplay/AndroidManifest.xml").read_text(encoding="utf-8"))[1])
         assets[changes.ASSET] = changes.asset(summaries.read_text(encoding="utf-8"))   # LF, each app's newest changes.KEEP builds
+    # 정식 without the sounds on trial (SettingsLayout.TRIAL_SOUNDS false): their files stay out too
+    trial = "boolean TRIAL_SOUNDS=true;" in (shared / "com/veloster/vehicle/SettingsLayout.java").read_text(encoding="utf-8")
     if args.app in ("dashboard", "seconddisplay", "hub"):   # hub: 화면 밝기 (VideoSetupManager)
         abi = out / "compile-only-abi"
         abi.mkdir()
@@ -178,7 +180,15 @@ def main():
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
     named = ["--version-name", args.version_name, "--replace-version"] if args.version_name else []
     named += ["--debug-mode"] if args.test else []   # a release build leaves them out: the activity is exported
-    run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources, *named,
+    manifest = app / "AndroidManifest.xml"
+    if not trial and args.app == "seconddisplay":   # the microphone is 폰 엔진음's 지연 재기 alone
+        text = manifest.read_text(encoding="utf-8")
+        cut = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+        if text.count(cut) != 1:
+            raise SystemExit("RECORD_AUDIO: not one line in " + str(manifest))
+        manifest = out / "AndroidManifest.xml"
+        manifest.write_text(text.replace(cut, ""), encoding="utf-8")
+    run("manifest", [aapt2, "link", "-I", sdk, "--manifest", manifest, *resources, *named,
                      "--min-sdk-version", "17",
                      # seconddisplay runs on a phone: new Android warns about ("built for an older version") or refuses a low
                      # targetSdk (14: under 23, 15: under 24), so it follows the current one; what that asks of the app is in
@@ -187,7 +197,8 @@ def main():
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():
-            archive.writestr(entry, source.read(entry))
+            if trial or not entry.filename.startswith("assets/engineloops/"):   # 물리 모델
+                archive.writestr(entry, source.read(entry))
         archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         for name, data in assets.items():
             archive.writestr(name, data, compress_type=zipfile.ZIP_DEFLATED)
@@ -195,7 +206,7 @@ def main():
         # checks that they belong to the sources); Android unpacks the one for its CPU at install
         # (폰 엔진음: the phone app carries the dashboard's)
         jni = (ROOT / "apps/dashboard" if args.app == "seconddisplay" else app) / "jniLibs"
-        for so in sorted(jni.glob("*/*.so")):
+        for so in sorted(jni.glob("*/*.so")) if trial else []:
             archive.write(so, "lib/" + so.relative_to(jni).as_posix(), compress_type=zipfile.ZIP_DEFLATED)
     print("Created unsigned APK: " + str(target))
     print("Not installable as-is. See docs/BUILD.md for API17 signing and vehicle compatibility limits.")

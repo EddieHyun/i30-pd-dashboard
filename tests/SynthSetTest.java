@@ -8,7 +8,7 @@ public class SynthSetTest {
     private static int[] with(Object... kv){Map<String,Object> m=new HashMap<String,Object>();for(int i=0;i<kv.length;i+=2)m.put((String)kv[i],kv[i+1]);return SynthSet.read(m);}
     /** 소리 조절's settings (SettingsLayout rows) for these values, both chips. */
     private static List<Integer> rows(){List<Integer> l=new ArrayList<Integer>();for(SoundPane.Cell c:SoundPane.cells(SynthSet.vals,0))if(c.row>=0&&c.type!=SoundPane.TILE&&c.type!=SoundPane.CHIP)l.add(c.row);return l;}
-    public static void main(String[] a)throws Exception{
+    public static void main(String[] a)throws Exception{com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         // an update: the old keys only, any engine: 기존 소리, the same number, the rows as they were with 소리 종류 added
         for(int e:new int[]{0,5,11,17,18,19}){int[] v=with("engine_sound",true,"engine_sound_engine",e,"engine_sound_exhaust",2);check(v[SynthSet.KIND.at]==SynthSet.OLD,"an update keeps the old sounds");}
         check(SettingsLayout.SOUND_ENGINES.length==18&&SettingsLayout.SOUND_MYCAR==18&&SettingsLayout.SOUND_CALM==19&&SettingsLayout.SOUND_LOOPS==17&&SettingsLayout.SOUND_ENGINES[11].startsWith("녹음"),"0..19 as they were");

@@ -16,7 +16,7 @@ public final class SoundSettings {
         Row(String key,String name,int kind,int min,int max,int step,int def,String[] names,String unit){
             this.key=key;this.name=name;this.kind=kind;this.min=min;this.max=max;this.step=step;this.def=def;this.names=names;this.unit=unit;}
         /** A value made valid (as the dashboard clamps what it reads). */
-        public int clamp(int v){if(kind==BOOL)return v!=0?1:0;if(vals!=null)return index(v)>=0||v==SettingsLayout.SOUND_MYCAR&&key.equals("engine_sound_engine")?v:def;   // 내 차 녹음: the car's own, shown as — on the phone
+        public int clamp(int v){if(kind==BOOL)return v!=0?1:0;if(vals!=null)return index(v)>=0||v==SettingsLayout.SOUND_MYCAR&&SettingsLayout.TRIAL_SOUNDS&&key.equals("engine_sound_engine")?v:def;   // 내 차 녹음: the car's own, shown as — on the phone
             if(key.equals("speed_chime_kmh"))return SpeedChime.clean(v);return Math.max(min,Math.min(max,v));}
         public boolean ok(Object v){
             if(kind==BOOL)return v instanceof Boolean;
@@ -37,7 +37,7 @@ public final class SoundSettings {
     public static final Row[] ENGINE,FX;
     /** 엔진: SOUND_ENGINES and 차분한 순정+ (19; 18 = 내 차 녹음 is only the car's to pick). */
     private static Row engines(){
-        int k=SettingsLayout.SOUND_ENGINES.length;String[] names=new String[k+1];int[] vals=new int[k+1];
+        int k=SettingsLayout.engines()-1;String[] names=new String[k+1];int[] vals=new int[k+1];
         for(int i=0;i<k;i++){names[i]=SettingsLayout.SOUND_ENGINES[i];vals[i]=i;}
         names[k]=SettingsLayout.CALM_NAME;vals[k]=SettingsLayout.SOUND_CALM;
         Row r=new Row("engine_sound_engine","엔진",CHOICE,0,SettingsLayout.SOUND_CALM,1,0,names,"");r.vals=vals;return r;}
@@ -62,10 +62,14 @@ public final class SoundSettings {
             r("shift_beep_vol","알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
     }
     /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
-    public static Row remote(String key){Row r=row(key);return r!=null?r:FloatSettings.row(key);}
+    public static Row remote(String key){Row r=row(key);if(r!=null&&r.at>=0&&!SettingsLayout.TRIAL_SOUNDS)return null;return r!=null?r:FloatSettings.row(key);}
     public static Row row(String key){
         if(key==null)return null;for(Row x:ENGINE)if(x.key.equals(key))return x;for(Row x:FX)if(x.key.equals(key))return x;for(Row x:SynthSet.ROWS)if(x.key.equals(key))return x;return null;
     }
+    /** The car's values name a sound only a build with SettingsLayout.TRIAL_SOUNDS has (a synthesizer, a recording, 물리 모델). */
+    public static boolean beyond(java.util.Map<String,Object> car){
+        Object k=car.get(SynthSet.KIND.key),e=car.get("engine_sound_engine");
+        return k instanceof Number&&((Number)k).intValue()!=SynthSet.OLD||e instanceof Number&&row("engine_sound_engine").index(((Number)e).intValue())<0;}
     /** A stored value as an int (Boolean: 1 / 0; missing or wrong type: the row's default). */
     public static int get(java.util.Map<String,Object> m,Row r){
         Object v=m==null?null:m.get(r.key);

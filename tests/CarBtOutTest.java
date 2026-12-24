@@ -6,7 +6,7 @@ import com.veloster.vehicle.Telemetry;
  *  without touching the local outlet's switch. */
 public final class CarBtOutTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    public static void main(String[] args)throws Exception{
+    public static void main(String[] args)throws Exception{com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         String[] t=CarOutlet.btTarget("aa:bb:cc:dd:ee:ff 7\n");
         check(t!=null&&t[0].equals("AA:BB:CC:DD:EE:FF")&&t[1].equals("7"),"address upper-cased, channel kept");
         t=CarOutlet.btTarget(" AA:BB:CC:DD:EE:FF");check(t!=null&&t[1].equals("22"),"default channel 22");

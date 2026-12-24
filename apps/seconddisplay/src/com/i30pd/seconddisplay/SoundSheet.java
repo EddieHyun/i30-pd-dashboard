@@ -11,6 +11,7 @@ import android.widget.TextView;
 import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.FloatSettings;
 import com.veloster.vehicle.PhoneEngine;
+import com.veloster.vehicle.SettingsLayout;
 import com.veloster.vehicle.SoundSettings;
 import com.veloster.vehicle.SynthSet;
 import java.util.ArrayList;
@@ -55,9 +56,11 @@ final class SoundSheet implements ApplyBar.Src {
     private List<SoundSettings.Row> all(){List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();
         if(phone)return java.util.Arrays.asList(PhoneVoice.ROWS);
         if(floating){for(SoundSettings.Row r:FloatSettings.ROWS)l.add(r);return l;}
-        for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);for(SoundSettings.Row r:SynthSet.ROWS)l.add(r);return l;}
+        for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);if(SettingsLayout.TRIAL_SOUNDS)for(SoundSettings.Row r:SynthSet.ROWS)l.add(r);return l;}
     /** The car has the two synthesizers (it always sends 소리 종류 then): an older car shows only the old sounds, as before. */
-    boolean synths(){return a.cfg.car.containsKey(SynthSet.KIND.key);}
+    boolean synths(){return SettingsLayout.TRIAL_SOUNDS&&a.cfg.car.containsKey(SynthSet.KIND.key);}
+    /** The car (a test build) plays a sound this phone app does not have: said, never changed from here. */
+    boolean unknown(){return !phone&&!SettingsLayout.TRIAL_SOUNDS&&SoundSettings.beyond(a.cfg.car);}
     private int[] synth(Map<String,Object> d){return SynthSet.read(d);}
     /** Rows the phone changed and the car does not have yet. */
     List<SoundSettings.Row> changed(){Draft d=dr();boolean was=!d.isEmpty();List<SoundSettings.Row> l=d.changed(a.cfg.car);if(was&&d.isEmpty())saveDraft();return l;}
@@ -80,7 +83,7 @@ final class SoundSheet implements ApplyBar.Src {
         for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
     }
     /** "미드십 V8 · 로드": what 미리듣기 plays. */
-    String chosen(){Map<String,Object> d=draft();return tr(EnginePage.name(d))+" · "+tr(SynthSet.KINDS[synth(d)[SynthSet.KIND.at]]);}
+    String chosen(){Map<String,Object> d=draft();if(!SettingsLayout.TRIAL_SOUNDS)return tr(EnginePage.name(d));return tr(EnginePage.name(d))+" · "+tr(SynthSet.KINDS[synth(d)[SynthSet.KIND.at]]);}
     boolean previewing(){return player!=null;}
     /** 미리듣기 off. */
     void stop(){player=null;demo=0;}

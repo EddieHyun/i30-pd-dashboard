@@ -8,7 +8,7 @@ import java.util.Collections;
 /** 폰 엔진음 (12-23): only to the car, silent on old values and in calls, quiet under guidance; and 지연 재기 finds its sweep. */
 public final class PhoneSoundTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    public static void main(String[] args){
+    public static void main(String[] args){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         String car="AA:BB:CC:DD:EE:FF",other="11:22:33:44:55:66",hidden="XX:XX:XX:XX:EE:FF";
         check(PhoneSoundRule.toCar(8,car,car,Arrays.asList(car,other)),"to the car");
         check(!PhoneSoundRule.toCar(2,"",car,Collections.singletonList(car)),"never the phone's speaker");

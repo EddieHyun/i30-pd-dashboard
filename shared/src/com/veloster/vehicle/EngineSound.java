@@ -216,7 +216,7 @@ final class EngineSound implements Runnable {
     static final String MYCAR_DIR="i30dashboard/engine_mycar";
     static java.io.File myCarDir(){return new java.io.File(android.os.Environment.getExternalStorageDirectory(),MYCAR_DIR);}
     /** The sheet shows 내 차 녹음 only while this is true (one stat, when the settings load or the sheet opens). */
-    static boolean myCarThere(){try{return EngineSamplePack.installed(myCarDir());}catch(RuntimeException e){return false;}}
+    static boolean myCarThere(){if(!SettingsLayout.TRIAL_SOUNDS)return false;try{return EngineSamplePack.installed(myCarDir());}catch(RuntimeException e){return false;}}
     private static volatile LoopEngine myCarPack;private static volatile long myCarStamp;
     static int recorded(int engine){int k=engine-EngineSynth.engines();return k>=0&&k<RecordedEngine.IDS.length?k:-1;}
     volatile double engineMix=1;

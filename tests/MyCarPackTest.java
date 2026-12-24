@@ -18,7 +18,7 @@ public final class MyCarPackTest {
     /** The clamp VehicleDash used before item 393. */
     private static int before(int saved){return Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,saved%SettingsLayout.SOUND_ENGINES.length));}
     private static String src(String f)throws IOException{return new String(Files.readAllBytes(Paths.get(f)),StandardCharsets.UTF_8);}
-    public static void main(String[] a)throws Exception{
+    public static void main(String[] a)throws Exception{com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         int n=SettingsLayout.SOUND_ENGINES.length;
         // no pack: as before
         SettingsLayout.soundMyCar=false;

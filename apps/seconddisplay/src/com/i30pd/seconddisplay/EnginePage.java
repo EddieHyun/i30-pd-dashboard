@@ -42,7 +42,7 @@ final class EnginePage {
         SoundSettings.Row r=SoundSettings.row("engine_sound_engine");int i=r.index(SoundSettings.get(d,r));return i<0?SettingsLayout.MYCAR_NAME:r.names[i];}
     /** The row that opens this page: whose sound, and its engine. */
     String summary(){boolean p=a.phoneSound.on();Map<String,Object> d=(p?a.engineSet:a.sound).draftMap();
-        return tr(p?"폰":"차")+" · "+tr(!p&&SoundSettings.get(d,SoundSettings.row("engine_sound"))==0?"끔":name(d));}
+        return tr(p?"폰":"차")+" · "+tr(!p&&SoundSettings.get(d,SoundSettings.row("engine_sound"))==0?"끔":a.sound.unknown()?"테스트 버전 소리":name(d));}
     /** The car's words beside the page's: what sounds now. */
     private String[] tags(){boolean p=a.phoneSound.on(),c=SoundSettings.get(a.sound.car(),SoundSettings.row("engine_sound"))!=0;
         return new String[]{!p?"끔":a.link!=null&&a.phoneSound.state().startsWith("재생 중")?"나는 중":"대기",!c?"끔":p?"쉼":"켬"};}
@@ -50,9 +50,10 @@ final class EnginePage {
     void rows(List<String> it,List<Runnable> ac){
         final SoundSheet s=sheet();Map<String,Object> d=s.draftMap();final int[] v=SynthSet.read(d);final int kind=v[SynthSet.KIND.at];
         final SoundSettings.Row old=SoundSettings.row("engine_sound_engine");int en=SoundSettings.get(d,old);
-        add(it,ac,new Who(phone?0:1,tags(),new MainActivity.Pick(){public void picked(int i){stop();phone=i==0;look();a.screen.show(SettingsScreen.ENGINE);}}));
+        if(SettingsLayout.TRIAL_SOUNDS)add(it,ac,new Who(phone?0:1,tags(),new MainActivity.Pick(){public void picked(int i){stop();phone=i==0;look();a.screen.show(SettingsScreen.ENGINE);}}));
         add(it,ac,new Tabs(new String[]{"엔진","소리 조절",phone?"연결":"재생 설정"},tab,new MainActivity.Pick(){public void picked(int i){tab=i;a.screen.top();}}));
         if(!phone&&a.cfg.car.isEmpty()){it.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));ac.add(null);}
+        if(s.unknown()){it.add("ⓘ "+tr("차에서 테스트 버전 소리 사용 중 · 차에서 바꾸기"));ac.add(null);}
         if(tab==0){
             final int[] kinds=phone?new int[]{SynthSet.A,SynthSet.B}:s.synths()?SoundPane.KINDS:new int[]{SynthSet.OLD};
             int at=0;for(int i=0;i<kinds.length;i++)if(kinds[i]==fam)at=i;fam=kinds[at];
@@ -60,7 +61,7 @@ final class EnginePage {
             if(kinds.length>1){String[] n=new String[kinds.length];final int[] cnt=new int[n.length];for(int i=0;i<n.length;i++){n[i]=SynthSet.KINDS[kinds[i]];cnt[i]=(kinds[i]==SynthSet.OLD?old:SynthSet.engine(kinds[i])).names.length;}
                 add(it,ac,new Fams("소리 종류",n,cnt,at,new MainActivity.Pick(){public void picked(int i){fam=kinds[i];a.screen.top();}}));}
             String[] sub=new String[er.names.length];if(fam!=SynthSet.OLD)for(int i=0;i<sub.length;i++)sub[i]=SynthSet.about(fam,i);
-            add(it,ac,new Tiles(er.names,sub,fam==kind?er.index(SoundSettings.get(d,er)):-1,new MainActivity.Pick(){public void picked(int i){
+            add(it,ac,new Tiles(er.names,sub,fam==kind&&!s.unknown()?er.index(SoundSettings.get(d,er)):-1,new MainActivity.Pick(){public void picked(int i){
                 s.put(er,er.value(i));if(fam!=kind)s.put(SynthSet.KIND,fam);a.screen.refresh();}}));   // the family and its engine at once; 끔 stays 끔
         }else if(tab==1)tune(it,ac,d,v,en);
         else if(phone)link(it,ac);else play(it,ac,d);
@@ -91,10 +92,10 @@ final class EnginePage {
         add(it,ac,new Fams("범위",SoundPane.FINE,null,fine,new MainActivity.Pick(){public void picked(int i){fine=i;a.screen.top();}}));
         for(SoundSettings.Row r:fine==0?main:more)row(it,ac,r,d);
         if(fine==0)return;
-        it.add("기본값으로 — "+tr(kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":"기존 엔진 모두")+Sheet.OPENS);
+        it.add("기본값으로 — "+tr(kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":SettingsLayout.TRIAL_SOUNDS?"기존 엔진 모두":"모든 엔진")+Sheet.OPENS);
         ac.add(new Runnable(){public void run(){final SoundSheet s=sheet();
-            a.dlg(tr(kind==SynthSet.A?name(s.draftMap()):SynthSet.KINDS[kind])+" · "+tr("기본값으로"))
-                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도":"기존 엔진이 모두 같이 쓰는 조절 값")
+            a.dlg(tr(kind==SynthSet.A?name(s.draftMap()):SettingsLayout.TRIAL_SOUNDS?SynthSet.KINDS[kind]:"엔진 사운드")+" · "+tr("기본값으로"))
+                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값")
                 .setPositiveButton("기본값으로",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
                     if(kind==SynthSet.OLD){for(SoundSettings.Row r:SoundSettings.ENGINE)if(SynthSet.oldOnly(r.key)&&!r.key.equals("engine_sound_engine"))s.put(r,r.def);}   // as the car's: also those this engine does not use
                     else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,r.def);
@@ -118,6 +119,7 @@ final class EnginePage {
     // ---- 재생 설정 (차), 연결 (폰) ----
     private void play(List<String> it,List<Runnable> ac,Map<String,Object> d){
         for(String k:new String[]{"engine_sound_place","engine_sound_yield","engine_sound_boost","engine_sound_fast","engine_sound_lead_ms","engine_sound_route"})row(it,ac,SoundSettings.row(k),d);
+        if(!SettingsLayout.TRIAL_SOUNDS)return;
         if(EnginePackOut.carHas<0)EnginePackOut.ask(a);   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car
         it.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);ac.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});
     }

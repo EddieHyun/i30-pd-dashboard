@@ -17,7 +17,7 @@ public final class SoundSettingsTest {
     /** 3000 rpm, half pedal, the replay's volume (0.7): the sound's level once settled. */
     private static double rms(EngineSynth s){float[] f=new float[512];double sum=0;int n=0;
         for(int k=0;k<200;k++){s.set(3000+k*5,0.5,0.4,3,true);s.render(f,0,512,0.7);if(k>50)for(float x:f){sum+=x*x;n++;}}return Math.sqrt(sum/n);}
-    public static void main(String[] a){
+    public static void main(String[] a){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         // keys and ranges = the dashboard's
         check(SoundSettings.ENGINE.length==21&&SoundSettings.FX.length==6,"21 engine rows, 6 효과음 rows");
         check(SoundSettings.row("engine_sound_place").names==SettingsLayout.SOUND_PLACES&&SoundSettings.row("engine_sound_place").def==3&&SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_place"))==3

@@ -1152,6 +1152,8 @@ public final class UiText {
         EN.put("모든 값 한눈에","All values");
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
         EN.put("모든 앱 · 재시작 뒤에도 적용 · 순정 설정에서 밝기 변경 시 자동 꺼짐","All apps, also after a restart · off by itself when brightness is changed in the stock settings");
+        EN.put("모든 엔진","All engines");
+        EN.put("모든 엔진이 같이 쓰는 조절 값","Shared by all engines");
         EN.put("모든 화면","Every screen");
         EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
         EN.put("모름","unknown");
@@ -2886,6 +2888,7 @@ public final class UiText {
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
         EN.put("차에서 설치","Install in car");
+        EN.put("차에서 테스트 버전 소리 사용 중 · 차에서 바꾸기","The car plays a test version sound · change it in the car");
         EN.put("차에서 패키지","car checks package");
         EN.put("차에서 확인 중","Car checking");
         EN.put("차에서는 알림 채널만 소리 남","In the car only the alert channel sounds");
@@ -3190,6 +3193,7 @@ public final class UiText {
         EN.put("테마 따라","Theme");
         EN.put("테마 또는 고정 색","Theme or a fixed colour");
         EN.put("테스트","Test");
+        EN.put("테스트 버전 소리","Test version sound");
         EN.put("테이프 교체 움직임","Tape change motion");
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
         EN.put("텔레메트리","Telemetry");

@@ -63,7 +63,8 @@ public final class SynthSet {
 
     /** The values by Row.at, from stored ones (missing or of another type: the default; out of range: the nearest). */
     public static int[] read(java.util.Map<String,?> m){
-        int[] v=new int[ROWS.length];for(int i=0;i<v.length;i++){Object o=m==null?null:m.get(ROWS[i].key);v[i]=o instanceof Integer?ROWS[i].clamp((Integer)o):ROWS[i].def;}return v;}
+        int[] v=new int[ROWS.length];for(int i=0;i<v.length;i++){Object o=m==null?null:m.get(ROWS[i].key);v[i]=o instanceof Integer?ROWS[i].clamp((Integer)o):ROWS[i].def;}
+        if(!SettingsLayout.TRIAL_SOUNDS)v[KIND.at]=OLD;return v;}   // 정식: whatever a test build saved
     /** This process's values: read by VehicleDash (soundLoad, soundPrefs), changed by its settings. */
     public static volatile int[] vals=read(null);
     /** 소리 조절's 자주 쓰는 것 for v: the listening place, then the sliders heard at once. Both screens (SoundPane, the phone's

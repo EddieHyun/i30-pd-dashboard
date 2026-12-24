@@ -69,6 +69,11 @@ public final class SettingsLayout {
     /** Virtual engine sound (off 2026-11-04, back 2026-11-05 at the user's word). false: the 사운드 pane shows one dimmed
      *  line and the sound never starts, whatever was saved. ponytail: a flag, not a removal. */
     public static final boolean ENGINE_SOUND=true;
+    /** The sounds and sound menus still on trial (owner 12-24): beta true, main false until they are released. false hides, in
+     *  both apps, the synthesizers (로드 · 트랙), the recordings and their pack, 물리 모델 and 폰 엔진음; scripts/build.py then leaves their
+     *  files out. What is saved stays as it is (another key is never written), and plays as a sound that is there: soundKind(), engine().
+     *  Not final: the tests set the way they check, on both branches (TrialSoundsTest: false). Set before any other class here loads. */
+    public static boolean TRIAL_SOUNDS=true;
     public static final int SOUND_ON=0,SOUND_ROUTE=1,SOUND_ENGINE=2,SOUND_EXHAUST=3,SOUND_VOLUME=4,SOUND_MIX=5,SOUND_POP=6,SOUND_TURBO=7,SOUND_BOV=8,SOUND_LEAD=9,
         SOUND_POP_LEN=10,SOUND_LIMITER=11,SOUND_CRACK=12,SOUND_BUBBLE=13,SOUND_FAST=14,SOUND_YIELD=15,SOUND_BOOST=16,SOUND_REV=17,SOUND_PLACE=18,SOUND_BASS=19,SOUND_LOUD=20;
     /** The last − / + row: SOUND_VOLUME..SOUND_STEP_LAST. The 시험 rows (2026-12-03, owner: "try them, off by default"):
@@ -131,7 +136,7 @@ public final class SettingsLayout {
     public static final int SOUND_CALM=19;
     public static final String CALM_NAME="차분한 순정+";
     /** The car's engine sheet: SOUND_ENGINES, 내 차 녹음 when its pack is there, 차분한 순정+. A tile's engine and an engine's tile. */
-    public static int engines(){return SOUND_ENGINES.length+(soundMyCar?1:0)+1;}
+    public static int engines(){return (TRIAL_SOUNDS?SOUND_ENGINES.length+(soundMyCar?1:0):SOUND_SYNTH)+1;}
     public static int engineAt(int tile){return tile>=engines()-1?SOUND_CALM:tile;}
     public static String engineName(int i){return i==SOUND_CALM?CALM_NAME:i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
     public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
@@ -143,7 +148,7 @@ public final class SettingsLayout {
         return (calm||rec)&&(row==SOUND_EXHAUST||row>=SOUND_MIX&&row<=SOUND_BOV||row>=SOUND_POP_LEN&&row<=SOUND_BUBBLE)
             ||calm&&row==SOUND_BASS||rec&&row==SOUND_LEAD||(row==SOUND_TURBO||row==SOUND_BOV)&&!hasTurbo(engine);}
     /** A saved engine_sound_engine as played and shown: 0..17 as before (out of range wraps as it always did), 18 only with its pack, 19. */
-    public static int engine(int saved){return saved>=0&&saved<SOUND_ENGINES.length||saved==SOUND_MYCAR&&soundMyCar||saved==SOUND_CALM?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}
+    public static int engine(int saved){if(!TRIAL_SOUNDS)return saved>=0&&saved<SOUND_SYNTH||saved==SOUND_CALM?saved:0;return saved>=0&&saved<SOUND_ENGINES.length||saved==SOUND_MYCAR&&soundMyCar||saved==SOUND_CALM?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}
     public static final String[] SOUND_EXHAUSTS={"순정","스포츠","중통 제거","풀 배기"};
     /** A − / + row's value after a tap in zone z (1 −, 2 +, 0 default). */
     public static int soundStep(int row,int value,int z){
