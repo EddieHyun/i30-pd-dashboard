@@ -217,7 +217,7 @@ public final class MainActivity extends Activity {
     /** 문제 알리기's lines of this app's own state. */
     String[] reportState(){
         Map<String,String> c=carUp==null?null:carUp.car;
-        return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+carVersion(c),"프로토콜: "+frame.proto};
+        return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+carVersion(c),"프로토콜: "+frame.proto,"차 연결 시도:"+(prefs.getString("car_link","").isEmpty()?" 없음":"\n"+prefs.getString("car_link",""))};
     }
     void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
     /** 신고 뒤 삭제: the report went, its records are gone here; the car deletes its copies now (or on the next connection's
@@ -647,6 +647,8 @@ public final class MainActivity extends Activity {
             case Frame.SUMS:if(com.veloster.vehicle.CarSums.take(frame.sums,com.veloster.vehicle.CarEngine.stats))sumsAt=now;break;   // TRIP · 에코 · 기록: the car's numbers, not counted here (all_dup 3A)
             case Frame.PEAKS:peaks.line(frame.peaks,SystemClock.elapsedRealtime());break;   // 최고값: the car's own
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
+            case Frame.BTLOG:{StringBuilder b=new StringBuilder();for(String s:frame.btlog){Log.i(TAG,"CAR LINK "+s);b.append(b.length()>0?"\n":"").append(s);}   // the car's tries with CarPlay on / off, for 문제 신고
+                if(!test)prefs.edit().putString("car_link",b.toString()).apply();break;}
             case Frame.CRASH:{String clr=ReportUi.carClear(this,frame.crash);if(clr!=null)send(clr);   // 신고 뒤 삭제: the reported ones deleted on the car too
                 final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
@@ -1463,6 +1465,13 @@ public final class MainActivity extends Activity {
     private final Runnable connTick=new Runnable(){public void run(){int l=lines;hz=Math.max(0,l-hzLines);hzLines=l;
         if(!connectOpen()){ticking=false;return;}screen.refresh();board.postDelayed(this,1000);}};
     private boolean carBonded(android.bluetooth.BluetoothAdapter ad){String car=car();return car!=null&&ad.getRemoteDevice(car).getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED;}
+    /** This phone has been paired with a car: the kept one, or a bonded one named as a car. */
+    private boolean bondedHere(android.bluetooth.BluetoothAdapter ad){
+        if(fakeBt!=null||ad==null)return false;
+        try{if(carBonded(ad))return true;for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices())if(CarPick.isCar(d.getName()))return true;}
+        catch(RuntimeException e){/* no permission */}
+        return false;
+    }
     /** One line: 블루투스 꺼짐 / 차 찾는 중 / 페어링 중 / 페어링 실패 / 차를 찾지 못함 / 페어링됨 / 연결 중 / 연결됨 (Hz) / 페어링 안 됨. */
     String connectState(){
         if(fakeBt!=null)return CarPick.fakeState(fakeBt);
@@ -1513,6 +1522,7 @@ public final class MainActivity extends Activity {
         java.util.Map<String,String> list=fakeBt!=null?CarPick.fakeFound(fakeBt):found;
         for(final String a:CarPick.order(list)){final String n=list.get(a);
             put(it,ac,(CarPick.isCar(n)?"★ ":"")+n,new Runnable(){public void run(){pick(a);}});}
+        if(CarPick.firstHint(st,bondedHere(ba)))put(it,ac,"ⓘ 첫 페어링: 카플레이 연결 해제 후 검색",null);   // under CarPlay the stock Bluetooth hides the car (owner 12-24)
         if(st.equals("차를 찾지 못함"))put(it,ac,"ⓘ 차 블루투스 켜짐 확인 · 다시 검색",null);
         else if(st.equals("페어링 실패"))put(it,ac,"ⓘ 차 확인 창을 못 눌렀으면 다시 시도",null);
         put(it,ac,"ⓘ 폰 검색 → i30 선택 → 차 확인 창 → 차 설정 폰 연결",null);

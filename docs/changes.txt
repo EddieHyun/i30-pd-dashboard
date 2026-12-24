@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1224l] 2026-12-24
+폰 연결: 첫 페어링은 카플레이 연결 해제 후라는 안내 | Phone link: note to pair first without CarPlay
+카플레이가 켜지거나 끝나면 폰에 5초 안에 다시 연결 시도 | Tries the phone within 5 s when CarPlay starts or ends
+
 [car test-1224k] 2026-12-24
 업데이트로 새로 생긴 화면 · 모습 · 설정에 NEW 표시 | NEW mark on screens, looks and settings an update brings
 NEW 표시는 한 번 열어 보면 사라짐 | The NEW mark goes once opened
@@ -1038,6 +1042,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.35] 2026-12-24
+차를 찾지 못할 때 첫 페어링 안내 (카플레이 연결 해제) | First-pairing note when no car is found (no CarPlay)
+문제 신고에 차의 연결 시도 기록 추가 | Problem report: the car's link tries
 
 [phone 2.34] 2026-12-24
 업데이트로 새로 생긴 화면 · 모습 · 설정에 NEW 표시 | NEW mark on screens, looks and settings an update brings

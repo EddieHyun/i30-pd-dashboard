@@ -390,7 +390,8 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);}   // 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
+        if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);
+            if(bt){l=LinkRetry.outLine();if(l!=null)send(out,l);}}   // the tries before this link, for 문제 신고 (LinkRetry); before it, 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
         int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1,pks=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();final StateBin.Enc enc=new StateBin.Enc();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
@@ -441,10 +442,19 @@ public final class CarOutlet {
     /** Ends a nap now if it is at least after ms old; nothing when none is going (a wake while connected or trying is not kept
      *  for the next wait). CarBtOut's wait between tries (here: host tests). */
     public static void btWake(long after){synchronized(NAP){if(napping&&System.nanoTime()/1000000-napAt>=after){woke=true;NAP.notifyAll();}}}
+    /** Asked every LinkRetry.LOOK_MS of a wait, outside NAP (btWake comes from the main thread): true = the rest is 5 s at most. */
+    public interface Look{boolean sooner();}
     /** Waits ms, or less when woken: true then. */
-    public static boolean btNap(long ms)throws InterruptedException{
-        synchronized(NAP){napping=true;woke=false;napAt=System.nanoTime()/1000000;
-            try{long end=napAt+ms;for(long l;!woke&&(l=end-System.nanoTime()/1000000)>0;)NAP.wait(l);return woke;}
-            finally{napping=false;}}
+    public static boolean btNap(long ms)throws InterruptedException{return btNap(ms,null,LinkRetry.LOOK_MS,LinkRetry.MIN_MS);}
+    public static boolean btNap(long ms,Look look)throws InterruptedException{return btNap(ms,look,LinkRetry.LOOK_MS,LinkRetry.MIN_MS);}
+    public static boolean btNap(long ms,Look look,long every,long soon)throws InterruptedException{   // every, soon: the tests' shorter ones
+        long end;synchronized(NAP){napping=true;woke=false;napAt=System.nanoTime()/1000000;end=napAt+ms;}
+        try{while(true){
+            synchronized(NAP){long till=look==null?end:Math.min(end,System.nanoTime()/1000000+every);
+                for(long l;!woke&&(l=till-System.nanoTime()/1000000)>0;)NAP.wait(l);
+                if(woke)return true;}
+            if(System.nanoTime()/1000000>=end)return false;
+            if(look!=null&&look.sooner())end=Math.min(end,System.nanoTime()/1000000+soon);
+        }}finally{synchronized(NAP){napping=false;}}
     }
 }

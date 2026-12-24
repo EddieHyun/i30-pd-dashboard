@@ -9,7 +9,7 @@ import android.bluetooth.BluetoothSocket;
  *  the RFCOMM channel: "AA:BB:CC:DD:EE:FF 22". The receiver must be paired first (the phone app 차에 연결 searches and pairs; the stock 신규 기기 추가 screen also works)
  *  (an app's createBond is refused by the stock stack, 2026-12-07). Sends the same lines as the local outlet
  *  (hello, {"labels":..}, one state line at most CarOutlet.HZ a second, a heartbeat; commands back: CarOutlet.command). Reconnects with a back-off of 5..30 s,
- *  cut short when Bluetooth comes back (watch). */
+ *  cut short when Bluetooth comes back (watch) or CarPlay comes on or ends (LinkRetry). */
 public final class CarBtOut {
     private CarBtOut(){}
     public static final String FLAG="i30pd_bt_out";
@@ -62,8 +62,22 @@ public final class CarBtOut {
     }
     static void uncut(){CUT.end(android.os.SystemClock.elapsedRealtime());CarOutlet.btWake(0);}
 
+    /** CarPlay now, from the stock DiPOManager.getDiPOConnectStatus(): one read of a number system_server keeps (no lock, no
+     *  log line, CarPlay itself is not asked). LinkRetry.UNKNOWN on any other unit or when it cannot be read. */
+    private static volatile android.content.Context ctx;
+    static int carplay(){
+        try{android.content.Context c=ctx;Object m=c==null?null:c.getSystemService("dipo");
+            return m==null?LinkRetry.UNKNOWN:LinkRetry.state((Integer)m.getClass().getMethod("getDiPOConnectStatus").invoke(m));}
+        catch(Exception e){return LinkRetry.UNKNOWN;}
+        catch(LinkageError e){return LinkRetry.UNKNOWN;}
+    }
+    private static void note(String what,int cp){LinkRetry.note(new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.US).format(new java.util.Date()),what,cp);}
+
     private static void loop(String mac,int ch){
-        long wait=5000;
+        final LinkRetry r=new LinkRetry();
+        final CarOutlet.Look look=new CarOutlet.Look(){public boolean sooner(){
+            int cp=carplay();if(!r.saw(cp,android.os.SystemClock.elapsedRealtime()))return false;
+            android.util.Log.i("VehicleDash","BTOUT "+LinkRetry.name(cp)+": next try within 5 s");return true;}};
         while(CarOutlet.btOpen&&Thread.currentThread()==thread){   // an old thread left by a quick off/on stops here
             for(long h;(h=CUT.left(android.os.SystemClock.elapsedRealtime()))>0&&CarOutlet.btOpen&&Thread.currentThread()==thread;)
                 try{Thread.sleep(Math.min(h,200));}catch(InterruptedException e){return;}
@@ -78,16 +92,20 @@ public final class CarBtOut {
                 sock=s;if(Thread.currentThread()!=thread)throw new java.io.IOException("replaced");   // off (or off→on) came before sock=s:
                 // its close missed this socket, so this old thread stops here, not a second stream beside the new one
                 s.connect();
-                android.util.Log.i("VehicleDash","BTOUT connected "+mac+" in "+(System.currentTimeMillis()-t0)+" ms");wait=5000;connected=true;
+                int cp=carplay();r.saw(cp,android.os.SystemClock.elapsedRealtime());
+                android.util.Log.i("VehicleDash","BTOUT connected "+mac+" in "+(System.currentTimeMillis()-t0)+" ms, "+LinkRetry.name(cp));r.linked();connected=true;note("connected",cp);
                 String back=CUT.back(android.os.SystemClock.elapsedRealtime());if(back!=null)android.util.Log.i(TestShortcut.TAG,"TEST bt back: linked "+back);
                 CarOutlet.stream(s.getInputStream(),s.getOutputStream(),true);
             }catch(Throwable e){
                 Throwable c=e instanceof java.lang.reflect.InvocationTargetException&&e.getCause()!=null?e.getCause():e;
-                if(CarOutlet.btOpen)android.util.Log.i("VehicleDash","BTOUT "+c+" (after "+(System.currentTimeMillis()-t0)+" ms), retry in "+wait/1000+" s");
+                if(CarOutlet.btOpen&&Thread.currentThread()==thread){int cp=carplay();r.saw(cp,android.os.SystemClock.elapsedRealtime());
+                    android.util.Log.i("VehicleDash","BTOUT "+c+" (after "+(System.currentTimeMillis()-t0)+" ms), retry in "+r.wait/1000+" s, "+LinkRetry.name(cp));
+                    note((connected?"dropped: ":"")+(c.getMessage()==null?c.getClass().getSimpleName():c.getMessage()),cp);}
             }finally{sock=null;if(Thread.currentThread()==thread)connected=false;if(s!=null)try{s.close();}catch(java.io.IOException e){}}
             if(!CarOutlet.btOpen||Thread.currentThread()!=thread)return;
-            try{wait=CarOutlet.btNap(wait)?5000:Math.min(wait*2,30000);}catch(InterruptedException e){return;}
-            if(CarOutlet.btOpen&&Thread.currentThread()==thread&&wait==5000)android.util.Log.i("VehicleDash","BTOUT bluetooth back: retry now");
+            boolean woken;try{woken=CarOutlet.btNap(r.wait,look);}catch(InterruptedException e){return;}
+            r.waited(woken);
+            if(CarOutlet.btOpen&&Thread.currentThread()==thread&&woken)android.util.Log.i("VehicleDash","BTOUT bluetooth back: retry now");
         }
     }
 
@@ -96,7 +114,7 @@ public final class CarBtOut {
      *  once on the app's context (VehicleDash.engine), for the app's life. */
     private static boolean watching;
     static synchronized void watch(android.content.Context c){
-        if(watching)return;watching=true;
+        ctx=c;if(watching)return;watching=true;
         android.content.IntentFilter f=new android.content.IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);f.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
         c.registerReceiver(new android.content.BroadcastReceiver(){public void onReceive(android.content.Context x,android.content.Intent i){
             if(BluetoothAdapter.ACTION_STATE_CHANGED.equals(i.getAction())){if(i.getIntExtra(BluetoothAdapter.EXTRA_STATE,0)==BluetoothAdapter.STATE_ON)CarOutlet.btWake(0);return;}

@@ -359,6 +359,7 @@ public final class UiText {
         EN.put("ⓘ 차 블루투스 켜짐 확인 · 다시 검색","ⓘ Check the car's Bluetooth is on · search again");
         EN.put("ⓘ 차 화면 확인 창 누르기","ⓘ Tap the confirm box on the car screen");
         EN.put("ⓘ 차 확인 창을 못 눌렀으면 다시 시도","ⓘ Missed the car's confirm box: try again");
+        EN.put("ⓘ 첫 페어링: 카플레이 연결 해제 후 검색","ⓘ First pairing: unplug CarPlay, then search");
         EN.put("ⓘ 폰 검색 → i30 선택 → 차 확인 창 → 차 설정 폰 연결","ⓘ Phone search → pick i30 → car confirm box → car settings Phone link");
         EN.put("▼ 아래에 더 있음","▼ More below");
         EN.put("◀ 진단","◀ Diagnostics");
@@ -2827,6 +2828,7 @@ public final class UiText {
         EN.put("차 연결","Car link");
         EN.put("차 연결 대기","Waiting for the car");
         EN.put("차 연결 시 보내기","Sent when the car links");
+        EN.put("차 연결 시도","Car link tries");
         EN.put("차 연결 없음","Car not connected");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
@@ -2908,6 +2910,7 @@ public final class UiText {
         EN.put("처리 중","Working");
         EN.put("처리 중 · 끝나면 닫힘","Working · closes when done");
         EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
+        EN.put("첫 페어링은 카플레이 연결 해제 후","First pairing: CarPlay disconnected");
         EN.put("체감","Feels");
         EN.put("체크섬 오류","Checksum error");
         EN.put("초","s");

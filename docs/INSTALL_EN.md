@@ -90,6 +90,12 @@ The menu tool checks originals captured from your vehicle and builds the modific
 
 <a id="after-reboot"></a>
 
+## Phone app link (i30 Second Display, optional)
+
+- Do the first pairing with CarPlay disconnected: the stock Bluetooth hides the car while CarPlay is on.
+- Phone app Settings → Connection · Drive log → [Connect to car], allow it on the car, then pick this phone under car Settings → Diagnostics → Phone link.
+- If the phone's Bluetooth settings say "Not connected" but the top of the app says "Connected", it is working.
+
 ## After disconnecting or rebooting
 
 Once running, the dashboard obtains vehicle data from services inside the head unit. A PC cable is not needed to keep it running. Disconnecting the cable or normally rebooting does not require reinstalling the apps. **Only the explicitly enabled v10 shortcut service requests restoration at boot; it does not open My Apps or the dashboard full-screen.** Tap its button/notification to open the app. Force-stop or device policy can prevent restoration until you open My Apps manually. OFF does not request restoration.

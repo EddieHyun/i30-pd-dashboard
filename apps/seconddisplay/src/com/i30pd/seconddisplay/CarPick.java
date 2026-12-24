@@ -23,6 +23,8 @@ final class CarPick {
         for(Map.Entry<String,String> e:found.entrySet())(isCar(e.getValue())?car:rest).add(e.getKey());
         car.addAll(rest);return car;
     }
+    /** The first-pairing note (without CarPlay): only when the search found no car and no car was ever paired here. */
+    static boolean firstHint(String state,boolean bonded){return !bonded&&"차를 찾지 못함".equals(state);}
     static String fakeState(String f){
         return f.equals("off")?"블루투스 꺼짐":f.equals("find")||f.equals("found")?"차 찾는 중":f.equals("pairing")?"페어링 중":f.equals("fail")?"페어링 실패"
             :f.equals("nofind")?"차를 찾지 못함":f.equals("paired")?"페어링됨":f.equals("on")?"연결됨 · 12 Hz":"페어링 안 됨";
