@@ -6,7 +6,7 @@ import com.veloster.vehicle.Telemetry;
  *  without touching the local outlet's switch. */
 public final class CarBtOutTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    public static void main(String[] args)throws Exception{
+    public static void main(String[] args)throws Exception{com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         String[] t=CarOutlet.btTarget("aa:bb:cc:dd:ee:ff 7\n");
         check(t!=null&&t[0].equals("AA:BB:CC:DD:EE:FF")&&t[1].equals("7"),"address upper-cased, channel kept");
         t=CarOutlet.btTarget(" AA:BB:CC:DD:EE:FF");check(t!=null&&t[1].equals("22"),"default channel 22");
@@ -43,7 +43,7 @@ ui.put("theme","navy");ui.put("tile_race_0",3);CarOutlet.config(ui,"ko");
         check(all.contains("{\"ack\":\"taxi\",\"a\":\"button\"}")&&all.contains("{\"ack\":\"taxi\",\"ok\":false}")&&"button".equals(CarOutlet.taxiCmds.poll())&&CarOutlet.taxiCmds.isEmpty(),
             "taxi press queued for the main thread, an unknown one refused");
         int cfgs=0;for(String l:lines)if(l.startsWith("{\"cfg\":"))cfgs++;
-        check(cfgs==3&&all.contains("{\"cfg\":1,\"v\":{\"car_product\":\"pd_kr\",\"language\":\"ko\",\"theme\":\"red\",\"torque_unit\":1}}")&&all.contains("{\"cfg\":1,\"v\":{\"theme\":\"navy\",\"tile_race_0\":3}}")&&!all.contains("float_x"),
+        check(cfgs==3&&all.contains("{\"cfg\":1,\"v\":{\"car_product\":\"pd_kr\",\"engine_sound_kind\":0,\"language\":\"ko\",\"theme\":\"red\",\"torque_unit\":1}}")&&all.contains("{\"cfg\":1,\"v\":{\"theme\":\"navy\",\"tile_race_0\":3}}")&&!all.contains("float_x"),
             "settings: all once, then only what changed, unsynced keys never: "+all.substring(0,Math.min(all.length(),600)));
         java.util.Map<String,Object> a=new java.util.TreeMap<String,Object>(),b=new java.util.TreeMap<String,Object>();a.put("x","q\"\\");a.put("r",1.5f);b.put("r",1.5f);b.put("gone",true);
         check(CarOutlet.cfgLine(a,b).equals("{\"cfg\":1,\"v\":{\"gone\":null,\"x\":\"q\\\"\\\\\"}}")&&CarOutlet.cfgLine(b,b)==null,"cfg diff: removed is null, quotes escaped: "+CarOutlet.cfgLine(a,b));

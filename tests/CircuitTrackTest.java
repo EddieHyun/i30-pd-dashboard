@@ -44,7 +44,7 @@ public final class CircuitTrackTest {
         s.expire(t+5000);
         check(s.lap.state()==CircuitLap.WAIT&&s.lost,c+": expire after 5 s");
         s.choose(s.chosen,true);
-        check(s.sectorBest[0]<0&&s.lap.finishedSectors[0]<0&&!s.lost,"초기화 clears the sectors");
+        check(s.lap.laps==0&&s.lap.finishedSectors[0]<0&&!s.lost&&s.sectorBest[0]==LapLog.sector(s.log,reverse,0).s[0],"초기화 clears this session's sectors, the kept best stays (LapLog)");
     }
     /** CornerPeaks alone (upstream's cornerBounds): readings between fixes go to the corner they were in; gaps, a step back
      *  and a jump are not placed. */

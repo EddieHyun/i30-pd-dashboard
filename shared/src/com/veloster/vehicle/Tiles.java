@@ -11,14 +11,15 @@ public final class Tiles {
     /** Not Telemetry signals: a tile that shows several values (the four tyres, both DCT clutches, the DPF cell) or a
      *  session statistic. Above every Telemetry index, stable because they are saved. */
     public static final int TIRES=1000,CLUTCH=1001,DPF=1002,CORNER_MIN_SPEED=1003,CORNER_MAX_LAT=1004,EXHAUST=1005;
-    public static final int CLASSIC=0,RACE=1,F1=2,RETRO=3;
-    public static final String[] KEYS={"classic","race","f1","retro"};
+    public static final int CLASSIC=0,RACE=1,F1=2,RETRO=3,TRIPLE=4;
+    public static final String[] KEYS={"classic","race","f1","retro","triple"};
     /** Tile rectangles {l,t,r,b} on the 800 x 480 page, drawn and hit-tested alike. */
     public static final float[][][] RECTS={
         {{12,138,133,258},{141,138,262,258},{12,266,133,386},{141,266,262,386},{538,138,659,258},{667,138,788,258},{538,266,659,386},{667,266,788,386}},
         {{12,320,154,382},{158,320,300,382},{12,386,154,448},{158,386,300,448}},
         {{18,280,276,318},{524,280,782,318}},
-        {{12,382,204,472},{208.5f,382,400.5f,472},{405,382,597,472},{601.5f,382,793.5f,472}}};
+        {{12,382,203,472},{207,382,398,472},{402,382,593,472},{597,382,788,472}},
+        {{8,60,264,472},{272,60,528,472},{536,60,792,472}}};
     /** What each tile shows until the driver picks something else. */
     public static int[] defaults(int layout,VehicleProfile p){
         boolean mt=p.trans==VehicleProfile.Trans.MT,diesel=p.fuel==VehicleProfile.Fuel.DIESEL;
@@ -26,16 +27,22 @@ public final class Tiles {
             case CLASSIC:return new int[]{2,Telemetry.INTAKE,p.turbo?Telemetry.BOOST:Telemetry.ENGINE_LOAD,9,TIRES,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,mt?(p.turbo?Telemetry.ENGINE_LOAD:Telemetry.THROTTLE_POS):p.trans==VehicleProfile.Trans.DCT?CLUTCH:Telemetry.THROTTLE_POS};   // no turbo: load where boost was (owner 12-22); AT / IVT: no DCT clutch
             case RACE:return new int[]{2,Telemetry.INTAKE,diesel?EXHAUST:Telemetry.THROTTLE_POS,diesel?DPF:Telemetry.SPARK};   // a diesel's DPF splits in two: soot | temperatures
             case F1:return new int[]{Telemetry.INTAKE,2};
+            case TRIPLE:return new int[]{p.turbo?Telemetry.BOOST:Telemetry.ENGINE_LOAD,1,2};
             default:return new int[]{CORNER_MIN_SPEED,CORNER_MAX_LAT,11,Telemetry.BAT_VOLTAGE};
         }
     }
     /** The driver's choices, -1 = the default; VehicleDash fills it from preferences.
      *  ponytail: one static table for the one dashboard; pass it through the renderers if there are ever two. */
-    public static final int[][] picked={{-1,-1,-1,-1,-1,-1,-1,-1},{-1,-1,-1,-1},{-1,-1},{-1,-1,-1,-1}};
+    public static final int[][] picked={{-1,-1,-1,-1,-1,-1,-1,-1},{-1,-1,-1,-1},{-1,-1},{-1,-1,-1,-1},{-1,-1,-1}};
     /** What tile i of a layout shows on this car: the pick if this car has it, else the default. */
     public static int signal(int layout,int i,VehicleProfile p){
-        int s=Telemetry.pick(picked[layout][i]);return s>=0&&available(s,p)?s:defaults(layout,p)[i];
+        int s=Telemetry.pick(picked[layout][i]);return s>=0&&available(s,p)&&(layout!=TRIPLE||dial(s))?s:defaults(layout,p)[i];
     }
+    /** 트리플 게이지's values: the ones with a dial scale (TripleCluster). */
+    private static final int[] DIALS={Telemetry.BOOST,1,2,Telemetry.INTAKE,CLUTCH,Telemetry.CAT_TEMP,Telemetry.BAT_VOLTAGE,0,Telemetry.ENGINE_LOAD};
+    private static boolean dial(int s){for(int d:DIALS)if(d==s)return true;return false;}
+    /** The ones this car has. */
+    public static int[] dials(VehicleProfile p){int n=0;int[] o=new int[DIALS.length];for(int s:DIALS)if(available(s,p))o[n++]=s;return java.util.Arrays.copyOf(o,n);}
     /** The tile under (x, y), or -1. */
     public static int hit(int layout,float x,float y){
         float[][] r=RECTS[layout];
@@ -51,10 +58,10 @@ public final class Tiles {
         {17,37,39,38,57},
         {8,30,52,56,34,28,Telemetry.DCT_LIFE_LOW,Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN,Telemetry.RETIRED_77,
          Telemetry.DCT_SLIP_ODD,Telemetry.DCT_SLIP_EVEN,Telemetry.DCT_SHAFT_ODD,Telemetry.DCT_SHAFT_EVEN,Telemetry.DCT_GEAR_ODD,Telemetry.DCT_GEAR_EVEN},
-        {7,3,4,5,6,11,12,33,13,27,44,CORNER_MIN_SPEED,CORNER_MAX_LAT},
+        {7,3,4,5,6,11,12,Telemetry.GRADE,33,13,27,44,CORNER_MIN_SPEED,CORNER_MAX_LAT},
         {10,43,35,22,23,24},
         {TIRES,18,19,20,21,70,71,72,73},
-        {26,25,31,45,47,48,49,53,54,55,46,50,51},
+        {26,25,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP,Telemetry.BAT_REF,31,45,47,48,49,53,54,55,46,50,51},
         {DPF,EXHAUST,68,60,61,69,62,63,64,65}};
     /** Whether this car has the signal: DPF only on a diesel, the clutch pedal only on a 6MT, the DCT clutch
      *  temperatures only on a DCT, no ignition timing on a diesel. */
@@ -87,7 +94,7 @@ public final class Tiles {
         switch(s){case TIRES:return "타이어 공기압 (4바퀴 묶음)";case CLUTCH:return "DCT 클러치 온도 (홀·짝 묶음)";case DPF:return "DPF (차압·온도·재생 묶음)";case EXHAUST:return "배기 온도 (DPF 앞·산화촉매 앞 묶음)";
             case Telemetry.AVG_FUEL:return "차 평균 연비";   // the trip computer's; 에코's own is 구간 연비 (all_dup 5A)
             case CORNER_MIN_SPEED:return "직전 코너 최저 속도";case CORNER_MAX_LAT:return "직전 코너 최대 횡가속";}
-        return Telemetry.LABELS[s];
+        return Telemetry.name(s);
     }
 
     // ---- how a tile shows one value ------------------------------------------------------------------------------
@@ -97,7 +104,7 @@ public final class Tiles {
         "CAR AVG","TQ CORR","TQ FRIC","SPARK","BRK SW","STR TORQUE","DOOR L","WIPER","DOOR R","TRUNK","HOOD","TURN L","TURN R","SHIFT",
         "HEADLAMP","TAIL","HIGH BEAM","CLUTCH","FUEL","CAT","ABS LOAD","DPF ΔP","DPF TEMP","DPF REGEN","DPF TRIG","DPF LAST","DPF AVG",
         "CLUTCH ODD","CLUTCH EVEN","DPF SOOT","EGT CAT","TIRE T FL","TIRE T FR","TIRE T RL","TIRE T RR","LIFE ODD","LIFE EVEN","CLUTCH LIFE","—",
-        "MIL","RUN TIME","IDLE TIME","DRIVE TIME","OIL"};
+        "MIL","RUN TIME","IDLE TIME","DRIVE TIME","OIL","SHAFT ODD","SHAFT EVEN","SLIP 1","SLIP 2","GEAR ODD","GEAR EVEN","SLOPE","BATT A","BATT TEMP","—"};
     public static String caption(int s){
         switch(s){case TIRES:return "TPMS";case CLUTCH:return "CLUTCH";case DPF:return "DPF";case EXHAUST:return "EXHAUST";case CORNER_MIN_SPEED:return "BTM SPEED";case CORNER_MAX_LAT:return "PREV LAT G";}
         return s>=0&&s<CAPTION.length?CAPTION[s]:"—";
@@ -116,6 +123,7 @@ public final class Tiles {
         if(Float.isNaN(v))return "—";
         if(s==0)v=RpmText.step(v);   // 설정 → 언어 · 단위 → RPM 숫자 단위
         if(s<TIRES){String w=Telemetry.label(s,v);if(w!=null)return w;}
+        if(s==Telemetry.GRADE)return Telemetry.gradeText(v);
         return Telemetry.format(fmt(s),v);
     }
     private static final float[] POW10={1,10,100,1000};
@@ -130,8 +138,8 @@ public final class Tiles {
     }
     private static String fmt(int s){
         if(s==Telemetry.BOOST||s==11||s==12||s==CORNER_MAX_LAT)return "%+.2f";
-        if(s==Telemetry.STEERING||s==Telemetry.STEER_TORQUE||s==Telemetry.YAW)return "%+.1f";
-        if(s==Telemetry.TORQUE)return Telemetry.torqueFormat();
+        if(s==Telemetry.STEERING||s==Telemetry.STEER_TORQUE||s==Telemetry.YAW||s==Telemetry.BAT_CURRENT)return "%+.1f";
+        if(s==Telemetry.TORQUE)return Telemetry.torqueFormat();if(s==Telemetry.GRADE)return Telemetry.gradeUnit==1?"%+.1f":"%+.0f";
         String u=s>=TIRES?unit(s):Telemetry.UNITS[s];
         if(s==10||s==Telemetry.DPF_SOOT||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW||"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u))return "%.1f";
         return "%.0f";
@@ -150,15 +158,24 @@ public final class Tiles {
         if(s==Telemetry.MIL)return v!=0?2:0;
         return 0;
     }
+    /** 경사's scale either way: 15 % (a steep ramp is 15 - 17), 8 °. */
+    static final int GRADE_SPAN=15,GRADE_SPAN_DEG=8;
+    /** 배터리 전류's scale either way, A. */
+    static final int BAT_SPAN=50;
+    /** The diesel's scales from 0, for the tile bars and 게이지 alike: exhaust °C (ED03 and 21 03 read 99 to 1300, a regeneration runs
+     *  near 600), soot g (as a DAG3 counts it: 9 to 13 seen, a regeneration starts by about 16), DPF delta pressure kPa (ED03 reads to 110). */
+    static final int EGT_SPAN=700,SOOT_SPAN=20,DPF_DP_SPAN=50;
     /** Where the reading sits on the tile's bar, 0..1, NaN for signals without a sensible scale. */
     public static float fraction(int s,float v){
         float lo,hi;
         if(s==0){lo=0;hi=8000;}else if(s==Telemetry.OIL_ECU||s==1){lo=40;hi=140;}else if(s==2){lo=40;hi=120;}else if(s==Telemetry.INTAKE){lo=0;hi=80;}
         else if(s==Telemetry.AMBIENT){lo=-20;hi=40;}else if(s==Telemetry.CAT_TEMP){lo=0;hi=900;}
-        else if(s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN){lo=0;hi=250;}else if(s==Telemetry.DPF_TEMP||s==Telemetry.EGT_CAT){lo=0;hi=700;}
-        else if(s==Telemetry.DPF_SOOT){lo=0;hi=20;}else if(s==Telemetry.DPF_DP){lo=0;hi=50;}
+        else if(s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN){lo=0;hi=250;}else if(s==Telemetry.DPF_TEMP||s==Telemetry.EGT_CAT){lo=0;hi=EGT_SPAN;}
+        else if(s==Telemetry.DPF_SOOT){lo=0;hi=SOOT_SPAN;}else if(s==Telemetry.DPF_DP){lo=0;hi=DPF_DP_SPAN;}
         else if(s==Telemetry.BOOST){lo=-0.2f;hi=2f;}else if(s==10){lo=0;hi=100;}else if(s==Telemetry.BAT_VOLTAGE){lo=10;hi=15;}   // boost: -0.2 to 2.0 bar (owner 12-16, BoostCluster.LO), the PD's idle (about -0.02) a sliver near the start
         else if(s>=Telemetry.TPMS_FL&&s<=Telemetry.TPMS_RR){lo=0;hi=45;}else if(s>=Telemetry.TIRE_TEMP_FL&&s<=Telemetry.TIRE_TEMP_RR){lo=0;hi=90;}else if(s==11||s==12||s==CORNER_MAX_LAT){return Float.isNaN(v)?Float.NaN:Math.abs(v)/1.5f;}
+        else if(s==Telemetry.BAT_TEMP){lo=-20;hi=60;}else if(s==Telemetry.BAT_CURRENT)return Math.abs(v)/BAT_SPAN;
+        else if(s==Telemetry.GRADE)return Math.abs(v)/(Telemetry.gradeUnit==1?GRADE_SPAN_DEG:GRADE_SPAN);
         else if(s==7||s>=3&&s<=6||s==CORNER_MIN_SPEED){lo=0;hi=240;}else if("%".equals(unit(s))){lo=0;hi=100;}
         else return Float.NaN;
         return Float.isNaN(v)?Float.NaN:(v-lo)/(hi-lo);

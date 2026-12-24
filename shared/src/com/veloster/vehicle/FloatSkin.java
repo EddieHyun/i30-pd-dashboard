@@ -29,11 +29,11 @@ final class FloatSkin extends ClusterKit {
     /** sn: the name a skin shows: the app's language (Korean in Korean); en: always English, for the 8-bit font (no Hangul). */
     /** qmin: a 4-wheel cell's lowest pressure (highest temperature) with its wheel ("RL 34"), for a slot too narrow for all four;
      *  qf / qlv its scale place and warning; es: en shortened for the 8-bit font (shortEn). */
-    static final class Cell{String name,en,sn,es,val,unit,pk,qmin,wide;float f,zero,pf,qf;int lv,qlv;boolean first,bar,rpm;String[] quad;final String[] q4=new String[4];final int[] l4=new int[4];final String[] t4=new String[4];
+    static final class Cell{String name,en,sn,es,val,unit,pk,qmin,wide;float f,zero,pf,qf,tilt=Float.NaN;int lv,qlv;boolean first,bar,rpm;String[] quad;final String[] q4=new String[4];final int[] l4=new int[4];final String[] t4=new String[4];
         int qmW=-1;String qmV;}
     /** Short English names for the 8-bit font's narrow lines (the long ones only); the rest stay as they are. */
     private static final String[] SHORT={"TIRE PRESSURE","TIRES","TIRE TEMP","TIRE T","DCT CLUTCH","CLUTCH","ENGINE LOAD","LOAD","CLUTCH ODD","CL ODD","CLUTCH EVEN","CL EVEN",
-        "FUEL LEVEL","FUEL","OUTSIDE AIR","OUTSIDE","AMBIENT","OUTSIDE","BATTERY","BATT","DPF SOOT","SOOT","DPF TEMP","DPF T","DPF TEMPERATURE","DPF T","BATTERY VOLTAGE","BATT","COOLANT","COOLANT","AVG FUEL","AVG","RANGE","RANGE",
+        "FUEL LEVEL","FUEL","OUTSIDE AIR","OUTSIDE","AMBIENT","OUTSIDE","BATTERY","BATT","DPF SOOT","SOOT","DPF TEMP","DPF T","DPF TEMPERATURE","DPF T","BATTERY VOLTAGE","BATT","BATTERY CHARGE","SOC","CHARGE (REF)","SOC REF","BATTERY CURRENT","BATT A","BATTERY TEMP","BATT T","COOLANT","COOLANT","AVG FUEL","AVG","RANGE","RANGE",
         "INSTANT ECONOMY","ECON","TRIP ECONOMY","TRIP ECON","TRIP DISTANCE","TRIP","TRIP FUEL COST","COST","CORNER MIN SPEED","CORNER V","CORNER MAX G","CORNER G",
         "READY GEAR","READY","CLUTCH SLIP","SLIP","UP / DOWN","UP/DN","REV MATCH","MATCH"};
     /** en, or its short form from SHORT (no new string). */
@@ -226,6 +226,8 @@ final class FloatSkin extends ClusterKit {
             break;}
         default:break;
         }
+        if(dy()&&!Float.isNaN(d.tilt)&&(skin==RACE||skin==F1||skin==RETRO||skin==NIGHT||skin==CARD||skin==WHITE||skin==OEM))   // 경사: its mark where the peak would be; the others show the sign and the bar
+            GradeMark.draw(c,p,x+cw-(skin==RETRO?8:11)*k,y+(skin==F1?28:skin==RETRO?11:18)*k,(skin==RETRO?10:16)*k,d.tilt,skin==RETRO?0xff000000:skin==WHITE?0xff6e6e73:skin==RACE&&d.first?0xff061015:0xffa9b4b9);
     }
     private static String clip(String s,float chars){int n=Math.max(1,(int)chars);return s.length()<=n?s:s.substring(0,n);}
     /** PixelCluster's 5 x 7 font at a whole-pixel scale, top-left at x,y. */

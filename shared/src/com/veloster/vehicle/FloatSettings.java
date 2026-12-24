@@ -45,7 +45,7 @@ public final class FloatSettings {
         int n=Telemetry.LABELS.length,k=0;int[] v=new int[1+n+4+CALC.length+TRAIN.length];String[] m=new String[v.length];
         v[k]=-1;m[k++]="자동";
         for(int i=0;i<CHOICE_VALS.length;i++){v[k]=CHOICE_VALS[i];m[k++]=CHOICE_NAMES[i];}
-        for(int i=0;i<n;i++){boolean in=false;for(int c:CHOICE_VALS)in|=c==i;if(!in){v[k]=i;m[k++]=Telemetry.LABELS[i];}}
+        for(int i=0;i<n;i++){boolean in=false;for(int c:CHOICE_VALS)in|=c==i;if(!in){v[k]=i;m[k++]=Telemetry.name(i);}}
         v[k]=2000;m[k++]="타이어 공기압";v[k]=2001;m[k++]="타이어 온도";v[k]=2002;m[k++]="DCT 클러치";v[k]=2021;m[k++]="날씨";   // FloatPanel.WX
         for(int i=0;i<CALC.length;i++){v[k]=CALC[i];m[k++]=CALC_NAMES[i];}
         for(int i=0;i<TRAIN.length;i++){v[k]=TRAIN[i];m[k++]=TRAIN_NAMES[i];}   // 파워트레인 칸 (12-11)

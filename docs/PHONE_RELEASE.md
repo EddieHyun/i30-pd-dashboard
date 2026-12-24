@@ -1,4 +1,4 @@
-# 폰 앱 테스트 버전 올리기 (phone-test)
+# 폰 앱 시험판 올리기 (phone-test)
 
 폰 앱(seconddisplay)은 GitHub `sung9155/i30-pd-dashboard`의 prerelease `phone-test`에서 스스로 업데이트를 확인합니다.
 앱은 `phone.json` 하나만 받고(시작 때·하루 한 번), `versionCode`가 자기보다 높을 때만 새 버전으로 봅니다.
@@ -7,7 +7,7 @@
 
 앱의 설정 → 업데이트 → **폰 앱 채널**이 어디를 볼지 정합니다. 정식 = 최신 정식 릴리스(`releases/latest/download/phone.json`), 테스트 = `phone-test`.
 사용자가 고르지 않았으면 빌드의 표시를 따릅니다: 정식 릴리스용은 `build.py seconddisplay --stable`(APK에 `assets/channel` = `stable`), phone-test용은 표시 없음(테스트).
-비교는 versionCode뿐이라, 정식에 올리는 폰 앱의 versionCode는 그때 phone-test 최신보다 작아야 테스트 사용자가 내려가지 않습니다(정식 0.18.1 = 19, 그때 phone-test 0.31. 정식 0.71 = 71, phone-test 0.71과 같은 versionCode: 같으면 어느 쪽도 업데이트로 보지 않음. 정식 0.74 = 74, 그때 phone-test 0.75. 정식 0.96 = 96, 그때 phone-test 0.96과 같은 versionCode. 정식 1.11 = 111, phone-test 1.11과 같은 versionCode. 정식 1.92 = 192(v1.35.0), phone-test 1.92와 같은 versionCode. 정식 1.94 = 194(v1.35.1), phone-test 1.94와 같은 versionCode(1.93 속도 측정 받기 고침은 빠진 판). 정식 1.95 = 195(v1.35.2), phone-test 1.95와 같은 versionCode. 정식 1.17 = 117, phone-test 1.17과 같은 versionCode(1.15·1.16·1.17의 모습 · 조망 맞춤은 빠진 판). 정식 1.43 = 143, 그때 phone-test 1.46). 예외: 정식 2.00 = 200은 그때 phone-test 1.99보다 높음. 채널이 테스트면 phone-test만 보므로 그대로고, 정식 2.03 = 203(v1.35.8)도 그때 phone-test보다 높음. 다음 phone-test는 2.04부터(같은 2.03이면 어느 쪽도 업데이트로 보지 않음).
+비교는 versionCode뿐이라, 정식에 올리는 폰 앱의 versionCode는 그때 phone-test 최신보다 작아야 테스트 사용자가 내려가지 않습니다(정식 0.18.1 = 19, 그때 phone-test 0.31. 정식 0.71 = 71, phone-test 0.71과 같은 versionCode: 같으면 어느 쪽도 업데이트로 보지 않음. 정식 0.74 = 74, 그때 phone-test 0.75. 정식 0.96 = 96, 그때 phone-test 0.96과 같은 versionCode. 정식 1.11 = 111, phone-test 1.11과 같은 versionCode. 정식 1.17 = 117, phone-test 1.17과 같은 versionCode(1.15·1.16·1.17의 모습 · 조망 맞춤은 빠진 판). 정식 1.43 = 143, 그때 phone-test 1.46. 정식 2.03 = 203, 그때 phone-test 2.02라 정식이 더 높았고, 이어 올린 phone-test 2.03은 번호가 같아 정식 사용자에게 업데이트로 안 보임 → phone-test 2.04, 다음은 2.05부터. 정식 2.39 = 239(v1.36.0), 이어 올리는 phone-test는 2.40).
 정식에 올릴 때는 v-릴리스에 `seconddisplay.apk`와 `phone.json`을 같이 올립니다(휴대폰 설치 앱 [i30 보조화면 설치]도 이 둘을 봅니다).
 
 ## 순서
@@ -36,7 +36,7 @@
 4. 자산 두 개를 같이 교체(노트에도 커밋·sha256 한 줄):
 
    ```sh
-   gh release upload phone-test seconddisplay.apk phone.json -R sung9155/i30-pd-dashboard --clobber
+   python -X utf8 scripts/release.py phone build/phone-test   # 레포 맨 위에서. 최신 정식의 versionCode보다 크지 않으면 멈춤
    ```
 
 5. 받아서 확인: `releases/download/phone-test/seconddisplay.apk`의 sha256이 `phone.json`과 같은지.

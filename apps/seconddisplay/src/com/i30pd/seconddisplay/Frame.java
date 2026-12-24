@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
-    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,NAVI=14,TRIPS=15,CRASH=16,DYNO=17,ARTP=18,SUMS=19;
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,NAVI=14,TRIPS=15,CRASH=16,DYNO=17,ARTP=18,SUMS=19,PEAKS=20,BTLOG=21;
     /** What only a live line may change: the car's settings, curve, meter, records and answers (a replay of an old drive is not this car now). */
-    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==NAVI||kind==TRIPS||kind==CRASH||kind==DYNO||kind==ARTP||kind==SUMS;}
+    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==NAVI||kind==TRIPS||kind==CRASH||kind==DYNO||kind==ARTP||kind==SUMS||kind==PEAKS||kind==BTLOG;}
     /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
     public Map<String,Object> cfg;public boolean cfgFull;
     /** The last taxi line's values (protocol 4: the head unit's meter, TaxiCluster.line). */
@@ -25,6 +25,8 @@ public final class Frame {
     public String power;
     /** The last {"dyno"} line (VirtualDyno.Saved.encode()): the car's kept 휠 다이노 results. */
     public String dyno,sums;
+    /** The last {"peaks"} line's "p" (Peaks.line): the car's 최고값. */
+    public Object peaks;
     /** The last {"media"} line (CarOutlet, MediaLine): the car's track now and whether it has its art. */
     public Map<String,Object> media;
     /** The last {"artp"} line (CarOutlet.artStep): a part of the car's album art, or none / same (issue #11). */
@@ -37,6 +39,8 @@ public final class Frame {
     public java.util.List<Map<String,Object>> trips;
     /** The last {"crash":1,"l":[{"id":ms,"t":text}..]} line's records (the car app's CarCrash, newest first). */
     public java.util.List<Map<String,Object>> crash;
+    /** The last {"btlog":1,"l":[text..]} line: the car's tries to reach a phone, with CarPlay on / off / unknown (LinkRetry). */
+    public java.util.List<String> btlog;
     private String[] labels;
     /** Values by label of the last state line; null until labels and a state line came. */
     public Map<String,Double> values;
@@ -71,7 +75,10 @@ public final class Frame {
         if(line.startsWith("{\"loc\":")){fields(line);String g=fields.get("g");if(g!=null&&WxFetch.cell(g)!=null){loc=g;kind=LOC;}return false;}
         if(line.startsWith("{\"trips\":")){try{trips=list(line);kind=TRIPS;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"crash\":")){try{crash=list(line);kind=CRASH;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
+        if(line.startsWith("{\"btlog\":")){try{Object l=com.veloster.vehicle.SettingsBackup.parseJson(line).get("l");java.util.List<String> o=new java.util.ArrayList<String>();
+            if(l instanceof java.util.List)for(Object x:(java.util.List<?>)l)if(x instanceof String&&o.size()<16)o.add((String)x);btlog=o;kind=BTLOG;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"sums\":")){sums=line;kind=SUMS;return false;}   // the car's TRIP · 에코 · 기록 numbers (CarSums)
+        if(line.startsWith("{\"peaks\":")){try{peaks=com.veloster.vehicle.SettingsBackup.parseJson(line).get("p");kind=PEAKS;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"dyno\":")){fields(line);dyno=fields.get("c");kind=DYNO;return false;}
         if(line.startsWith("{\"power\":")){fields(line);power=fields.get("c");kind=POWER;return false;}
         if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
@@ -112,6 +119,7 @@ public final class Frame {
     public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
     /** This phone shows a 대기 단 (the 파워트레인 screen) or no longer: the car asks the TCU's 01A5 every second meanwhile. */
     public static String gears(boolean on){return "{\"cmd\":\"gears\",\"on\":"+on+"}";}
+    public static String psound(boolean on){return "{\"cmd\":\"psound\",\"on\":"+on+"}";}   // 폰 엔진음: this phone makes the engine sound, the car's own rests (CarOutlet.phoneSound; again every 2 s)
     /** Longest line taken (chars): a backup reply is tens of KB; past this a line is skipped whole. */
     public static final int MAX_LINE=1<<20;
     /** A {"x":1,"l":[{..},..]} line's objects. */

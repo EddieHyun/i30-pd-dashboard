@@ -82,12 +82,13 @@ public final class SettingsBackup {
     /** The preference files that hold settings. Not 기록실 (pit_vehicle_records) nor the font state (vn_fonts: this unit's files). */
     public static final String[] USB_PREFS={"pit_vehicle_ui","nmode_vehicle_gauges","nmode_vehicle_graphs","ui_language","car3d","neon_drive"};
     /** Kept out of the file and left as they are on import: records and what this car taught the app (power curve, speed
-     *  calibration, DPF regen odometer), 정비 기록, the restore question, the stock-changing USB switch, the last location. */
+     *  calibration, DPF regen odometer), 정비 기록, the restore question, the stock-changing USB switch, the last location,
+     *  what was opened since an update (NewMarks). */
     public static boolean setting(String file,String key){
         if(file.equals("neon_drive"))return !key.equals("lat")&&!key.equals("lon");
         if(!file.equals("pit_vehicle_ui"))return true;
         return !key.startsWith("maint_")&&!key.startsWith("speed_cal_")&&!key.equals(ASKED)&&!key.equals("power_curve")
-            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot")&&!key.equals("custom_layout");   // custom_layout: 커스텀 화면 (removed 12-11), an old one neither saved nor brought back
+            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot")&&!key.equals("new_marks")&&!key.equals("custom_layout");   // custom_layout: 커스텀 화면 (removed 12-11), an old one neither saved nor brought back
     }
     private static boolean known(String file){for(String f:USB_PREFS)if(f.equals(file))return true;return false;}
 
@@ -157,17 +158,17 @@ public final class SettingsBackup {
     /** The 설정 group a value belongs to, as the settings screen names it. */
     static String group(String file,String k){
         if(file.equals("nmode_vehicle_gauges")||file.equals("nmode_vehicle_graphs"))return "칸 구성";
-        if(file.equals("ui_language")||k.equals("language")||k.equals("torque_unit")||k.equals("rpm_step")||k.equals("clock_12h"))return "언어 · 단위";
+        if(file.equals("ui_language")||k.equals("language")||k.equals("torque_unit")||k.equals("grade_unit")||k.equals("grade_zero")||k.equals("rpm_step")||k.equals("clock_12h"))return "언어 · 단위";
         if(file.equals("car3d")||k.startsWith("car3d_"))return "내 차 3D";
         if(file.equals("neon_drive"))return "네온 드라이브";
         if(k.startsWith("float_"))return "플로팅 창";
         if(k.startsWith("cluster_"))return "화면 배치 · 순서";
-        if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color")||k.equals("screen_fx"))return "화면 옵션";
+        if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color")||k.equals("music_full")||k.equals("screen_fx")||k.equals("taxi_launch")||k.equals("tape_motion"))return "화면 옵션";
         if(k.startsWith("tile_")||k.startsWith("overview_style_"))return "칸 구성";
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit")||k.startsWith("plate_")||k.startsWith("analog_")||k.startsWith("retro_"))return "테마 · 색";
         if(k.startsWith("engine_sound"))return "엔진 사운드";
         if(k.startsWith("shift_")||k.startsWith("downshift_")||k.startsWith("lambda_")||k.equals("redline")||k.equals("shift_target"))return "변속 알림";
-        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.equals("drag_sound")||k.startsWith("eco_coin"))return "알림음";
+        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.equals("drag_sound")||k.equals("dpf_chime")||k.startsWith("eco_coin"))return "알림음";
         if(k.startsWith("header_logo"))return "로고";
         if(k.startsWith("navi_"))return "내비";
         return "기타";

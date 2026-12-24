@@ -25,7 +25,7 @@ public final class CarOutlet {
         if(s.why!=0)b.append(",\"why\":").append(s.why);   // '—' 이유 (CarEngine.why): none when all comes   // 실제 속도로 표시 on: v[7] is scaled by this (DynoScan undoes it, all_dup 11A); off: nothing added
         b.append(",\"v\":[");
         for(int i=0;i<s.samples.length;i++){if(i>0)b.append(',');Telemetry.Sample x=s.samples[i];
-            if(x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value))b.append("null");else b.append(Telemetry.displayValue(i,x.value));}
+            if(x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value))b.append("null");else b.append(Telemetry.outValue(i,x.value));}
         b.append("]}");
     }
     /** One client's state line, built in place (2026-12-10): the line goes out ~20 times a second, and a new StringBuilder,
@@ -110,6 +110,12 @@ public final class CarOutlet {
     /** {"sums":1,..} the car's TRIP · 에코 · 기록 numbers (CarSums), when they change, once a second at most; a phone that does not know it skips it. */
     private static volatile String sums;private static volatile int sumsSeq;
     public static void sums(String line){if(line!=null&&!line.equals(sums)){sums=line;sumsSeq++;}}
+    /** {"peaks":1,"p":{..}} this drive's 최고값 (Peaks.line), when one changes, once a second at most; null: no phone. A phone that
+     *  does not know it skips it. Command {"cmd":"peakclr"}: the phone's 최고값 지우기 (peakClear, done on the main thread); an
+     *  older car does nothing. */
+    private static volatile String peaks;private static volatile int peaksSeq;
+    public static void peaks(String line){if(line==null?peaks!=null:!line.equals(peaks)){peaks=line;peaksSeq++;}}
+    public static volatile boolean peakClear;
     /** {"media":..} the track now (MediaLine), when it changes; a phone that does not know it skips it. */
     private static volatile String media;private static volatile int mediaSeq;
     public static void media(String line){if(line!=null&&!line.equals(media)){media=line;mediaSeq++;}}
@@ -257,8 +263,8 @@ public final class CarOutlet {
         java.util.concurrent.ConcurrentLinkedQueue<String> q=((Client)r[0]).q;
         if(q.size()<64)q.add(line.substring(0,m.start(1))+r[1]+line.substring(m.end(1)));
     }
-    public static final String[] SYNC={"theme","mode_color","mode_theme","mode_theme_eco","mode_theme_sport","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo","header_logo_n",
-        "shift_target","redline","analog_look","retro_style","tacho_style","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","lambda_down_always","eco_l100","eco_coins","speed_cal","speed_cal_ratio",
+    public static final String[] SYNC={"theme","mode_color","mode_theme","mode_theme_eco","mode_theme_sport","car_paint","sky_8bit","torque_unit","grade_unit","rpm_step","clock_12h","header_logo","header_logo_n",
+        "shift_target","redline","analog_look","retro_style","tacho_style","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","namp_look","triple_look","lambda_down_always","eco_l100","eco_coins","eco_vsavg","eco_goal","speed_cal","speed_cal_ratio",
         "speed_cal_samples","language","lyric_size","lyric_color",LyricSync.KEY,PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY,
         "dyno_mass","dyno_k","dyno_sheet","dyno_pin",OverviewLayout.KEY,"screen_fx"};   // 휠 다이노 (12-11): mass kg, 보정 %, the 기준 dyno sheet ("rpm:PS,.."), the 기준 result (its wall ms as text)   // the plates: 내 차 · 네온 드라이브 · 아케이드 on the phone
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};
@@ -266,7 +272,7 @@ public final class CarOutlet {
         if(k==null)return false;for(String x:SYNC)if(x.equals(k))return true;for(String x:SYNC_PREFIX)if(k.startsWith(x))return true;
         return SoundSettings.remote(k)!=null;   // 소리 · 플로팅 설정 (the phone's sheets)
     }
-    private static volatile java.util.Map<String,Object> cfg=java.util.Collections.emptyMap();private static volatile int cfgSeq;
+    static volatile java.util.Map<String,Object> cfg=java.util.Collections.emptyMap();private static volatile int cfgSeq;
     /** VehicleDash, once when the outlet starts and then on a settings change (no polling): the synced values out of
      *  pit_vehicle_ui's, and the language (ui_language). Clients get what differs from what they were sent. */
     public static synchronized void config(java.util.Map<String,?> ui,String language){
@@ -274,6 +280,8 @@ public final class CarOutlet {
         if(ui!=null)for(java.util.Map.Entry<String,?> e:ui.entrySet()){Object v=e.getValue();
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
+        if(!SettingsLayout.TRIAL_SOUNDS){Object e=m.get("engine_sound_engine");if(e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays; no 소리 종류: the phone shows no synthesizers
+        else if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);   // always there: how a phone knows this car has the synthesizers (SoundSheet)
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back
         if(!m.equals(cfg)){cfg=java.util.Collections.unmodifiableMap(m);cfgSeq++;}
     }
@@ -290,6 +298,17 @@ public final class CarOutlet {
     }
     private static void str(StringBuilder b,String s){b.append('"');for(char c:s.toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}b.append('"');}
     public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1}";}   // artp: the car sends its album art when asked (artreq)
+    // ---- 폰 엔진음 (owner 12-23): a phone makes the engine sound and plays it over Bluetooth, the car's own rests meanwhile ----
+    /** The phone says so again every 2 s; one that stops saying it (or goes: stream's finally) gives the car its sound back.
+     *  Only in memory: the car's 엔진 사운드 settings are never written. */
+    static final long PSOUND_MS=8000;
+    private static Client soundFrom;private static long soundAt;
+    private static synchronized String phoneSound(boolean on,Client from){
+        if(on){if(from!=null&&!from.gone){soundFrom=from;soundAt=System.nanoTime();}}else if(soundFrom==from)soundFrom=null;
+        return "{\"ack\":\"psound\",\"on\":"+on+"}";}
+    /** A phone makes the engine sound now. */
+    static synchronized boolean phoneSounds(){return soundFrom!=null&&System.nanoTime()-soundAt<PSOUND_MS*1000000L;}
+
     /** A command from the client (one JSON line) and the line to send back, or null. {"cmd":"ping","t":x} -> {"pong":x}
      *  (the client's round trip); {"cmd":"rec","on":true|false} -> {"ack":"rec","on":..} and remoteRec (the phone keeps its
      *  own recording; nothing on the head unit acts on it yet). Anything else: null. */
@@ -318,10 +337,13 @@ public final class CarOutlet {
         if(c.equals("wx"))return Wx.command(line);   // 날씨: the forecast the phone fetched for the car's cell (Wx)
         if(c.equals("crashclr")){java.util.regex.Matcher t=java.util.regex.Pattern.compile("\"to\"\\s*:\\s*(\\d{1,18})").matcher(line);   // 신고 뒤 삭제: the records the phone reported
             int n=t.find()?com.veloster.diagnostics.CarCrash.clear(com.veloster.diagnostics.ErrorLog.dir(),Long.parseLong(t.group(1))):0;return "{\"ack\":\"crashclr\",\"n\":"+n+"}";}
+        if(c.equals("psound"))return phoneSound(line.matches(".*\"on\"\\s*:\\s*true.*"),from);
         if(c.equals("gears")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");   // 대기 단 on the phone's page now (owner 12-11)
             if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
+        if(c.equals("pack")&&SettingsLayout.TRIAL_SOUNDS)return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
         if(c.equals("navsearch"))return NaviSearch.command(line,from==null?null:from.q);   // 내비 검색 (from upstream 3a23e795): the navi's own list, answered later
+        if(c.equals("peakclr")){peakClear=true;return null;}   // 최고값 지우기: the next peaks line shows it
         if(c.equals("sbin")){if(from!=null)from.bin=line.matches(".*\"on\"\\s*:\\s*(1|true)\\b.*");return null;}   // 바뀐 값만 바이너리 (StateBin), the phone asks on connecting
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
@@ -341,7 +363,25 @@ public final class CarOutlet {
         while((l=readLine(r,buf))!=null){int n=BtUpdate.binLen(l);String a;
             if(n<0)a=command(l,me);
             else{byte[] d=new byte[n];for(int g=0,k;g<n;g+=k)if((k=r.read(d,g,n-g))<0)throw new IOException("bin cut");a=BtUpdate.bin(l,d);}
-            if(a!=null)send(out,a);}
+            if(a!=null){if(me==null)send(out,a);else queue(me,a);}}
+    }
+    /** An answer for the writer (12-21 실차: the reader thread wrote 4 echo lines of 8 KB at once next to the writer's state
+     *  lines, and the head unit's Bluetooth closed the link under A2DP). In order; the reader waits while ANSWERS_MAX are
+     *  unsent (a phone's window, never dropped). */
+    static final int ANSWERS_MAX=32;
+    static void queue(Client me,String a)throws IOException{
+        while(me.q.size()>=ANSWERS_MAX&&!me.gone)try{Thread.sleep(5);}catch(InterruptedException e){throw new IOException("gone");}
+        me.q.add(a);synchronized(WAKE){WAKE.notifyAll();}
+    }
+    /** A line at least BIG long goes out BIG_GAP_MS after the last big one at the soonest, the state lines between: no
+     *  4 at once (8 KB / 20 ms = 400 KB/s, far above the link's ~90 KB/s: only a burst waits). */
+    static final int BIG=2048;static final long BIG_GAP_MS=20;
+    /** The queued answers that may go now; the ms until the next big one may (0: none waits). */
+    static long sendAnswers(OutputStream out,java.util.Queue<String> q,long[] lastBig,long now)throws IOException{
+        for(String r;(r=q.peek())!=null;){
+            if(r.length()>=BIG){long w=lastBig[0]+BIG_GAP_MS-now;if(w>0)return w;lastBig[0]=now;}
+            q.poll();send(out,r);}
+        return 0;
     }
     /** The client asked for a recording (command "rec"). */
     public static volatile boolean remoteRec;
@@ -351,15 +391,16 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);}   // 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
-        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1;
+        if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);
+            if(bt){l=LinkRetry.outLine();if(l!=null)send(out,l);}}   // the tries before this link, for 문제 신고 (LinkRetry); before it, 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
+        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1,pks=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();final StateBin.Enc enc=new StateBin.Enc();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{commands(in,out,me);}
             catch(IOException e){/* the client went away (or a bin line past MAX_BIN): the writer finds out on its next line */
                 if(e.getMessage()!=null&&e.getMessage().startsWith("bin"))try{in.close();}catch(IOException x){/* gone */}}}};rx.setDaemon(true);rx.start();}
         try{
-            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false,binNow=false;
+            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false,binNow=false;long[] lastBig={0};
             int locLa=Integer.MIN_VALUE,locLo=0;long locAt=0;int gpsSeen=-1;
             while(bt?btOpen:open){
                 CarEngine.CarState s=CarEngine.state;long now=System.currentTimeMillis();
@@ -372,9 +413,10 @@ public final class CarOutlet {
                 if(naviSeq!=ns){ns=naviSeq;String l=navi;if(l!=null)send(out,l);}   // the navigation's guidance (the HUD pages)
                 if(tripsSeq!=rs){rs=tripsSeq;String l=trips;if(l!=null)send(out,l);}   // 주행 요약: the kept drives
                 if(sumsSeq!=ss){ss=sumsSeq;String l=sums;if(l!=null)send(out,l);}   // TRIP · 에코 · 기록: the car's numbers (all_dup 3A)
+                if(peaksSeq!=pks){pks=peaksSeq;String l=peaks;if(l!=null)send(out,l);}   // 최고값: the car's own, so the phone's is the same
                 if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
-                for(String r;(r=me.q.poll())!=null;)send(out,r);
+                long hold=sendAnswers(out,me.q,lastBig,now);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 boolean fresh=false;
                 if(s!=null&&s.seq!=sent){sent=s.seq;boolean b=me.bin;if(b!=binNow){binNow=b;enc.reset();}if(b)enc.send(out,s);else line.send(out,s);last=now;fresh=true;}   // the same moments either way
@@ -382,9 +424,10 @@ public final class CarOutlet {
                 if(in!=null&&(fresh||now-last>=200)){String l=artStep(me.art,now);if(l!=null)send(out,l);}   // album art: just after a state line, or on a quiet engine
                 if(in!=null&&!upSent&&(sent!=-1||now-t0>=1000)){upSent=true;send(out,BtUpdate.status());}   // 차 업데이트 (a client that talks back): this app's build and a transfer's state, after the first state line
                 synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat
-                    if(n==null||n.seq==sent)try{WAKE.wait(1000/HZ);}catch(InterruptedException e){return;}}
+                    long w=me.q.isEmpty()?1000/HZ:hold;   // an answer waiting: at once, or when its big line may go
+                    if((n==null||n.seq==sent)&&w>0)try{WAKE.wait(w);}catch(InterruptedException e){return;}}
             }
-        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
+        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}phoneSound(false,me);}   // a phone gone: its 대기 단 too
     }
     private static final Object WAKE=new Object();
     /** The engine published a state: the clients send it now, not on their next 100 ms look (2026-12-08: a 10 Hz poll of a
@@ -400,10 +443,19 @@ public final class CarOutlet {
     /** Ends a nap now if it is at least after ms old; nothing when none is going (a wake while connected or trying is not kept
      *  for the next wait). CarBtOut's wait between tries (here: host tests). */
     public static void btWake(long after){synchronized(NAP){if(napping&&System.nanoTime()/1000000-napAt>=after){woke=true;NAP.notifyAll();}}}
+    /** Asked every LinkRetry.LOOK_MS of a wait, outside NAP (btWake comes from the main thread): true = the rest is 5 s at most. */
+    public interface Look{boolean sooner();}
     /** Waits ms, or less when woken: true then. */
-    public static boolean btNap(long ms)throws InterruptedException{
-        synchronized(NAP){napping=true;woke=false;napAt=System.nanoTime()/1000000;
-            try{long end=napAt+ms;for(long l;!woke&&(l=end-System.nanoTime()/1000000)>0;)NAP.wait(l);return woke;}
-            finally{napping=false;}}
+    public static boolean btNap(long ms)throws InterruptedException{return btNap(ms,null,LinkRetry.LOOK_MS,LinkRetry.MIN_MS);}
+    public static boolean btNap(long ms,Look look)throws InterruptedException{return btNap(ms,look,LinkRetry.LOOK_MS,LinkRetry.MIN_MS);}
+    public static boolean btNap(long ms,Look look,long every,long soon)throws InterruptedException{   // every, soon: the tests' shorter ones
+        long end;synchronized(NAP){napping=true;woke=false;napAt=System.nanoTime()/1000000;end=napAt+ms;}
+        try{while(true){
+            synchronized(NAP){long till=look==null?end:Math.min(end,System.nanoTime()/1000000+every);
+                for(long l;!woke&&(l=till-System.nanoTime()/1000000)>0;)NAP.wait(l);
+                if(woke)return true;}
+            if(System.nanoTime()/1000000>=end)return false;
+            if(look!=null&&look.sooner())end=Math.min(end,System.nanoTime()/1000000+soon);
+        }}finally{synchronized(NAP){napping=false;}}
     }
 }

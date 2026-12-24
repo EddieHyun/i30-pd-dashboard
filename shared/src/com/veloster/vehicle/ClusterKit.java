@@ -14,7 +14,7 @@ import java.util.Locale;
  * theme's danger colour. No glow or shadow layers: the head unit draws in software.
  */
 abstract class ClusterKit {
-    protected final Paint p=new Paint(3);
+    protected final Paint p=new Paint(3|Paint.DITHER_FLAG);   // dither: gradients baked into 16-bit faces (opaqueBitmap)
     protected final KeyPath path=new KeyPath();   // draw path.kept(): see KeyPath
     // ---- shape memo. Android 4.2's GPU renderer turns every drawPath into a texture on the UI thread, and reuses it only
     // for the same, unchanged Path object: the one shared `path`, reset and rebuilt for every shape, missed every time
@@ -56,7 +56,9 @@ abstract class ClusterKit {
     protected static android.graphics.Bitmap artwork;
     /** The dashboard app's assets (VehicleDash sets them; null on the phone): 카세트 deck art, 레트로 dash plates. */
     static volatile android.content.res.AssetManager ASSETS;
-    /** 0..1 while the screen's entrance runs (PitRenderer: 드래그 · 카세트 · 레트로 8종, PageCeremony), else 1. */
+    /** The phone app draws this: 카세트 and N앰프 leave out what works only on the car (their keys, the music needles). */
+    static boolean phone;
+    /** 0..1 while the screen's entrance runs (PitRenderer: 드래그 · 카세트 · 레트로 9종, PageCeremony), else 1. */
     float entryPhase=1;
     /** The header's 12-hour setting (PitRenderer.clock12), set every frame: the night screen's clock follows it (owner 12-12),
      *  the other screens' clocks stay 24-hour by design. */
@@ -115,7 +117,14 @@ abstract class ClusterKit {
      *  against key. Meaning colours (gear inks, the redline, the green match, warnings, shift lights) never go through th.
      *  themeLook() once a frame before drawing (and before a face bitmap is built: put thAcc and ownPal in its key). */
     protected boolean ownPal=true;protected int thAcc=0xffa4d9ef;
-    protected void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=m==0&&"n".equals(t.id);thAcc=m!=0?0xff000000|m:t.accent;}
+    /** This screen wears the theme's accent in N too (owner 12-24: NORMAL in the chosen theme's colour, as 클래식): th and tint
+     *  stop keeping its own palette there. The one switch: 람다 · RPM's looks 1-4. */
+    protected boolean follow;
+    /** This screen's tint goes to the accent on show, the drive mode's too (Theme.map, as 클래식): N 에이펙스 (owner 12-24). */
+    protected boolean modeTint;
+    /** N with no drive-mode colour on show (NORMAL, or no mode yet): where the screens kept their own palette. */
+    protected static boolean plainN(){return Theme.modeAccent()==0&&"n".equals(Theme.current().id);}
+    protected void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=!follow&&plainN();thAcc=m!=0?0xff000000|m:t.accent;}
     protected int th(int own,int key){
         if(ownPal||b&&!info&&lum(own)<=60&&Look.neutral(own))return own;   // B: a dark face stays a grey step in every theme
         float k=lum(own)/Math.max(1f,lum(key));int out=0;
@@ -165,7 +174,7 @@ abstract class ClusterKit {
         Theme t=Theme.current();int rgb=c|0xff000000;
         if(rgb==(t.danger|0xff000000)||rgb==(t.accent|0xff000000)||rgb==(Theme.modeAccent()|0xff000000))return c;
         for(int k:keep)if((k|0xff000000)==rgb)return c;
-        return t.tint(c,tintKey);
+        return modeTint?Theme.wear(c,tintKey,t.map(0xffa4d9ef)):follow&&plainN()?Theme.wear(c,tintKey,t.accent):t.tint(c,tintKey);
     }
     private boolean kept(int c){for(int k:keep)if((k|0xff000000)==(c|0xff000000))return true;return false;}
     protected static int danger(){return Theme.current().danger;}
@@ -185,7 +194,7 @@ abstract class ClusterKit {
      *  changes (a new Calendar every frame was garbage for the collector). UI thread only: call it from draw() (a frame is
      *  serialised per screen, so warm()'s background frame is covered); do not keep or change what it returns. */
     protected java.util.Calendar wallClock(){
-        long sec=System.currentTimeMillis()/1000;
+        long sec=(Example.on()?Example.wall():System.currentTimeMillis())/1000;
         if(wall==null)wall=java.util.Calendar.getInstance();
         if(sec!=wallSec){wallSec=sec;wall.setTimeZone(java.util.TimeZone.getDefault());wall.setTimeInMillis(sec*1000);}   // the zone too, as getInstance() did
         return wall;
@@ -195,7 +204,17 @@ abstract class ClusterKit {
     protected void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
     protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){
         if(this.b&&rad<Look.R_CARD&&rr-l>=24&&b-t>=24)rad=Math.min(Look.R_CARD,Math.min(rr-l,b-t)/2);   // B: a face's corner
-        p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
+        p.setStyle(Paint.Style.FILL);p.setColor(col(color));
+        if((rr-l)*(b-t)<60000||rad<=0){r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);return;}
+        // 4.2 keeps 1 MB of round rectangles, about six of these, and 10 MB of paths (from upstream 760eed8f).
+        roundPath.reset();
+        for(int i=0;i<4;i++){
+            float x=i==0||i==3?l:rr-2*rad,y=i<2?t:b-2*rad;
+            r.set(x,y,x+2*rad,y+2*rad);roundPath.arcTo(r,180+90*i,90);
+        }
+        roundPath.close();c.drawPath(roundPath.kept(),p);
+    }
+    private final KeyPath roundPath=new KeyPath();
     protected void outline(Canvas c,float l,float t,float rr,float b,float rad,float width,int color){
         if(this.b&&width<=1.5f&&rr-l>=24&&b-t>=24&&Look.neutral(color)&&lum(color)<=90)return;   // B: no dark frames round a face; a light or coloured edge (the chosen one, a warning) and an icon's line stay
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));r.set(l+width/2,t+width/2,rr-width/2,b-width/2);
@@ -228,6 +247,14 @@ abstract class ClusterKit {
     static void recycle(Bitmap[] bs){if(bs!=null)for(int i=0;i<bs.length;i++)bs[i]=recycle(bs[i]);}
     static void recycle(java.util.Map<?,Bitmap> m){for(Bitmap b:m.values())recycle(b);m.clear();}
     protected static Bitmap bitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
+    /** Half the memory of bitmap(): only for a layer whose whole rectangle is painted before it is drawn (from upstream 5dae7c40). */
+    static Bitmap opaqueBitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);}
+    /** An opaque picture decoded straight to 16 bits, dithered. The caller closes the stream. */
+    static Bitmap decodeOpaque(java.io.InputStream in,boolean mutable){
+        android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
+        o.inMutable=mutable;o.inDither=true;o.inPreferredConfig=Bitmap.Config.RGB_565;
+        return android.graphics.BitmapFactory.decodeStream(in,null,o);
+    }
     /** Draws part of a cached bitmap into a screen rectangle, nearest neighbour. */
     protected void blit(Canvas c,Bitmap b,int sx,int sy,int sw,int sh,float l,float t,float rr,float bt){
         srcRect.set(sx,sy,sx+sw,sy+sh);r.set(l,t,rr,bt);c.drawBitmap(b,srcRect,r,bmpPaint);
@@ -242,6 +269,13 @@ abstract class ClusterKit {
         p.setStyle(Paint.Style.FILL);p.setColor(col(color));p.setTypeface(face(size,face));p.setFakeBoldText(face!=null&&face==LyricLayout.cjkBold);p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);
     }
     protected void bold(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD);}
+    /** The edge under a number a needle passes, w wide in all, in the dial's own colour: then text() over it (owner 12-24). */
+    protected void edge(Canvas c,String str,float x,float y,float size,float w,int color,Typeface face){
+        p.setTypeface(face(size,face));p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);p.setStyle(Paint.Style.FILL_AND_STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(w);p.setColor(color);
+        NumText.draw(c,str,x,y,p);p.setStrokeJoin(Paint.Join.MITER);p.setStyle(Paint.Style.FILL);
+    }
+    /** Does a needle from (0,0) along (dx,dy), pad wide to each side, pass the box hw x hh round (cx,cy)? */
+    protected static boolean passes(float dx,float dy,float pad,float cx,float cy,float hw,float hh){return cx*dx+cy*dy>0&&Math.abs(cx*dy-cy*dx)<Math.abs(dy)*hw+Math.abs(dx)*hh+pad;}
     protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE);}
     private final NumText.Memo widths=new NumText.Memo();
     /** The face text() draws in: in B a number from 26 px thin (not a monospace one). */
@@ -336,7 +370,7 @@ abstract class ClusterKit {
         }
         p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawPath(m,p);
     }
-    /** Seven-segment halo: the most it spreads past a segment's edge, px (0: none). 레트로 8종 sets it for its lit layer. */
+    /** Seven-segment halo: the most it spreads past a segment's edge, px (0: none). 레트로 9종 sets it for its lit layer. */
     protected float segGlow;
     private static final String SEGS="abcdefg";
     private float base;

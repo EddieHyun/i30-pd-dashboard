@@ -21,10 +21,13 @@ public final class MaintLog {
         /** The odometer where this counting began (odoAtOil is where the oil was changed: earlier, when typed in later). */
         public float odoAtCount=Float.NaN;
         public float[] restHistory=new float[0];
+        /** How many of restHistory's newest came from the battery sensor (Telemetry.battery, 12-23): it reads 0.3-0.4 V over slot
+         *  0x0a's, the older ones, so the two are not one trend. restSensor: restV is the sensor's. An older app drops both. */
+        public int restSensors;public boolean restSensor;
         String encode(){StringBuilder b=new StringBuilder();
             double[] d={engineS,idleS,highLoadS,movingS,movingKm,highSpeedKm,seenKm,starts,shortStarts,coldStarts,stops,clutchHot,dpfRegens,tpmsLow,clutchMax,odoAtOil,restV,startV,judgedStarts,odoAtCount};
             for(int i=0;i<d.length;i++)b.append(i==0?"":",").append(d[i]);
-            b.append(';');for(int i=0;i<restHistory.length;i++)b.append(i==0?"":",").append(restHistory[i]);return b.toString();}
+            b.append(';');for(int i=0;i<restHistory.length;i++)b.append(i==0?"":",").append(restHistory[i]);return b.append(';').append(restSensors).append(restSensor?",1":",0").toString();}
         static Usage decode(String s){Usage u=new Usage();if(s==null||s.length()==0)return u;
             try{String[] p=s.split(";",-1),f=p[0].split(",");double[] d=new double[f.length];for(int i=0;i<f.length;i++)d[i]=Double.parseDouble(f[i]);
                 if(d.length>=18){u.engineS=d[0];u.idleS=d[1];u.highLoadS=d[2];u.movingS=d[3];u.movingKm=d[4];u.highSpeedKm=d[5];u.seenKm=d[6];
@@ -33,6 +36,7 @@ public final class MaintLog {
                 if(d.length>=19)u.judgedStarts=(int)d[18];
                 u.odoAtCount=d.length>=20?(float)d[19]:u.odoAtOil;
                 if(p.length>1&&p[1].length()>0){String[] h=p[1].split(",");u.restHistory=new float[h.length];for(int i=0;i<h.length;i++)u.restHistory[i]=Float.parseFloat(h[i]);}
+                if(p.length>2){String[] r=p[2].split(",");u.restSensors=Math.min(u.restHistory.length,Integer.parseInt(r[0]));u.restSensor=r[1].equals("1");}
             }catch(RuntimeException e){return new Usage();}
             return u;}
     }
@@ -53,7 +57,8 @@ public final class MaintLog {
     private static float startAmbient=Float.NaN,startOdo=Float.NaN,lastOdo=Float.NaN;
     private static boolean startJudged;
     private static boolean coldJudged,moved,startVSeen;
-    private static float prevOdd=Float.NaN,prevEven=Float.NaN,prevRegen=Float.NaN;
+    private static float prevOdd=Float.NaN,prevEven=Float.NaN;
+    private static int regen=-1;   // DpfChime.state() last known (persisted): 1 regenerating, 0 not, -1 never judged
     private static final boolean[] tireLow=new boolean[4],tireSeen=new boolean[4];
     static final float LOW_TIRE_CLEAR=2;   // psi over the limit before a low tyre counts as pumped up again
 
@@ -62,11 +67,12 @@ public final class MaintLog {
         boolean one=all.length==3;   // else the three keys of the first test build (2026-11-28)
         since=s==null?new Usage():Usage.decode(one?all[0]:s.get("maint_since_oil"));total=s==null?new Usage():Usage.decode(one?all[1]:s.get("maint_total"));
         lastTick=Long.MIN_VALUE;lastSave=Long.MIN_VALUE;lastRpmNow=Long.MIN_VALUE;restFresh=false;restSince=-1;startedAt=-1;coldJudged=true;moved=false;startVSeen=true;
-        prevOdd=prevEven=prevRegen=Float.NaN;java.util.Arrays.fill(tireLow,false);java.util.Arrays.fill(tireSeen,false);
+        prevOdd=prevEven=Float.NaN;regen=-1;java.util.Arrays.fill(tireLow,false);java.util.Arrays.fill(tireSeen,false);
         String[] o=s==null?new String[0]:(one?all[2]:s.get("maint_open")).split(",");
         lastRpmWall=0;startMark=Double.NaN;startAmbient=Float.NaN;startOdo=lastOdo=Float.NaN;startJudged=false;
         try{if(o.length>=3){lastRpmWall=Long.parseLong(o[0]);startMark=Double.parseDouble(o[1]);startAmbient=Float.parseFloat(o[2]);}
-            if(o.length>=6){startJudged="1".equals(o[3]);startOdo=Float.parseFloat(o[4]);lastOdo=Float.parseFloat(o[5]);}}catch(RuntimeException e){lastRpmWall=0;}
+            if(o.length>=6){startJudged="1".equals(o[3]);startOdo=Float.parseFloat(o[4]);lastOdo=Float.parseFloat(o[5]);}
+            if(o.length>=7)regen=Integer.parseInt(o[6]);}catch(RuntimeException e){lastRpmWall=0;}
     }
     public static synchronized Usage sinceOil(){return since;}
     public static synchronized Usage total(){return total;}
@@ -78,15 +84,15 @@ public final class MaintLog {
         flush();}
     public static synchronized void flush(){
         if(store==null)return;
-        String v=since.encode()+"|"+total.encode()+"|"+lastRpmWall+","+startMark+","+startAmbient+","+(startJudged?1:0)+","+startOdo+","+lastOdo;
+        String v=since.encode()+"|"+total.encode()+"|"+lastRpmWall+","+startMark+","+startAmbient+","+(startJudged?1:0)+","+startOdo+","+lastOdo+","+regen;
         if(v.equals(saved))return;   // parked: nothing changed, nothing written
         saved=v;store.put("maint_log",v);}
 
     private static boolean ok(Telemetry.Sample[] s,int i){return s!=null&&i>=0&&i<s.length&&s[i]!=null&&s[i].valid&&!Float.isNaN(s[i].value);}
     private static float val(Telemetry.Sample[] s,int i){return ok(s,i)?s[i].value:Float.NaN;}
 
-    /** now: elapsedRealtime (frame clock); wallMs: System.currentTimeMillis (survives a restart). */
-    public static synchronized void tick(Telemetry.Sample[] s,long now,long wallMs){
+    /** now: elapsedRealtime (frame clock); wallMs: System.currentTimeMillis (survives a restart); dpf: DpfChime.state(). */
+    public static synchronized void tick(Telemetry.Sample[] s,long now,long wallMs,int dpf){
         if(lastTick!=Long.MIN_VALUE&&now>=lastTick&&now-lastTick<DUP_MS)return;
         double dt=lastTick==Long.MIN_VALUE||now<lastTick||now-lastTick>GAP_MS?0:(now-lastTick)/1000.0;
         lastTick=now;
@@ -110,12 +116,16 @@ public final class MaintLog {
             if(!Float.isNaN(t)){coldJudged=true;if(t<COLD_C){since.coldStarts++;total.coldStarts++;}}}
         float amb=val(s,Telemetry.AMBIENT);if(eng&&Float.isNaN(startAmbient)&&!Float.isNaN(amb))startAmbient=amb;
         prevOdd=clutch(val(s,Telemetry.CLUTCH_ODD),prevOdd);prevEven=clutch(val(s,Telemetry.CLUTCH_EVEN),prevEven);
-        float regen=val(s,Telemetry.DPF_REGEN);if(!Float.isNaN(regen)){if(regen>0&&!(prevRegen>0)&&!Float.isNaN(prevRegen)){since.dpfRegens++;total.dpfRegens++;}prevRegen=regen;}
+        // DPF 재생 횟수: once per regeneration as DpfChime judges it, so a pause of seconds is not a second one. Switched off in the
+        // middle and still regenerating at the next start, the app restarted or not: the same one, the same soot being burnt.
+        // Off for DpfChime.END_MS with the engine running, then on again: the ECU heats the filter anew, another one.
+        if(dpf==1&&regen==0){since.dpfRegens++;total.dpfRegens++;}
+        if(dpf>=0)regen=dpf;
         for(int i=0;i<4;i++){float p=val(s,Telemetry.TPMS_FL+i);if(Float.isNaN(p))continue;
             if(!tireSeen[i]){tireSeen[i]=true;tireLow[i]=p<LOW_TIRE_PSI;continue;}   // the first reading after a start: where it stands, not a new warning (one soft tyre counted at every start)
             if(!tireLow[i]&&p<LOW_TIRE_PSI){tireLow[i]=true;since.tpmsLow++;total.tpmsLow++;}else if(tireLow[i]&&p>=LOW_TIRE_PSI+LOW_TIRE_CLEAR)tireLow[i]=false;}
         float volt=val(s,Telemetry.BAT_VOLTAGE);
-        if(!Float.isNaN(rpm)&&rpm<=0){if(restSince<0)restSince=now;if(!Float.isNaN(volt)&&now-restSince>=REST_MS){since.restV=volt;total.restV=volt;restFresh=true;}}
+        if(!Float.isNaN(rpm)&&rpm<=0){if(restSince<0)restSince=now;if(!Float.isNaN(volt)&&now-restSince>=REST_MS){since.restV=volt;total.restV=volt;since.restSensor=total.restSensor=!Float.isNaN(val(s,Telemetry.BAT_CURRENT));restFresh=true;}}
         else if(eng&&restSince>=0){restSince=-1;}
         if(eng&&!startVSeen&&!Float.isNaN(volt)&&now-startedAt<=START_V_MS){startVSeen=true;since.startV=volt;total.startV=volt;}
         if(lastSave==Long.MIN_VALUE)lastSave=now;
@@ -137,5 +147,5 @@ public final class MaintLog {
         if(restFresh){restFresh=false;if(!Float.isNaN(since.restV))pushRest(since);if(!Float.isNaN(total.restV))pushRest(total);}   // each reading once
         since.starts++;total.starts++;startMark=total.movingKm;startAmbient=Float.NaN;coldJudged=false;startVSeen=false;startedAt=now;}
     private static void pushRest(Usage u){float[] h=u.restHistory;int n=Math.min(HISTORY,h.length+1);float[] o=new float[n];
-        o[n-1]=u.restV;System.arraycopy(h,h.length-(n-1),o,0,n-1);u.restHistory=o;}
+        o[n-1]=u.restV;System.arraycopy(h,h.length-(n-1),o,0,n-1);u.restHistory=o;u.restSensors=u.restSensor?Math.min(n,u.restSensors+1):0;}
 }

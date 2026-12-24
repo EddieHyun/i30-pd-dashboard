@@ -7,20 +7,21 @@ import android.graphics.Typeface;
 import java.util.Calendar;
 
 /**
- * 레트로 8종 (from upstream reikop/veloster-n-dashboard 6289e95, its 레트로 tab; this fork's 레트로 is the orange LCD): eight
+ * 레트로 9종 (from upstream reikop/veloster-n-dashboard 6289e95, its 레트로 tab; this fork's 레트로 is the orange LCD): nine
  * 1980s-style digital dashboards in one screen; a tap on the right half moves to the next one, on the left half back to
  * the previous (upstream bc2f122). Each style sits in its own period dash plate (apps/dashboard/assets/retro, upstream
  * 2481680d; RetroFascia), lights up on entry in its own order (PageCeremony, upstream f67af01f), and the two tube styles
  * (레인보우 · 원근 도로) power on as a CRT and now and then bend a little while driving (RetroTube, upstream 77e8b98f).
- * Upstream's ninth style (its VFD) is not here: the VFD stays its own screen. Original layouts in
+ * The ninth, VFD (owner 12-23), has upstream's glass plate (278aacd) and this fork's own larger layout; 80년대 stays its own
+ * screen. Original layouts in
  * the manner of the period's vacuum-fluorescent, LED and LCD clusters (no maker's design, name or badge is copied):
  * twin pods, green arcs, a curved bar tach, an LED dot matrix with keys, a rainbow concept pod, a perspective road, three
- * amber panels and twin circles. The dash plate and the fixed dial artwork share a single writable bitmap, redrawn only
+ * amber panels, twin circles and a teal VFD. The dash plate and the fixed dial artwork share a single writable bitmap, redrawn only
  * on a change of style, redline or screen; a frame draws only that bitmap and the lit elements.
  */
 final class RetroCluster extends ClusterKit {
     /** Style names (Korean source strings, translations/en.json). */
-    static final String[] NAMES={"트윈 포드","그린 아크","곡선 타코","LED 매트릭스","레인보우","원근 도로","앰버 트리플","트윈 서클"};
+    static final String[] NAMES={"트윈 포드","그린 아크","곡선 타코","LED 매트릭스","레인보우","원근 도로","앰버 트리플","트윈 서클","VFD"};
     static final int COUNT=NAMES.length;
     /** The style shown; VehicleDash restores and saves it (pit_vehicle_ui "retro_style"). */
     static int style;
@@ -54,13 +55,14 @@ final class RetroCluster extends ClusterKit {
             round(c,323,466,477,483,7,0xf5090b0d);
             line(c,332,466,468,466,1,0xff52575a);
             for(int i=0;i<COUNT;i++)dot(c,400+(i-(COUNT-1)*.5f)*12,474,i==style?3:2.3f,i==style?0xffe9f4f2:0xff49575d);
+            for(int i=0;i<COUNT;i++)if(i!=style&&NewMarks.look(ClusterPicker.RETRO8,i)){p.setStyle(Paint.Style.FILL);p.setColor(Look.accent());c.drawCircle(400+(i-(COUNT-1)*.5f)*12,474,2.8f,p);NewMarks.draw(c,p,480+NewMarks.W,474,1);}
             bold(c,"‹",338,479,15,0xff98a6a8,Paint.Align.CENTER);
             bold(c,"›",462,479,15,0xff98a6a8,Paint.Align.CENTER);
         }
     }
 
     private void drawGlass(Canvas c){
-        int k=style*100000+Math.round(prof.redline/10)*10+Math.round(prof.maxRpm/1000);
+        int k=style*100000+Math.round(prof.redline/10)*10+Math.round(prof.maxRpm/1000);if(style==8)k=k*31+Math.round(boostTop()*2);   // VFD: its boost figures are in the plate
         if(glass==null||glass.isRecycled()||glassKey!=k){
             glass=recycle(glass);
             glass=RetroFascia.plate(ASSETS,style);
@@ -69,7 +71,7 @@ final class RetroCluster extends ClusterKit {
             RetroFascia.align(g,style);
             switch(style){
                 case 0:pods0(g);break; case 1:arcs0(g);break; case 2:curve0(g);break; case 3:led0(g);break;
-                case 4:rainbow0(g);break; case 5:road0(g);break; case 6:amber0(g);break; default:circles0(g);break;
+                case 4:rainbow0(g);break; case 5:road0(g);break; case 6:amber0(g);break; case 8:vfd0(g);break; default:circles0(g);break;
             }
             glassKey=k;
         }
@@ -80,7 +82,7 @@ final class RetroCluster extends ClusterKit {
         glowing=true;segGlow=6;
         switch(style){
             case 0:pods(c);break; case 1:arcs(c);break; case 2:curve(c);break; case 3:led(c);break;
-            case 4:rainbow(c);break; case 5:road(c);break; case 6:amber(c);break; default:circles(c);break;
+            case 4:rainbow(c);break; case 5:road(c);break; case 6:amber(c);break; case 8:vfd(c);break; default:circles(c);break;
         }
         glowing=false;segGlow=0;
         c.restore();
@@ -168,9 +170,8 @@ final class RetroCluster extends ClusterKit {
     // ---- values -------------------------------------------------------------------------------------------------
     // i30 PD values (Telemetry): rpm, oil (ECU, when it answers) / water temperature, speed, gear (6MT / 7DCT text), throttle,
     // brake, G, ambient and intake temperature, boost, TPMS, TCS / ESC / ABS, the battery voltage and the turn lamps.
-    // Power and torque are the OEM N-mode calculation from EMS11 / EMS12 (Telemetry.oemTorque). The PD has no battery
-    // charge (Telemetry.noSource): that slot shows the fuel level (%) instead; on a car that sends it the upstream label comes back.
-    private static final boolean HAS_SOC=!Telemetry.noSource(Telemetry.BAT_SOC);
+    // Power and torque are the OEM N-mode calculation from EMS11 / EMS12 (Telemetry.oemTorque). The slot
+    // where upstream has the battery charge shows the fuel level (%), as on the PD since the start (the charge, read since 12-23, is a pick).
     private static final String PW="POWER",PU="PS";
     private static final String[] RETRO_TQ={" NM"," KGM"," LBFT"};   // Telemetry.TORQUE_UNITS in the dot font (no · or lower case)
     private boolean on(int i){float x=v(i);return !Float.isNaN(x)&&x>0;}
@@ -489,7 +490,7 @@ final class RetroCluster extends ClusterKit {
     // 3 LED 매트릭스: orange dot-matrix digits in a black window, rows of keys either side whose lamps light.
     private static final int L_O=0xffff7b1c,L_OG=0xff241106,L_R=0xffff3a2a,L_RG=0xff2a0a07,L_KT=0xffc6c1b9,L_OL=0xffb25d27;
     private static final String[] L_LEFT={"TCS","ESC","ABS","TPMS","WATER","OIL","BATT","SHIFT","BRAKE","LAUNCH"};
-    private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT",HAS_SOC?"SOC":"FUEL","BOOST","OUT","PS","THR","BRK"};
+    private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT","FUEL","BOOST","OUT","PS","THR","BRK"};
     private static float lkx(boolean right,int i){return (right?606:20)+(i%2)*90;}
     private static float lky(int i){return 66+(i/2)*56;}
     private void key0(Canvas c,float l,float t,String label){
@@ -529,7 +530,7 @@ final class RetroCluster extends ClusterKit {
         float vv=v(7),th=v(9);   // LAUNCH: standing (under 3 km/h) with the throttle past half
         boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),waterHot(),oilHot(),battLow(),shift(),braking(),!Float.isNaN(vv)&&vv<3&&!Float.isNaN(th)&&th>50};
         for(int i=0;i<10;i++)if(w[i]){float l=lkx(false,i),t=lky(i);round(c,l+30,t+31,l+54,t+36,2.5f,i==0||i==1||i==7||i==9?L_O:L_R);glowing=false;mono(c,L_LEFT[i],l+42,t+20,13,0xffe8ddd0,Paint.Align.CENTER);glowing=true;}
-        float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(HAS_SOC?Telemetry.BAT_SOC:Telemetry.FUEL_LEVEL),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(Telemetry.POWER),v(9),v(10)};
+        float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(Telemetry.FUEL_LEVEL),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(Telemetry.POWER),v(9),v(10)};
         for(int i=0;i<10;i++){
             float x=val[i];String s=i==3||i==5?oneDec(x):Float.isNaN(x)?"--":Integer.toString(Math.round(x));
             mono(c,s,lkx(true,i)+42,lky(i)+41,17,L_O,Paint.Align.CENTER);
@@ -814,5 +815,68 @@ final class RetroCluster extends ClusterKit {
         turns(c,24,776,78,12,C_G,false);
         boolean[] w=warn();for(int i=0;i<w.length;i++)if(w[i])bold(c,WARN[i],220+i*90,82,13,i==1?C_R:C_Y,Paint.Align.CENTER);
         seg7(c,power(),420,433,16,C_G,0,false);
+    }
+
+    // ==== 9: VFD ====================================================================================================
+    // Large teal figures on upstream's glass (assets/retro/teal.jpg), nothing under 17 px. A frame's lit cells go out as line
+    // batches, one drawLines per colour and halo layer: a glowing rectangle each took 344 draws a frame, this about a third.
+    private static final int V=0xff4ff3d3,V_G=0xff0b211d,V_A=0xffffb23e,V_AG=0xff261b09,V_R=0xffff4b3a,V_RG=0xff431512,V_D=0xff44ac96,V_BOX=0xff163a33,V_W=0xff604830,V_TIP=0xffc2fff5;
+    private static final String[] V_WARN={"TCS OFF","ESC OFF","BRAKE","SHIFT","ABS","TPMS"};
+    private static final float[] V_X={48,286,524};private static final String[] V_NAME={"OIL °C","COOLANT °C","VOLTS"};
+    private static final int[] V_CELLS={10,10,8};
+    private static final float BL=474,BW=264;   // the boost bar
+    /** The rpm ramp (PageCeremony's entrance too): V_N slanted cells, their feet on V_BASE, the tips rising. */
+    static final int V_N=75;private static final float V_BASE=196;
+    static float vx(int i){return 50+9.3f*i;}
+    static float vy(int i){float f=(i+.5f)/V_N;return V_BASE-17-58*f*f;}
+    private static final float[] V_RAMP=new float[4*V_N],V_CAP=new float[4*V_N];
+    static{for(int i=0;i<V_N;i++){int o=4*i;V_RAMP[o]=vx(i);V_RAMP[o+1]=V_BASE;V_RAMP[o+2]=V_CAP[o]=V_CAP[o+2]=vx(i+1);V_RAMP[o+3]=vy(i);V_CAP[o+1]=vy(i)-2;V_CAP[o+3]=vy(i)+3;}}
+    /** Lines from..to of a batch at one width and colour. */
+    private void lines(Canvas c,float[] at,int from,int to,float w,int color){
+        if(to<=from)return;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(color);c.drawLines(at,4*from,4*(to-from),p);p.setStyle(Paint.Style.FILL);}
+    private void rampPart(Canvas c,int from,int to,int color){
+        int rgb=color&0xffffff;if(glowing){lines(c,V_RAMP,from,to,18.4f,rgb|HALO_OUT);lines(c,V_RAMP,from,to,12.2f,rgb|HALO_IN);}lines(c,V_RAMP,from,to,6,color);}
+    /** First ramp cell whose middle is at or past rpm. */
+    private int rampAt(float rpm){return Math.max(0,Math.min(V_N,(int)Math.ceil(rpm/rpmMax()*V_N-.5f)));}
+    private final float[] vCell=new float[4*20];
+    /** Bar cells from..to (step apart, w x h) as upright lines, with the halo fill() gives a cell while glowing. */
+    private void cells(Canvas c,float x,float y,float step,float w,float h,int from,int to,int color){
+        if(to<=from)return;float g=glowing?Math.min(7,2+w*.5f):0;int rgb=color&0xffffff;
+        for(int layer=glowing?0:2;layer<3;layer++){float e=layer==0?g:layer==1?g*.45f:0;
+            for(int i=from;i<to;i++){int o=4*i;vCell[o]=vCell[o+2]=x+i*step+w/2;vCell[o+1]=y-e;vCell[o+3]=y+h+e;}
+            lines(c,vCell,from,to,w+2*e,layer==0?rgb|HALO_OUT:layer==1?rgb|HALO_IN:color);}
+    }
+    private float boostX(float bar){return BL+(bar-BoostCluster.LO)/(boostTop()-BoostCluster.LO)*BW;}
+    private void vfd0(Canvas c){
+        fascia.window(c,48,224,322,336,9,0xff031410);fascia.window(c,332,224,452,336,9,0xff120c04);fascia.window(c,462,224,752,336,9,0xff02100e);
+        int red=rampAt(prof.redline);rampPart(c,0,red,V_G);rampPart(c,red,V_N,V_RG);
+        for(int k=0;k<=rpmMax()/1000;k++)mono(c,String.valueOf(k),52+694*k*1000/rpmMax(),216,18,k*1000>=prof.redline?V_R:V,Paint.Align.CENTER);
+        seg7(c,"    ",178,118,40,0,V_AG,false);mono(c,"RPM",188,157,18,V_A,Paint.Align.LEFT);
+        seg7(c,"   ",262,234,92,0,V_G,false);mono(c,"KM/H",316,326,18,V_D,Paint.Align.RIGHT);
+        mono(c,"GEAR",342,244,17,V_A,Paint.Align.LEFT);seg7(c," ",422,250,76,0,V_AG,false);
+        mono(c,"BOOST",BL,246,18,V_D,Paint.Align.LEFT);mono(c,"BAR",BL,272,17,V_D,Paint.Align.LEFT);seg7(c," .  ",738,234,52,0,V_G,false);
+        cells(c,BL,296,13.2f,10,18,0,20,V_G);
+        for(int k=0;k<=boostTop();k++)mono(c,String.valueOf(k),Math.min(boostX(k),734),332,17,V_D,Paint.Align.CENTER);
+        for(int i=0;i<3;i++){float x=V_X[i];outline(c,x,346,x+228,408,7,1.2f,V_BOX);mono(c,V_NAME[i],x+10,366,18,V_D,Paint.Align.LEFT);
+            seg7(c,i==2?"  . ":"   ",x+216,356,42,0,V_G,false);cells(c,x+12,380,9.6f,7.2f,16,0,V_CELLS[i],V_G);}
+        for(int i=0;i<V_WARN.length;i++)mono(c,V_WARN[i],92+i*123,431,18,V_W,Paint.Align.CENTER);
+    }
+    private void vBox(Canvas c,int i,String num,float x,float lo,float hi,int color){
+        seg7(c,num,V_X[i]+216,356,42,color,0,false);cells(c,V_X[i]+12,380,9.6f,7.2f,16,0,lit(x,lo,hi,V_CELLS[i]),color);}
+    private void vfd(Canvas c){
+        float rpm=v(0),oil=v(1),cool=v(2),volts=v(Telemetry.BAT_VOLTAGE),b=v(Telemetry.BOOST);
+        // the ramp: teal, the last 1000 rpm before the redline amber, then red; a pale cap on every lit cell
+        int n=Float.isNaN(rpm)?0:Math.max(0,Math.min(V_N,(int)Math.floor(rpm/rpmMax()*V_N+.5f))),near=rampAt(prof.redline-1000),red=rampAt(prof.redline);
+        rampPart(c,0,Math.min(n,near),V);rampPart(c,near,Math.min(n,red),V_A);rampPart(c,red,n,V_R);lines(c,V_CAP,0,n,5,V_TIP);
+        int k=coldSeg(V_N);if(k>=0)lines(c,V_RAMP,k,k+1,6,COLD);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),178,118,40,V_A,0,false);
+        seg7(c,num(v(7),3),262,234,92,V,0,false);gearSeg(c,422,250,76,V_A);
+        seg7(c,Float.isNaN(b)?"-.--":Telemetry.format("%.2f",Math.abs(b)<.005f?0:b),738,234,52,V,0,false);
+        // the boost bar: dim below 0, amber in its top fifth, this drive's peak a cell of its own
+        float bx=Glide.bar(Telemetry.BOOST,b),top=boostTop(),lo=BoostCluster.LO;int m=lit(bx,lo,top,20),zero=lit(0,lo,top,20),hi=lit(top*.8f,lo,top,20);
+        cells(c,BL,296,13.2f,10,18,0,Math.min(m,zero),V_D);cells(c,BL,296,13.2f,10,18,zero,Math.min(m,hi),V);cells(c,BL,296,13.2f,10,18,hi,m,V_A);
+        float pk=Peaks.value(Telemetry.BOOST);if(!Float.isNaN(pk)){int i=Math.max(0,Math.min(19,lit(pk,lo,top,20)-1));if(i>=m)super.fill(c,BL+i*13.2f,296,BL+i*13.2f+10,314,V_A);}
+        vBox(c,0,num(oil,3),oil,40,150,oilHot()?V_R:V);vBox(c,1,num(cool,3),cool,40,120,waterHot()?V_R:V);vBox(c,2,oneDec(volts),volts,10,16,battLow()?V_R:V);
+        for(int i=0;i<V_WARN.length;i++)if(i==0?on(Telemetry.TCS):i==1?on(Telemetry.ESC):i==2?braking():i==3?shift():i==4?on(Telemetry.ABS):tpmsLow())mono(c,V_WARN[i],92+i*123,431,18,V_A,Paint.Align.CENTER);
     }
 }

@@ -79,7 +79,7 @@ public final class CarEngine {
     /** The engine thread's half. target: 설정 → RPM's shift point (0 = the profile's). Returns the published state, or on an
      *  error the last one (kept). */
     public static CarState tick(Telemetry data,long now,int target){
-        try{Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)));seq=s.seq;state=s;CarOutlet.kick();return s;}
+        try{data.dpfRegenJudged(dpf.state());data.grade();Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)));seq=s.seq;state=s;CarOutlet.kick();return s;}
         catch(Throwable e){errors++;lastError=e;return state;}
     }
     /** How old the last tick may be and still be drawn. Until 2026-12-04 it was 200 ms: when the head unit stalls (system_server
@@ -99,6 +99,8 @@ public final class CarEngine {
     /** The session's runs and records (the screens show them, 기록실 keeps them). */
     public static final DriveStats stats=new DriveStats();
     public static final SpeedChime chime=new SpeedChime();
+    /** DPF 재생 알림: what it waits to ring is dpf.due(). */
+    public static final DpfChime dpf=new DpfChime();
     public static final SpeedCal speedCal=new SpeedCal();public static volatile boolean speedCalOn;
     /** The sounds the last onMain decided: the shift beep's edge, the downshift sound (-1 none), the speed chime due. */
     public static boolean beep,chimeDue;public static int downSound=-1,downGear;
@@ -123,6 +125,8 @@ public final class CarEngine {
         {long fx=System.nanoTime()/1000000;Telemetry.Sample lg=samples[11];   // the fix clock: a lap given up after 5 s without GPS, a corner's lateral G
             CircuitTrack.NOW.expire(fx);if(lg.valid)CircuitTrack.NOW.lateral(lg.value,fx-lg.ageMs);}
         chimeDue=chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now);   // rang() once it played
+        {Telemetry.Sample g=samples[Telemetry.DPF_REGEN],r0=samples[0],so=samples[Telemetry.DPF_SOOT];
+            dpf.feed(g.valid?g.value:Float.NaN,now-g.ageMs,r0.valid?r0.value:Float.NaN,so.valid?so.value:Float.NaN,now,System.currentTimeMillis());}
         return true;
     }
     /** Both halves on one thread (host tests, InputLog.replay). */

@@ -143,11 +143,13 @@ public final class CarState {
         float b = clamp((dps - BLUR_FROM_DPS) / (BLUR_FULL_DPS - BLUR_FROM_DPS), 0f, 1f);
         blur = b * b * (3 - 2 * b);
         suspension(gLong, gLat, dt);   // the body follows the G sensor only (test buttons never tilt it)
-        openTarget[CarModel.DOOR_FL] = (tests & TEST_DOOR_FL) != 0;
-        openTarget[CarModel.DOOR_FR] = (tests & TEST_DOOR_FR) != 0;
+        int shown = tests;   // the car's own door switches open the same parts as the test buttons (from upstream 2bcdd287)
+        if (live) shown |= (s.driverOpen ? TEST_DOOR_FL : 0) | (s.passengerOpen ? TEST_DOOR_FR : 0) | (s.bonnetOpen ? TEST_BONNET : 0) | (s.hatchOpen ? TEST_HATCH : 0);
+        openTarget[CarModel.DOOR_FL] = (shown & TEST_DOOR_FL) != 0;
+        openTarget[CarModel.DOOR_FR] = (shown & TEST_DOOR_FR) != 0;
         openTarget[CarModel.DOOR_RL] = openTarget[CarModel.DOOR_RR] = (tests & TEST_DOORS_REAR) != 0;   // one button for both rear doors
-        openTarget[CarModel.BONNET] = (tests & TEST_BONNET) != 0;
-        openTarget[CarModel.HATCH] = (tests & TEST_HATCH) != 0;
+        openTarget[CarModel.BONNET] = (shown & TEST_BONNET) != 0;
+        openTarget[CarModel.HATCH] = (shown & TEST_HATCH) != 0;
         openTarget[CarModel.MIRROR_L] = openTarget[CarModel.MIRROR_R] = (tests & TEST_MIRRORS) != 0;
         for (int h = 0; h < OPENINGS; h++) {
             float step = dt / (h >= CarModel.MIRROR_L ? FOLD_S : OPEN_S), to = openTarget[h] ? 1f : 0f;

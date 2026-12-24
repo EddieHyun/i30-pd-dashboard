@@ -9,6 +9,8 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
     private static volatile ErrorLog installed;
     /** The app's version and process id (logcat's pid field) for the crash records (CarCrash); null on the host. */
     public static volatile String version="?",pid;
+    /** The phone link's last tries for the crash records (LinkRetry.note sets them); null: none. */
+    public static volatile java.util.List<String> link;
     private final File directory;
     private final Thread.UncaughtExceptionHandler previous;
     public ErrorLog(File directory,Thread.UncaughtExceptionHandler previous){this.directory=directory;this.previous=previous;}
@@ -21,7 +23,7 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
     /** The installed logger's folder (the crash records the outlet hands to the phone), null before install. */
     public static File dir(){ErrorLog logger=installed;return logger==null?null:logger.directory;}
     public void uncaughtException(Thread thread,Throwable error){
-        try{write("uncaught",error);long now=System.currentTimeMillis();CarCrash.keep(directory,now,CarCrash.text(now,CarCrash.CRASH,version,thread.getName(),error,null,recentLog()));}
+        try{write("uncaught",error);long now=System.currentTimeMillis();CarCrash.keep(directory,now,CarCrash.text(now,CarCrash.CRASH,version,thread.getName(),error,null,recentLog(),link));}
         catch(Throwable ignored){/* the record is best effort */}
         finally{if(previous!=null)previous.uncaughtException(thread,error);else error.printStackTrace(System.err);}
     }

@@ -9,15 +9,15 @@ package com.veloster.vehicle;
 public final class ClusterPicker {
     /** Header tab label per screen (short: the tab is 160 px wide). */
     private static final String[] ALL_NAMES={"전체 조망","게이지","그래프","F1","퍼포먼스","레이스","기록","쇼",
-        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악","","파워트레인","N 에이펙스","부스트"};
+        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 9종","출력·토크","음악","","파워트레인","N 에이펙스","부스트","N앰프","트리플 게이지"};
     public static final String[] NAMES=SettingsLayout.POWER_ON?ALL_NAMES:java.util.Arrays.copyOf(ALL_NAMES,33);   // 정식: 출력·토크(33)와 그 뒤(음악 34) 없음 — ponytail: 음악을 정식에 올릴 때 33을 WRC처럼 빈 번호로
     /** Second line on each tile. */
     private static final String[] ALL_DESC={"모든 값 한눈에","고른 값 게이지","시간 그래프","F1 스타일 계기판","랩 타이머","변속 표시·음악","주행 기록","쇼 화면",
         "계단 회전 곡선","주황 LCD","흰 네모 숫자","택시 미터기","80년대 디지털","전투기 HUD","8비트 게임","8비트 추격 시점","마찰원","야간 미니멀","드래그 출발 트리",
         "비행기 엔진 계기판","카세트 데크","우주선 워프","GPS 랩 타이머","Λ RPM·속도계","연비·연료비","원형 RPM·다운시프트",
-        "크롬 원형 바늘","사이버펑크 네온","3D 차·램프 연동","도트 드라이브 화면","소모품 교환 주기","","레트로 8가지","출력·토크 곡선","앨범 아트·가사","","변속기·단별 RPM","코너·엔진·타이어","부스트 바늘·그래프"};
+        "크롬 원형 바늘","사이버펑크 네온","3D 차·램프 연동","도트 드라이브 화면","소모품 교환 주기","","레트로 9가지","출력·토크 곡선","앨범 아트·가사","","변속기·단별 RPM","코너·엔진·타이어","부스트 바늘·그래프","스펙트럼·다음 곡·차량 값","바늘 3개·최고값"};
     public static final String[] DESC=java.util.Arrays.copyOf(ALL_DESC,NAMES.length);
-    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NIGHT=17,DRAG=18,CASSETTE=20,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,APEX=37,BOOST=38,COUNT=NAMES.length,COLS=6,SLOTS=42;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
+    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NIGHT=17,DRAG=18,CASSETTE=20,CIRCUIT=22,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,APEX=37,BOOST=38,NAMP=39,TRIPLE=40,COUNT=NAMES.length,COLS=6,SLOTS=42;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
     /** Screens that are their own Android views over the dashboard (VehicleDash.syncOverlay), not PitRenderer pages. */
     public static final int CAR3D=28,NEON_DRIVE=29;   // 2026-11-27: 내 차 and 네온 드라이브 before WRC, so the stable release (without WRC) has the same numbers
     /** WRC's number on the test build. This build has no WRC: a test build's saved order, mask or screen may hold it, and
@@ -37,6 +37,28 @@ public final class ClusterPicker {
     /** The 미사용 line (2026-11-28): the list's screens switched off sit under it, at the bottom. It stays put; a row
      *  moved across it (a drag, ▲▼, a tap on 사용/미사용) is switched off or on. */
     public static final int OFF=-2;
+    /** The known mask joinNew takes: the saved one (null: an install before it, v1.35.8 and older, or old settings put back),
+     *  less N앰프 and later when the saved order does not name them. Every save writes the whole order, so a screen it lacks
+     *  has never been here; once joined it is in the order, and stays where the owner puts it (owner 12-24). */
+    public static long known(Long saved,int[] savedOrder){
+        long k=saved==null?ALL:saved;if(savedOrder==null)return k;
+        for(int s=NAMP;s<COUNT;s++){boolean in=false;for(int o:savedOrder)if(o==s)in=true;if(!in)k&=~(1L<<s);}
+        return k;
+    }
+    /** Screens an update brought (not in the saved known mask, VehicleDash cluster_known) join the end of the favourites
+     *  once, so each gets a header tab (upstream 447e5fe1). Switched-off ones and ones already above the line stay. Moves
+     *  them in place (display order) and returns the new favourites count. A screen the owner later puts under the line
+     *  stays there: the caller saves known|ALL. */
+    public static int joinNew(int[] order,long hidden,int fav,long known){
+        int line=validFav(fav);
+        for(int s=0;s<COUNT;s++){
+            if(!has(s)||(known&(1L<<s))!=0||(hidden&(1L<<s))!=0)continue;
+            int i=0;while(i<order.length&&order[i]!=s)i++;
+            if(i<line||i==order.length)continue;
+            System.arraycopy(order,line,order,line+1,i-line);order[line++]=s;
+        }
+        return line;
+    }
     /** A saved count of favourites: at least one, at most every screen. */
     public static int validFav(int f){return Math.max(1,Math.min(LISTED,f));}
     /** Where the line goes when none is saved (the update that brought it, a new install): under the 7th screen that is
@@ -110,7 +132,7 @@ public final class ClusterPicker {
         for(int i=0;i<SLOTS;i++){float l=left(i),t=top(i);if(x>=l&&x<=l+TILE_W&&y>=t&&y<=t+TILE_H)return i;}
         return -1;
     }
-    /** Every screen's bit. The hidden mask is a long since 레트로 8종 (screen 32, the 33rd): an int held 32. VehicleDash keeps
+    /** Every screen's bit. The hidden mask is a long since 레트로 9종 (screen 32, the 33rd): an int held 32. VehicleDash keeps
      *  it as two int preferences (cluster_hidden: screens 0-31 as before, 31 always clear here, cluster_hidden_hi: 32 and up). */
     public static final long ALL=(COUNT>=64?-1L:(1L<<COUNT)-1)&~HOLES;   // no bit for a test build's WRC nor 커스텀 화면
     /** A saved mask, or 0 (all shown) when it is out of range or hides every screen. */
@@ -123,11 +145,11 @@ public final class ClusterPicker {
     public static int[] naturalOrder(){int[] o=new int[LISTED];for(int i=0;i<LISTED;i++)o[i]=nth(i);return o;}
     /** Default display order (2026-11-27): related screens together — everyday, shift / RPM, track and timing, rally,
      *  retro and themes, then the games and the screens you go into (아케이드, 네온 드라이브, 내 차) last. */
-    private static final int[] DEFAULT_ORDER=inBuild(new int[]{0,1,2,8,26,17,24,11,30, 25,23,5,3, 4,33,38,22,18,16,6, 10, 9,12,32,20,19,13,27,21,7, 14,15,29,28,34,36,37});   // 부스트 (38, 12-15) beside 출력·토크
+    private static final int[] DEFAULT_ORDER=inBuild(new int[]{0,1,2,8,26,17,24,11,30, 25,23,5,3, 4,33,38,22,18,16,6, 10, 9,12,32,20,19,13,27,21,7, 14,15,29,28,34,36,37,39,40});   // 부스트 (38, 12-15) beside 출력·토크; N앰프 (39, from upstream e06f4977), then 트리플 게이지 (40, 12-23) last
     /** The screens of o this build has (정식 without 출력·토크: 33 dropped). */
     private static int[] inBuild(int[] o){int[] w=new int[o.length];int k=0;for(int s:o)if(s<COUNT)w[k++]=s;return java.util.Arrays.copyOf(w,k);}
     /** Bump when DEFAULT_ORDER changes: a saved order from before is replaced by it once (VehicleDash). */
-    public static final int ORDER_VERSION=4;   // the same as the test build's (3: screen numbers 28-30 changed there; 4: 정비 30, WRC 31, the saved order kept; 레트로 8종 32 needed no bump: validOrder puts a new screen after a saved order)
+    public static final int ORDER_VERSION=4;   // the same as the test build's (3: screen numbers 28-30 changed there; 4: 정비 30, WRC 31, the saved order kept; 레트로 9종 32 needed no bump: validOrder puts a new screen after a saved order)
     /** A screen this build has (not a test build's WRC, not out of range). */
     public static boolean has(int s){return s>=0&&s<COUNT&&!hole(s);}
     /** A v3 saved order in v4 numbers: WRC 30 -> 31 (test builds), and 정비 (30) right after 택시 (11), or last when 택시 is not in it. */

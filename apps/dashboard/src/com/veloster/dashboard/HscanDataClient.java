@@ -14,6 +14,10 @@ final class HscanDataClient {
     interface Gate { boolean accepts(); }
     private final Gate gate;
     private Session session;
+    /** The boot rush (VehicleDataClient.early): the decoding runs at background priority until it is over. The reading does not:
+     *  hscand writes to every subscriber in turn, the stock ones too. Set by the decoder itself, on its next block: API17's
+     *  Thread.setPriority moves the caller, not the thread it is called on, into the background group. */
+    static volatile boolean yields;
     private static com.veloster.vehicle.CarModel carLogged;
     HscanDataClient(Gate gate) { this.gate = gate; }
 
@@ -137,8 +141,10 @@ final class HscanDataClient {
                 }
             });
             long previous = -1;
+            boolean yielding = false;
             try {
                 while (active) {
+                    if (yielding != yields) { yielding = yields; android.os.Process.setThreadPriority(yielding ? android.os.Process.THREAD_PRIORITY_BACKGROUND : android.os.Process.THREAD_PRIORITY_DEFAULT); }
                     Chunk chunk;
                     synchronized (queue) {
                         while (active && queue.isEmpty()) queue.wait();

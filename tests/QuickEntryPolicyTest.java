@@ -82,7 +82,7 @@ public final class QuickEntryPolicyTest {
         }
         check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2","debug",false)),"PD: a saved debug boot is a change");
         check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","debug",true)),"ium: setSystem switched at once, no pending boot");
-        check(QuickEntryPolicy.restoredOnRemove("star")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ only, never USB debugging");
+        check(QuickEntryPolicy.restoredOnRemove("star")&&QuickEntryPolicy.restoredOnRemove("brightness")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ and the brightness, never USB debugging");
         // 돌아갈 길 (owner 12-08): every off combination of the floating window, the shortcut (off / notice / button), ☆ and MODE;
         // the edge button is switched on only when all of them are off
         int on=0;

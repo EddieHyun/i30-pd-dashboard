@@ -79,7 +79,7 @@ final class TrainCluster extends ClusterKit {
         int acc=accent();GearRpm.fill(prof,st==null?null:st.ratios,pk);float lo=bandLo();int cold=ColdRpm.shown;
         long k=Theme.current().hashCode();k=key(k,acc);k=key(k,com.veloster.i18n.UiText.language().hashCode());k=key(k,prof.hashCode());
         k=key(k,prof.redline);k=key(k,shiftTarget);k=key(k,cold);k=key(k,top());k=key(k,lo);k=key(k,(hasPedal()?1:0)+(hintOn()?2:0));
-        if(still==null||still.isRecycled()||k!=stillKey||drifted()){if(still==null||still.isRecycled())still=bitmap((int)W,(int)H);
+        if(still==null||still.isRecycled()||k!=stillKey||drifted()){if(still==null||still.isRecycled())still=opaqueBitmap((int)W,(int)H);
             System.arraycopy(pk,0,pkStill,0,pk.length);buildStill(new Canvas(still),acc,lo,cold);stillKey=k;bakes++;}
         c.drawBitmap(still,0,0,null);
         boost(c,acc);
@@ -150,8 +150,7 @@ final class TrainCluster extends ClusterKit {
     private void boost(Canvas c,int acc){
         float b=v(Telemetry.BOOST),pk0=st==null?Float.NaN:st.maxBoost;
         if(!Float.isNaN(b)){float a=ang(b),z=ang(0);boolean hot=b>=top()*0.85f;   // from 0 (a vacuum the other way, dimmer), as 부스트's dial
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(12);p.setColor(col(hot?danger():b>=0?acc:mix(acc,BG,.45f)));r.set(GX-GR,GY-GR,GX+GR,GY+GR);
-            c.drawArc(r,Math.min(z,a),KeyPath.arc(Math.abs(a-z)),false,p);p.setStyle(Paint.Style.FILL);}
+            DialArt.sweep(c,GX,GY,GR,Math.min(z,a),Math.abs(a-z),12,col(hot?danger():b>=0?acc:mix(acc,BG,.45f)));}   // lines (from upstream 760eed8f)
         if(!Float.isNaN(pk0)&&pk0>0){float a=ang(pk0)+90;line(c,px(GX,GR-8,a),py(GY,GR-8,a),px(GX,GR+8,a),py(GY,GR+8,a),3,YEL);}
         text(c,fmt("%.2f",b),GX,GY+16,44,FG,Paint.Align.CENTER,num());
         text(c,fmt("%.2f",pk0),GX,GY+GR+18,20,YEL,Paint.Align.CENTER,num());

@@ -24,18 +24,16 @@ public final class ObdScheduleTest {
          check(!fired&&!z.silent(true),"a reply resets the silence");
          for(int i=1;i<ObdSchedule.SILENT_MAX;i++)check(!z.silent(false),"not yet "+i);
          check(z.silent(false),"SILENT_MAX in a row: register again");check(!z.silent(false),"then counted afresh");}
-        // 2026-12-11 (and 12-05, 12-07): ACC off 24 s and on again, the micom's 0x2F status packet 1 s before ACCON, then no reply
-        // for the rest of the drive. Nothing is asked while ACC is off, nor for 5 s after ACCON or that packet; a plain start waits not.
-        {ObdSchedule.AccHold h=new ObdSchedule.AccHold();long R=ObdSchedule.AccHold.RESUME_MS;
-         check(!h.hold(0),"unknown ACC: asks as before");
-         h.acc(0,0,true);check(!h.hold(0),"app started with ACC on: asks at once");
-         h.micomStatus(10);check(!h.hold(10),"the status packet at a plain engine start (no ACC off seen): no wait");
-         h.acc(6,1000,false);check(h.hold(1000)&&h.hold(30000),"DELAYMODE: paused");
-         h.micomStatus(24000);check(h.hold(24500),"the status packet while off: still paused");
-         h.acc(0,25000,false);check(h.hold(25000)&&h.hold(25000+R-1)&&!h.hold(25000+R),"ACCON again: 5 s, then asks");
-         h.micomStatus(40000);check(h.hold(40000+R-1)&&!h.hold(40000+R),"a later status packet once an ACC off was seen: 5 s");
-         ObdSchedule.AccHold f=new ObdSchedule.AccHold();f.acc(6,0,true);check(f.hold(0),"app started in DELAYMODE: paused");
-         f.acc(0,100,false);check(f.hold(100)&&!f.hold(100+R),"then ACCON: 5 s");}
+        // 12초 문 (owner 12-23): asked within about 7 s of ACC on, the micom takes it for an outside tester and passes us no reply until the
+        // head unit starts again. Nothing goes while ACC is off, nor for WAIT_MS after it came on (elapsedRealtime).
+        {ObdSchedule.AccHold h=new ObdSchedule.AccHold();long W=ObdSchedule.AccHold.WAIT_MS,B=ObdSchedule.AccHold.BOOT_ON_MS;check(W==12000,"12 s, in one place");
+         check(h.hold(0,W)&&h.hold(B+W-1,W)&&!h.hold(B+W,W),"no ACC status, yet (a boot just now) or ever (a bench unit): as if it came on B into the boot");
+         check(h.acc(0,5000)&&h.hold(5000,W)&&h.hold(5000+W-1,W)&&!h.hold(5000+W,W),"ACC on: 12 s, then asks");
+         check(!h.acc(0,9000)&&h.on()==5000&&!h.hold(5000+W,W),"the same status again does not start the wait over");
+         check(h.acc(6,60000)&&h.hold(60000,W)&&h.hold(60000+10*W,W),"DELAYMODE: nothing, however long");
+         h.acc(255,90000);h.acc(0,100000);check(h.hold(100000+W-1,W)&&!h.hold(100000+W,W),"on again: 12 s from there");
+         check(h.hold(100000+14999,15000)&&!h.hold(100000+7000,7000)&&!h.hold(100000,0),"another wait (the hidden obd_acc_wait)");
+         ObdSchedule.AccHold b=new ObdSchedule.AccHold();b.acc(0,B);check(b.hold(B+W-1,W)&&!b.hold(76000,W),"on since boot, the poller a minute later: at once");}
         check(s.perSecond()<=ObdSchedule.BUDGET,"the live table fits the request budget ("+s.perSecond()+"/s)");
         for(ObdSchedule.Poll p:s.polls())check(p.every>=1000,"nothing is asked more than once a second");
         check(ObdSchedule.gapAfter(5)==ObdSchedule.GAP_MS&&ObdSchedule.gapAfter(37)>ObdSchedule.GAP_MS
@@ -120,6 +118,11 @@ public final class ObdScheduleTest {
          unt+=ObdSchedule.RETRY_MS;check(uns.next(unt)==un,"asked once more");uns.done(un,unt,unt,false,0x31);
          check(un.unsupported==0x31&&!un.active()&&!un.retrying()&&uns.next(unt+3600000)==null&&uns.untilNext(unt)==-1,"refused again: not asked for the rest of the run");
          check(uns.summary(unt).equals("ED03 0/4 7F 22 31 unsupported 31"),"status: unsupported 31 ("+uns.summary(unt)+")");
+         // owner 12-23: oil, clutch and tyre temperatures are never given up for a refusal (a remote start refused for minutes): every 2 min
+         for(int k:new int[]{Telemetry.DID_E001,Telemetry.DID_CLUTCH,Telemetry.DID_TIRE}){ObdSchedule.Poll kp=new ObdSchedule.Poll(0x27,new byte[]{0x22,1,2},k,5000,3);ObdSchedule ks=new ObdSchedule(kp);long kt=0;
+             for(int i=0;i<3;i++){ks.done(kp,kt,kt,false,0x31);kt+=5000;}kt-=5000;
+             for(int i=0;i<8;i++){long rest=i==0?ObdSchedule.RETRY_MS:ObdSchedule.RETRY_MAX_MS;check(kp.unsupported==0&&ks.untilNext(kt)==rest,"refused "+(i+3)+" times: again in "+rest/1000+" s");kt+=rest;ks.done(kp,kt,kt,false,0x31);}
+             ks.done(kp,kt,kt,true,0);check(kp.active()&&ks.untilNext(kt)==5000,"its first answer: back to its period");}
          check(new ObdSchedule(new ObdSchedule.Poll(0x27,ed03,0xED03,2000,3)).polls()[0].active(),"a new run (next start) asks again");
          ObdSchedule.Poll b=new ObdSchedule.Poll(0x27,ed03,0xED03,2000,3);ObdSchedule bs=new ObdSchedule(b);
          for(int i=0;i<20;i++)bs.done(b,i*60000L,i*60000L,false,i%2==0?0x31:0);
@@ -135,7 +138,25 @@ public final class ObdScheduleTest {
         w.bad="none";x.done(w,0,false);x.done(w,2000,false);x.done(w,4000,false);
         check(!w.active()&&w.retrying()&&x.next(5000)==null&&x.next(64000)==w&&x.summary(5000).endsWith("none retry 59s"),"timeouts: tried again a minute later ("+x.summary(5000)+")");
         x.done(w,64000,true);check(w.active()&&x.untilNext(64000)==2000,"an answer brings it back");
-        x.skip(w,70000);check(w.misses()==0&&x.untilNext(70000)==2000,"skipped while another tester asks: no miss");
+        // owner 12-23: another tester on the engine is heard and we ask it all the same; three of our requests in a row unanswered rest
+        // the engine 10 s, then 01 00 alone (every engine answers it) decides.
+        {ObdSchedule.Poll load=new ObdSchedule.Poll(0x27,new byte[]{1,0x43},0x43,1000,0),sup=new ObdSchedule.Poll(0x27,new byte[]{1,0},0,60000,0),
+             oil=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xE0,1},Telemetry.DID_E001,5000,3),cl=new ObdSchedule.Poll(0x26,new byte[]{0x22,1,(byte)0xA4},Telemetry.DID_CLUTCH,1000,3);
+         ObdSchedule g=new ObdSchedule(load,sup,oil,cl);
+         check(g.shared(oil,0)==oil,"a tester heard: asked as ever");
+         g.done(load,0,true);g.done(oil,100,true);g.done(oil,200,false);g.done(load,300,false);check(g.shared(oil,400)==oil,"two unanswered: still asked");
+         g.done(load,500,true);g.done(load,600,false);g.done(oil,700,false);check(g.shared(oil,800)==oil,"an answer starts the count over");
+         g.done(cl,900,false);g.done(cl,950,false);check(g.shared(oil,960)==oil,"another ECU's silence is not the engine's");
+         g.done(load,1000,false);int om=oil.misses();check(g.shared(oil,1001)==null&&g.shared(load,10999)==null,"three in a row: nothing to the engine for 10 s");
+         check(oil.misses()==om&&g.next(10999)!=oil&&g.next(10999)!=load,"resting: due again when it is over, no miss counted");
+         check(g.shared(oil,11000)==sup,"then 01 00 alone");g.done(sup,11300,false);check(g.shared(oil,21299)==null&&g.shared(oil,21300)==sup,"unanswered: 10 s more");
+         g.done(sup,21400,true);check(g.shared(oil,21401)==oil,"answered: everything again at once");
+         // a request this engine never answers (01 43 on a diesel) is no sign of a held engine once the engine has answered another
+         ObdSchedule.Poll d43=new ObdSchedule.Poll(0x27,new byte[]{1,0x43},0x43,1000,0),dOil=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xE0,1},Telemetry.DID_E001,5000,3);
+         ObdSchedule d2=new ObdSchedule(d43,dOil);d2.done(dOil,0,true);for(int i=0;i<9;i++)d2.done(d43,i,false);
+         check(d2.shared(dOil,10)==dOil,"01 43 never answered here: no rest");
+         ObdSchedule d3=new ObdSchedule(d43=new ObdSchedule.Poll(0x27,new byte[]{1,0x43},0x43,1000,0));for(int i=0;i<3;i++)d3.done(d43,i,false);
+         check(d3.shared(d43,3)==null,"nothing answered at all (a DAG3 there from the start): held");}
         // a slow value (fuel level, 30 s): a miss is asked again in 5 s, an answer goes back to 30 s; never answered: 10 quick tries
         ObdSchedule.Poll fuelP=new ObdSchedule.Poll(0x27,new byte[]{1,0x2f},0x2f,30000,0);ObdSchedule fuelS=new ObdSchedule(fuelP);
         fuelS.done(fuelP,0,true);check(fuelS.untilNext(0)==30000,"answered: next in 30 s");

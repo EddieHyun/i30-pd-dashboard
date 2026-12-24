@@ -28,6 +28,10 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 서킷 화면의 국내 서킷 6곳(인제 스피디움, 코리아 인터내셔널 서킷 풀코스·상설, 태백 스피드웨이, AMG 스피드웨이, 포천 레이스웨이) 트랙 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 ODbL 1.0을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/CircuitData.java`(`scripts/circuits.py`로 생성)는 이 레포의 다른 파일과 달리 ODbL로 배포합니다. 인제의 출발선은 2025 슈퍼레이스 6라운드 공식 서킷맵에 표시된 컨트롤라인 위치를 OSM 트랙 위에 옮긴 것이고, 태백·AMG 스피드웨이는 사용자가 보내 준 서킷맵(태백 10번과 1번 사이 직선 가운데, AMG 17번과 1번 사이 직선)의 출발선을, KIC 풀코스는 OSM의 결승선 표시, 나머지는 피트 옆 직선 가운데로 추정한 위치입니다.
 
+## 와인딩 도로 지도
+
+와인딩 화면의 도로 6곳(중미산, 한계령, 구룡령, 말티재, 정령치, 지안재·오도재) 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/WindingData.java`(`scripts/winding.py`로 생성, 쓴 길(way) 번호는 스크립트의 표)는 이 레포의 다른 파일과 달리 ODbL로 배포합니다. 어느 도로를 어디서 어디까지 볼지와 구간을 나눈 자리는 원작(reikop/veloster-n-dashboard, MIT)을 따랐습니다.
+
 ## 아케이드 화면의 차 그림
 
 8비트 아케이드 화면의 i30 N 뒷모습(`ArcadeCarFrames`)은 Sketchfab의 3D 모델 [hyundai i30 n](https://sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f)(amogusstrikesback2, CC BY 표시)을 13개 각도로 그린 뒤 앱 팔레트의 도트 표(각도마다 81×41칸)로 줄인 것입니다. 이 화면에는 모델 파일과 텍스처를 넣지 않았습니다(내 차 화면이 쓰는 변환본은 아래 "내 차 화면의 3D 모델"). 모델 설명에 따르면 게임에서 가져온 모델이라 원래 권리자가 따로 있을 수 있습니다. 권리자가 요청하면 이 그림을 빼겠습니다.
@@ -44,6 +48,15 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 `SoundYield`(안내·통화 양보, 속도 따라 키우기)는 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`0561cae`, MIT, Copyright (c) 2026 Jihoon Seo)의 `AudioPolicy`·`SharedChannel`·`GainEnvelope.speedBoost`를 옮긴 것입니다. 마이컴 리스너 번호와 스트림 종류는 우리 펌웨어(V141)에 맞게 바꿨고, 출력 필터와 EV 엔진 모델은 뺐습니다. 위 MIT 허가 문구가 이 파일들에도 적용됩니다.
 
+## 엔진 사운드: 4기통 터보 · 물리 모델
+
+`LoopEngine`(크랭크 위상 정렬 루프 재생, 로그 rpm 크로스페이드, 부하 층)은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`3385503`, MIT, Copyright (c) 2026 Jihoon Seo)의 `ves.core.PackVoice` 방식을 11.025 kHz에 맞게 다시 쓴 것입니다. 위 MIT 허가 문구가 이 파일에도 적용됩니다.
+내장 루프(`apps/dashboard/assets/engineloops`)는 같은 레포의 `tools/render`(DasEtwas/enginesound의 자바 이식, MIT, Copyright (c) 2020 DasEtwas)로 `engines/i4t.txt`를 44.1 kHz로 렌더하고 `scripts/engine_loop_pack.py`로 11.025 kHz로 바꾼 것이며, 렌더한 소리는 CC0 1.0(퍼블릭 도메인)입니다. 녹음이 아닙니다.
+
+## 엔진 사운드: 차분한 순정+
+
+조각(`apps/dashboard/assets/engineexhaust`)은 `scripts/exhaust_loop_pack.py`가 점화 펄스와 배기관 계산으로 만든 것입니다. 녹음이나 다른 곳의 음원은 쓰지 않았습니다. 재생은 위 `LoopEngine`을 씁니다.
+
 ## 설정 → 글꼴
 
 글꼴 관리(`FontFile`·`SystemFonts`·`BundledFonts`·`FontManager`, `tests/SystemFontsTest.java`, [`docs/FONTS.md`](docs/FONTS.md))는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`3e86fea`·`abccbd4`, MIT)의 것을 옮겼습니다. 화면은 이 레포의 설정 모양으로 다시 그렸고, i30 PD에서만·확인한 amossu와 system_fonts.xml에서만 바꾸도록 막는 검사를 더했습니다.
@@ -52,11 +65,15 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 ## 레트로 계기판
 
-레트로 8종의 대시보드 바탕(`apps/dashboard/assets/retro/`)은 원작(reikop/veloster-n-dashboard)에서 가져왔으며, 원작 NOTICE에 따라 1980년대 자동차 내장재에서 영감을 받아 OpenAI 이미지 생성 도구로 만든 그림입니다. 계기 테두리·표시창·눈금·수치·경고등은 앱이 그립니다.
+레트로 9종의 대시보드 바탕(`apps/dashboard/assets/retro/`)은 원작(reikop/veloster-n-dashboard)에서 가져왔으며, 원작 NOTICE에 따라 1980년대 자동차 내장재에서 영감을 받아 OpenAI 이미지 생성 도구로 만든 그림입니다. 계기 테두리·표시창·눈금·수치·경고등은 앱이 그립니다. 아홉째 모습 VFD의 유리판(`teal.jpg`)도 원작의 것(원작 커밋 `278aacd`, MIT, 같은 원작 NOTICE)이고 배치와 글자는 이 레포에서 새로 만들었습니다.
 
 ## 카세트 덱
 
-카세트 몸체·VU 미터 배경·금속 키·재생 표시창(`apps/dashboard/assets/deck/`)은 원작에서 가져왔으며, 원작 NOTICE에 따라 OpenAI 이미지 생성 도구로 만든 그림입니다. 릴·테이프·눈금·바늘·버튼 기호·곡 정보는 앱이 그리고, 앨범 표지는 재생 소스가 주는 그림입니다.
+카세트 몸체·빈 데크 안쪽(`well.jpg`)·VU 미터 배경·금속 키·재생 표시창(`apps/dashboard/assets/deck/`)은 원작에서 가져왔으며, 원작 NOTICE에 따라 OpenAI 이미지 생성 도구로 만든 그림입니다. 릴·테이프·눈금·바늘·버튼 기호·곡 정보는 앱이 그리고, 앨범 표지는 재생 소스가 주는 그림입니다.
+
+## N앰프 장면
+
+N앰프의 움직이는 장면 8종(`AmpScenes`)은 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`c73e6d3b` `RetroScenes`, MIT)를 옮긴 것이며, 미로의 벽·빛줄기 회로·튕기는 테이프는 새로 그렸습니다. 영상이나 그림 파일 없이 코드로 계산합니다.
 
 ## 네온 드라이브 · 내 차
 
@@ -80,11 +97,19 @@ This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i
 
 네온 드라이브·8비트·아케이드·LED 매트릭스 모양의 글자는 갈무리(Galmuri11 Bold 2.40.3)로 그립니다. Copyright © 2019–2025 Lee Minseo ([quiple/galmuri](https://github.com/quiple/galmuri), npm `galmuri`), SIL Open Font License 1.1. 글꼴 파일은 고치지 않고 `apps/dashboard/assets/pixel/`에 넣었으며 전문은 같은 폴더의 `OFL-Galmuri.txt`입니다.
 
+## 클래식 입체 그림
+
+클래식 화면의 입체 모습(`apps/dashboard/assets/dial3d/`, 폰 앱 `apps/seconddisplay/dial3d/`)은 이 프로젝트가 직접 만든 3D 형상을 Blender로 구운 그림입니다. 형상·재질·조명은 모두 `scripts/classic_dial_render.py`에 있고(남의 모델·사진·상표 없음), `scripts/classic_dial_pack.py`가 앱 그림으로 바꿉니다. 라이선스는 이 레포의 코드와 같습니다.
+
+## 드래그 신호등 그림
+
+드래그 화면의 신호등(`apps/dashboard/assets/drag/`, 폰 앱 `apps/seconddisplay/drag/`)은 이 프로젝트가 직접 만든 3D 형상을 Blender로 구운 그림입니다. 형상·재질·조명은 모두 `scripts/drag_tree_render.py`에 있고(남의 모델·사진·상표 없음), `scripts/drag_tree_pack.py`가 앱 그림으로 바꿉니다. 라이선스는 이 레포의 코드와 같습니다.
+
 ## 이 레포에 넣지 않은 것
 
 - 현대자동차 순정 펌웨어, 순정 앱, 그 디컴파일 결과. 문서의 "PD 펌웨어 대조"는 공개된 펌웨어를 받아 확인한 사실(클래스·액티비티 이름 등)만 적은 것입니다.
 - 순정 시스템 앱을 수정·재서명하는 i30 PD용 도구, 펌웨어 업데이트 검증값을 다시 만드는 도구. 루트의 `menu-entry/`는 원작이 배포한 벨로스터 N용 메뉴 연결 도구 그대로이며 i30 PD에서는 확인하지 않았습니다.
-- 원작 드래그 화면의 바탕 그림(`drag/strip.jpg`)과 신호등 그림. 원작 NOTICE에 출처가 없어 넣지 않았고, 신호등은 앱이 직접 그립니다.
+- 원작 드래그 화면의 바탕 그림(`drag/strip.jpg`)과 신호등 그림. 원작 NOTICE에 출처가 없어 넣지 않았고, 신호등은 이 프로젝트가 직접 만든 그림입니다(위 '드래그 신호등 그림').
 - 원작 N 에이펙스 타이어 탭의 차 그림(`tyres/top.png`·`side.png`). 원작 NOTICE상 OpenAI 이미지 생성 도구로 만든 그림이지만 벨로스터 N을 그린 것이라 넣지 않았고, 위에서 본 차 모양은 앱이 직접 그립니다.
 - 서명용 개인키. APK는 원작 배포본과 같은 공개 AOSP platform 테스트 인증서로 서명했습니다. 이 인증서는 배포자 신원을 증명하지 않으니, 릴리스의 SHA-256과 받은 파일을 대조하세요.
 

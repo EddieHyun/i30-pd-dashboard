@@ -26,6 +26,8 @@ public final class PageGrid extends ClusterKit {
     private final android.graphics.RectF well=new android.graphics.RectF();private final Paint bmp=new Paint(Paint.FILTER_BITMAP_FLAG);
     /** Out: each tile {left, top, right, bottom} px in the page: the pages, ＋ 추가, then 다른 화면's. Off screen: none. */
     public static final java.util.ArrayList<float[]> hits=new java.util.ArrayList<float[]>();
+    /** In: the tiles with NEW (NewMarks), numbered as thumbs asks for them: the pages, ＋ 추가, then 다른 화면. null: none. */
+    public static boolean[] fresh;
     /** Out: how far the list scrolls at most, px (0: it fits). */
     public static float maxScroll;
     /** Out (편집): each page's 켬 · 끔 mark {l, t, r, b} px (null off screen), and 완료's (null: not editing). */
@@ -111,6 +113,7 @@ public final class PageGrid extends ClusterKit {
         float room=tw-16;   // the 켬 · 끔 mark sits on the preview's corner, clear of the name
         if(name==null)text(c,t("＋ 추가"),(l+r)/2,t+tileH/2+7,19,PitRenderer.BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         else body(c,l,t,r,b,name,dim&&!edit?kind+" · "+t("끔"):kind,on,room,th);
+        if(!edit&&!on&&name!=null&&fresh!=null&&th>=0&&th<fresh.length&&fresh[th])NewMarks.draw(c,p,r-10,t,1.1f);
         if(dim)fill(c,l,t,r,b,0xb0040506);   // 끔: the page under the list's own dark, its mark at full
         if(!edit||mark==0)return;
         float mx=r-8-MARK/2,my=t+8+MARK/2;

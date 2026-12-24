@@ -18,6 +18,8 @@ import android.graphics.Typeface;
  * Right: the trip's fuel cost as a taxi meter (tap it: the grade and its price; hold it 1 s: a new trip), won per minute,
  * average, litres, km, and the money the fuel cuts saved. Graph: one bar a second, height = L/100km over that second
  * (frugal leaves it empty), one green-yellow-red gradient; grey = idle, teal dot = fuel cut, orange strip = DPF burn.
+ * Tap the graph: each second against the trip's average (100 % line, green better, orange worse). Above the number:
+ * the target economy and how far the trip's average gets (tap: set it). Both from upstream 79d39269.
  *
  * Built for the head unit (Android 4.2): everything costly is drawn once into bitmaps (asphalt phases, the tinted car,
  * coin sprites) and each frame only places them; no clipPath, no per-frame shaders or allocations.
@@ -25,6 +27,10 @@ import android.graphics.Typeface;
 final class EcoCluster extends ClusterKit {
     // Settings (VehicleDash loads and saves them) and the trip. Static: a recreated view keeps them; a new app start is a new trip.
     static volatile boolean coins,l100,coinSound,hintDone,holding;
+    /** The graph against the trip's average (eco_vsavg), and the target economy in tenths of km/L (eco_goal, 0 = none). */
+    static volatile boolean vsAvg;static volatile int goal;
+    static final int GOAL_MIN=10,GOAL_MAX=999;
+    static int goalOk(int tenths){return tenths>=GOAL_MIN&&tenths<=GOAL_MAX?tenths:0;}
     /** Won per litre per grade (일반유, 고급유, 경유); 0 = the default. A diesel is always 경유; a petrol car picks 일반유 (grade 0,
      *  the default) or 고급유 (1), whichever it is filled with. */
     static final int[] prices=new int[3];static volatile int grade=-1;
@@ -55,7 +61,7 @@ final class EcoCluster extends ClusterKit {
     /** L/100km per second, -1 idle, -2 fuel cut; ring of BARS. */
     private static final float[] bar=new float[BARS];private static final boolean[] barRegen=new boolean[BARS];
     private static int barN,barHead;
-    private static volatile long toastUntil;private static long editUntil,shownSince;
+    private static volatile long toastUntil;private static long editUntil,goalUntil,shownSince;
 
     /** A new trip (hold on the fare, or a new app start). */
     static void reset(long now){k0=TripSummary.sumKm;f0=TripSummary.sumFuelKm;l0=TripSummary.sumFuelL;km=fkm=litres=coastS=savedL=wD=wF=secT=secD=secF=secCut=secIdle=secRegen=0;barN=barHead=0;toastUntil=now+1600;resync=true;}
@@ -63,7 +69,7 @@ final class EcoCluster extends ClusterKit {
     static boolean consumeChanged(){boolean c=changed;changed=false;return c;}
     static boolean onFare(float x,float y){return x>=R_L&&x<=R_R&&y>=TOP&&y<=BOT;}
 
-    private static final float UNIT_T=124,UNIT_B=266,TOP=60,BOT=300,L_L=20,L_R=234,C_L=262,C_R=526,R_L=550,R_R=780,G_T=312,G_B=470;
+    private static final float GOAL_T=122,UNIT_T=150,UNIT_B=266,TOP=60,BOT=300,L_L=20,L_R=234,C_L=262,C_R=526,R_L=550,R_R=780,G_T=312,G_B=470;
     private static final int BG=0xff07090b,PANEL=0xff0f1417,LINE=0xff222b31,FG=0xffe8eef2,MUT=0xff8a979e,GRN=0xff3ddc84,TEA=0xff5fe3e0,
         AMB=0xffffb84d,ORG=0xffff7a3d,LED=0xff1a1306,IDLE_BAR=0xff3a444a;
 
@@ -107,7 +113,16 @@ final class EcoCluster extends ClusterKit {
     private final float[] puffT=new float[6],puffX=new float[6],puffY=new float[6];private int pn;
     private final java.util.Random rnd=new java.util.Random(7);
 
+    /** A preview's trip (Example): the totals are one for the process, so this drive's are put aside while it is drawn. UI thread, as tick. */
     @Override protected void draw(Canvas c){
+        if(!Example.on()){page(c);return;}
+        float[] was={km,fkm,litres,coastS,savedL,idleLph,wD,wF},bars=bar.clone();boolean[] rg=barRegen.clone();int n=barN,h=barHead;boolean sync=resync,anim=animating;int cl=clink;float cg=clinkGain;long since=shownSince;boolean hint=hintDone;hintDone=resync=true;
+        km=fkm=Example.TRIP_KM;litres=1.9f;coastS=70;savedL=.08f;idleLph=.8f;wD=.06f;wF=.004f;barN=BARS;barHead=0;
+        for(int i=0;i<BARS;i++){bar[i]=i%17<3?-2:(float)(8+4*Math.sin(i/6.0));barRegen[i]=false;}
+        try{page(c);}
+        finally{km=was[0];fkm=was[1];litres=was[2];coastS=was[3];savedL=was[4];idleLph=was[5];wD=was[6];wF=was[7];System.arraycopy(bars,0,bar,0,BARS);System.arraycopy(rg,0,barRegen,0,BARS);barN=n;barHead=h;resync=sync;animating=anim;clink=cl;clinkGain=cg;shownSince=since;hintDone=hint;}
+    }
+    private void page(Canvas c){
         long t=now;float dt=lastDraw==0?0:(t-lastDraw)/1000f;
         if(dt>0.5f||resync){resync=false;prevMoney=money(prof);pend=0;cn=gn=dn=sn=pn=0;prevDone=(int)(litres/BOTTLE_L);dt=0;shownSince=t;}
         lastDraw=t;dt=Math.min(dt,0.1f);
@@ -133,6 +148,11 @@ final class EcoCluster extends ClusterKit {
         String g=gear();boolean num=g.length()==1&&Character.isDigit(g.charAt(0));
         box(c,C_L,fmt("%.0f",kmh),38,"km/h",acc);box(c,C_L+90,g,38,num?t("단"):"",acc);box(c,C_L+180,fmt("%.0f",RpmText.step(v(0))),28,"rpm",acc);   // rpm at 28, four digits' size: 38 below 1000 made it jump at idle (owner 12-22)
         float avg=tripKmL(),kml=wF>1e-6f?wD/wF:Float.POSITIVE_INFINITY;
+        if(now<goalUntil){goalEditor(c,acc,avg);return;}
+        if(goal>0){float pct=avg/(goal/10f)*100;
+            bold(c,t("목표")+" "+economy(goal/10f),C_L+4,143,15,FG,Paint.Align.LEFT);
+            bold(c,t("달성")+" "+(Float.isNaN(pct)?"—":fmt("%.0f",Math.min(999,pct))+" %"),C_R-4,143,15,Float.isNaN(pct)?MUT:pct>=100?GRN:pct<80?AMB:FG,Paint.Align.RIGHT);}
+        else{bold(c,t("목표 연비"),C_L+4,143,14,MUT,Paint.Align.LEFT);bold(c,t("설정")+" ›",C_R-4,143,14,MUT,Paint.Align.RIGHT);}
         String big;int col;
         if(!known){big="—";col=MUT;}
         else if(cut){big="∞";col=TEA;}
@@ -194,6 +214,20 @@ final class EcoCluster extends ClusterKit {
             bold(c,(STEPS[k]>0?"+":"−")+Math.abs(STEPS[k]),(l+r)/2,249,15,FG,Paint.Align.CENTER);}
         key(c,564,262,766,298,t("동전 소리")+"  "+t(coinSound?"켬":"끔"),15,coinSound?KEY_GREEN:KEY_SLATE,0);
     }
+    /** Opened by a tap on the target row: the target in 1 and 0.1 km/L steps (each step is kept), 끔 and 완료; closes 8 s after the last tap. */
+    private static final int[] GOAL_STEPS={-10,-1,1,10};private static final String[] GOAL_KEYS={"−1","−0.1","+0.1","+1"};
+    private static int draft;
+    private static final float[] G_KEYS={C_L,214,C_R,252},G_OFF={C_L,262,(C_L+C_R)/2-4,298},G_DONE={(C_L+C_R)/2+4,262,C_R,298};
+    private void goalEditor(Canvas c,int acc,float avg){
+        bold(c,t("목표 연비"),C_L+4,143,15,FG,Paint.Align.LEFT);
+        if(!Float.isNaN(avg))bold(c,t("구간 연비")+" "+fmt("%.1f",avg),C_R-4,143,14,MUT,Paint.Align.RIGHT);
+        text(c,fmt("%.1f",draft/10f),(C_L+C_R)/2+20,200,52,FG,Paint.Align.RIGHT,numFace());bold(c,"km/L",(C_L+C_R)/2+28,200,18,MUT,Paint.Align.LEFT);
+        float w=(C_R-C_L-18)/4;
+        for(int k=0;k<4;k++){float l=C_L+k*(w+6),r=l+w;round(c,l,G_KEYS[1],r,G_KEYS[3],8,0xff1c2328);outline(c,l,G_KEYS[1],r,G_KEYS[3],8,1,mix(acc,LINE,0.45f));
+            bold(c,GOAL_KEYS[k],(l+r)/2,G_KEYS[1]+24,16,FG,Paint.Align.CENTER);}
+        key(c,G_OFF[0],G_OFF[1],G_OFF[2],G_OFF[3],t("끔"),15,KEY_SLATE,0);
+        key(c,G_DONE[0],G_DONE[1],G_DONE[2],G_DONE[3],t("완료"),15,KEY_GREEN,0);
+    }
     private void row(Canvas c,String k,String v,float y){bold(c,k,564,y,16,MUT,Paint.Align.LEFT);text(c,v,766,y,19,FG,Paint.Align.RIGHT,numFace());}
     private static String won(int w){return Fmt.f("%,d",w);}
     private void leaf(Canvas c,float x,float y,float sz){
@@ -209,13 +243,25 @@ final class EcoCluster extends ClusterKit {
         if(now<editUntil){if(prof.fuel!=VehicleProfile.Fuel.DIESEL){t.add("eco.grade0","regular","",E_GRADE[0],E_GRADE[1],(E_GRADE[0]+E_GRADE[2])/2,E_GRADE[3],Taps.TAP);t.add("eco.grade1","premium","",(E_GRADE[0]+E_GRADE[2])/2,E_GRADE[1],E_GRADE[2],E_GRADE[3],Taps.TAP);}
             for(int k=0;k<STEPS.length&&k<4;k++)t.add("eco.price"+k,(STEPS[k]>0?"+":"")+STEPS[k],"",E_PRICE[0]+k*51.5f,E_PRICE[1],E_PRICE[0]+(k+1)*51.5f,E_PRICE[3],Taps.TAP);
             add(t,"eco.coin","coin sound (makes sound: no test)",coinSound?"on":"off",E_COIN);}
-        t.add("eco.panel","bottle / coins","",L_L,TOP,L_R,BOT,Taps.TAP);t.add("eco.unit","km/L / L/100km","",C_L,UNIT_T,C_R,UNIT_B,Taps.TAP);}
+        if(now<goalUntil){float w=(G_KEYS[2]-G_KEYS[0])/4;for(int k=0;k<4;k++)t.add("eco.goal"+k,GOAL_KEYS[k],"",G_KEYS[0]+k*w,G_KEYS[1],G_KEYS[0]+(k+1)*w,G_KEYS[3],Taps.TAP);
+            add(t,"eco.goaloff","target off","",G_OFF);add(t,"eco.goaldone","done","",G_DONE);}
+        else t.add("eco.unit","km/L / L/100km","",C_L,UNIT_T,C_R,UNIT_B,Taps.TAP);
+        t.add("eco.goal","target economy",goal>0?fmt("%.1f",goal/10f):"none",C_L,GOAL_T,C_R,UNIT_T,Taps.TAP);
+        t.add("eco.panel","bottle / coins","",L_L,TOP,L_R,BOT,Taps.TAP);t.add("eco.graph","graph: L/100km / vs average",vsAvg?"vs average":"L/100km",L_L,G_T,R_R,G_B,Taps.TAP);}
     @Override boolean tap(float x,float y){
         if(now<editUntil&&prof.fuel!=VehicleProfile.Fuel.DIESEL&&in(E_GRADE,x,y)){grade=x<(E_GRADE[0]+E_GRADE[2])/2?0:1;editUntil=now+6000;changed=true;return true;}
         if(now<editUntil&&in(E_PRICE,x,y)){int g=grade(prof),k=Math.min(3,(int)((x-E_PRICE[0])/51.5f));
             prices[g]=Math.max(PRICE_MIN,Math.min(PRICE_MAX,price(prof)+STEPS[k]));editUntil=now+6000;changed=true;return true;}
         if(now<editUntil&&in(E_COIN,x,y)){coinSound=!coinSound;if(coinSound&&coins){clink=500;clinkGain=1;}editUntil=now+6000;changed=true;return true;}   // a sample clink
         if(in(E_HEAD,x,y)){editUntil=now<editUntil?0:now+6000;return true;}
+        if(x>=C_L&&x<=C_R&&y>=GOAL_T&&y<UNIT_T){
+            if(now<goalUntil)goalUntil=0;
+            else{float avg=tripKmL();draft=goal>0?goal:Float.isNaN(avg)?150:Math.max(GOAL_MIN,Math.min(GOAL_MAX,Math.round(avg*10)));goalUntil=now+8000;}
+            return true;}
+        if(now<goalUntil&&in(G_KEYS,x,y)){int k=Math.min(3,(int)((x-G_KEYS[0])/((G_KEYS[2]-G_KEYS[0])/4)));
+            draft=Math.max(GOAL_MIN,Math.min(GOAL_MAX,draft+GOAL_STEPS[k]));goal=draft;goalUntil=now+8000;changed=true;return true;}
+        if(now<goalUntil&&(in(G_OFF,x,y)||in(G_DONE,x,y))){goal=in(G_OFF,x,y)?0:draft;goalUntil=0;changed=true;return true;}
+        if(now<goalUntil&&x>=C_L&&x<=C_R&&y>=UNIT_T&&y<=BOT)return true;   // between the editor's keys
         if(phoneTap(x,y)!=null){changed=true;return true;}
         return false;
     }
@@ -224,6 +270,7 @@ final class EcoCluster extends ClusterKit {
     String phoneTap(float x,float y){
         if(x>=L_L&&x<=L_R&&y>=TOP&&y<=BOT){coins=!coins;hintDone=true;resync=true;return "eco_coins";}
         if(x>=C_L&&x<=C_R&&y>=UNIT_T&&y<=UNIT_B){l100=!l100;return "eco_l100";}
+        if(x>=L_L&&x<=R_R&&y>=G_T&&y<=G_B){vsAvg=!vsAvg;return "eco_vsavg";}
         return null;
     }
 
@@ -440,15 +487,16 @@ final class EcoCluster extends ClusterKit {
     /** The graph only changes when a bar is added (once a second) or the average line moves a pixel: cached in between. */
     private void graph(Canvas c){
         float yb=G_B-12,ymax=G_B-G_T-46,avgL=fkm>0.05f?100*litres/fkm:Float.NaN;
-        String key=barHead+"/"+barN+"/"+(Float.isNaN(avgL)?-1:Math.round(Math.min(LMAX,avgL)/LMAX*ymax))+"/"+com.veloster.i18n.UiText.language();
+        String key=barHead+"/"+barN+"/"+(Float.isNaN(avgL)?-1:vsAvg?Math.round(avgL*10):Math.round(Math.min(LMAX,avgL)/LMAX*ymax))+"/"+vsAvg+"/"+l100+"/"+com.veloster.i18n.UiText.language();
         if(graphBmp==null){graphBmp=bitmap((int)(R_R-L_L),(int)(G_B-G_T));graphKey="";}
         if(!key.equals(graphKey)){graphKey=key;graphBmp.eraseColor(0);Canvas gc=new Canvas(graphBmp);gc.translate(-L_L,-G_T);drawGraph(gc);}
         c.drawBitmap(graphBmp,L_L,G_T,null);
     }
     private void drawGraph(Canvas c){
         round(c,L_L,G_T,R_R,G_B,10,PANEL);outline(c,L_L,G_T,R_R,G_B,10,1,LINE);
-        bold(c,t("최근 2분"),34,G_T+24,16,MUT,Paint.Align.LEFT);
         float x0=34,bw=(760-28)/(float)BARS,yb=G_B-12,ymax=G_B-G_T-46;
+        if(vsAvg){vsAverage(c,x0,bw,yb,ymax);return;}
+        bold(c,t("최근 2분"),34,G_T+24,16,MUT,Paint.Align.LEFT);
         int[] rgb={0xff2fd36b,0xffffd23f,0xffff3b30};float[] pos={0,.45f,1};
         if(barShade==null){barShade=new LinearGradient(0,yb,0,yb-ymax,rgb,pos,Shader.TileMode.CLAMP);legendShade=new LinearGradient(648,0,724,0,rgb,pos,Shader.TileMode.CLAMP);}
         bold(c,t("적음"),640,G_T+24,14,MUT,Paint.Align.RIGHT);gp.setShader(legendShade);r.set(648,G_T+13,724,G_T+25);c.drawRoundRect(r,3,3,gp);gp.setShader(null);
@@ -463,5 +511,18 @@ final class EcoCluster extends ClusterKit {
         float avgL=fkm>0.05f?100*litres/fkm:Float.NaN;
         if(!Float.isNaN(avgL)){float ay=yb-Math.min(LMAX,avgL)/LMAX*ymax;for(float x=x0;x<x0+bw*BARS;x+=9)fill(c,x,ay,Math.min(x+5,x0+bw*BARS),ay+1,0xff5a7480);
             String al=t("평균");round(c,x0,ay-22,x0+width(al,14,Typeface.DEFAULT_BOLD)+10,ay-2,4,0xd90f1417);bold(c,al,x0+5,ay-7,14,MUT,Paint.Align.LEFT);}
+    }
+    /** Each second's economy against the trip's average: 100 % in the middle, up to 200 % (green) and down to 0 (orange). */
+    private void vsAverage(Canvas c,float x0,float bw,float yb,float ymax){
+        bold(c,t("최근 2분")+" · "+t("평균 대비"),34,G_T+24,16,MUT,Paint.Align.LEFT);
+        float avgL=fkm>0.05f?100*litres/fkm:Float.NaN,mid=yb-ymax/2;
+        if(Float.isNaN(avgL)||avgL<=0){bold(c,t("평균 연비 대기"),(L_L+R_R)/2,mid+6,16,MUT,Paint.Align.CENTER);return;}
+        bold(c,"100 % = "+economy(100/avgL)+(l100?" L/100km":" km/L"),766,G_T+24,14,MUT,Paint.Align.RIGHT);
+        for(float x=x0;x<x0+bw*BARS;x+=9)fill(c,x,mid,Math.min(x+5,x0+bw*BARS),mid+1,0xff5a7480);
+        for(int i=0;i<barN;i++){int k=(barHead-barN+i+BARS)%BARS;float v=bar[k],x=x0+(BARS-barN+i)*bw,w=Math.max(1,bw-1);
+            if(v>0){float pct=Math.min(200,avgL/v*100),y=yb-pct/200*ymax;fill(c,x,Math.min(y,mid),x+w,Math.max(y,mid+1),pct>=100?GRN:ORG);}
+            else if(v==-1)fill(c,x,yb-12,x+w,yb,IDLE_BAR);else if(v==-2)dot(c,x+w/2,yb-ymax+3,2.5f,TEA);   // a fuel cut: off the top
+            if(barRegen[k])fill(c,x,yb+3,x+w,yb+8,ORG);}
+        String al="100 %";round(c,x0,mid-22,x0+width(al,14,Typeface.DEFAULT_BOLD)+10,mid-2,4,0xd90f1417);bold(c,al,x0+5,mid-7,14,MUT,Paint.Align.LEFT);
     }
 }

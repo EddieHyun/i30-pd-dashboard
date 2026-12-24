@@ -126,7 +126,7 @@ final class NeonCluster extends ClusterKit {
         neon(c,l,b,l+len,b,color);neon(c,l,b-len,l,b,color);neon(c,r-len,b,r,b,color);neon(c,r,b-len,r,b,color);
     }
     private Bitmap buildFace(){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);   // sky to the horizon, floor below: every pixel
         // night sky fading into the background, dark towers on the horizon (no lit windows)
         for(int y=0;y<(int)HORIZON;y+=4)fill(c,0,y,800,y+4,sky(y));
         if(style==1)night(c);

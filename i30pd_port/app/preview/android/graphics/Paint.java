@@ -4,28 +4,35 @@ import java.awt.Font;
 
 /** Preview-only subset of android.graphics.Paint. */
 public class Paint {
-    public enum Style{FILL,STROKE}
+    public enum Style{FILL,STROKE,FILL_AND_STROKE}
     public enum Cap{BUTT,ROUND}
     public enum Align{LEFT,CENTER,RIGHT}
     private static final Font BASE=Canvas.base();
     int color=0xff000000;float width,size=12;Style style=Style.FILL;Cap cap=Cap.BUTT;Align align=Align.LEFT;
     Shader shader;boolean bold,mono;float scaleX=1,skewX=0;
     int flags;
-    public static final int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2;
+    public static final int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2,DITHER_FLAG=4;
     public Paint(int flags){this.flags=flags;}
     public void setFilterBitmap(boolean f){flags=f?flags|FILTER_BITMAP_FLAG:flags&~FILTER_BITMAP_FLAG;}
     public void setAntiAlias(boolean a){flags=a?flags|ANTI_ALIAS_FLAG:flags&~ANTI_ALIAS_FLAG;}
     public void setColor(int c){color=c;}
+    public int getColor(){return color;}
+    public Style getStyle(){return style;}
     public void setAlpha(int a){color=(color&0xffffff)|((a&255)<<24);}
     public void setStyle(Style s){style=s;}
     public void setStrokeWidth(float w){width=w;}
+    public float getStrokeWidth(){return width;}
     public void setStrokeCap(Cap c){cap=c;}
+    public Cap getStrokeCap(){return cap;}
     public enum Join{MITER,ROUND,BEVEL}
     public void setStrokeJoin(Join j){}   // the preview strokes are always round-joined (Canvas.stroke)
     public void setTextSize(float s){size=s;}
     public void setTextAlign(Align a){align=a;}
     public Shader setShader(Shader s){shader=s;return s;}
-    public ColorMatrixColorFilter setColorFilter(ColorMatrixColorFilter f){return f;}   // preview: drawn unfiltered
+    public Shader getShader(){return shader;}
+    public ColorFilter setColorFilter(ColorFilter f){light=f instanceof LightingColorFilter?(LightingColorFilter)f:null;return f;}   // preview: a colour matrix is not drawn
+    LightingColorFilter light;
+    float shR,shX,shY;int shC;public void setShadowLayer(float r,float x,float y,int c){shR=r;shX=x;shY=y;shC=c;}public void clearShadowLayer(){shR=0;}
     Font file;
     Typeface face;public Typeface getTypeface(){return face;}public float getTextSize(){return size;}public Align getTextAlign(){return align;}public float getTextScaleX(){return scaleX;}
     public Typeface setTypeface(Typeface t){face=t;bold=t!=null&&t.bold;mono=t!=null&&t.mono;file=t==null?null:t.file;return t;}

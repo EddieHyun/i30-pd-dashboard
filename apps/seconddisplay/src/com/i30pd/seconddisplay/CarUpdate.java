@@ -138,6 +138,34 @@ final class CarUpdate {
         if(BuildOrder.refuse(app,code,built,k.name,k.code,k.built)!=null)return OLD;
         return k.code>code||BuildOrder.order(app,built,k.name,k.built)>0?NEW:OTHER;}
 
+    /** The car holds part of k (recv, its sha): a send of k goes on from there. */
+    static boolean resumes(Map<String,String> car,Kept k){return car!=null&&k!=null&&"recv".equals(car.get("up"))&&k.apkSha.equals(car.get("sha"));}
+    /** The build a send to this car takes, null: none kept in the channel. The one the car has part of, when it is still on the
+     *  phone, of this channel and one the car takes; else the channel's newest, from the start (the car's begin clears a part of
+     *  another file). 12-23: a send of A cut or 취소, B fetched and A pruned: 다시 보내기 looked for A alone and only said
+     *  저장된 버전 없음, every time. */
+    static Kept next(Map<String,String> car,List<Kept> shelf,String ch){
+        for(Kept k:shelf)if(resumes(car,k)&&ch.equals(channel(k.name))){int st=state(car,k);if(st!=ON_CAR&&st!=OLD)return k;}
+        return newest(shelf,ch);}
+    /** 미리 보내기's build for this car, null: nothing by itself. no: the builds said no to (취소, 거부; refused's list), last: the
+     *  one 미리 보내기 sent last. The car busy with one (check, park, ask, install) keeps it; a part of a build still here waits
+     *  for a tap (취소) or line()'s own resume (a cut link); a part of one that is gone does not hold a later one back. */
+    static Kept presend(Map<String,String> car,List<Kept> shelf,String ch,String no,String last){
+        if(car==null)return null;String u=car.get("up");
+        if(u!=null&&!u.equals("idle")&&!u.equals("done")&&!u.equals("fail")&&!u.equals("recv"))return null;
+        Kept k=next(car,shelf,ch);
+        if(k==null||resumes(car,k)||state(car,k)!=NEW||no!=null&&no.contains(k.apkSha))return null;
+        return "fail".equals(u)&&k.apkSha.equals(last)?null:k;}   // the car refused this one: once is enough
+    /** sha onto the builds said no to, the last four (prefs car_presend_no; one sha alone: an app before 2.09). */
+    static String refused(String no,String sha){if(no!=null&&no.contains(sha))return no;String s=sha+(no==null||no.isEmpty()?"":" "+no);return s.length()>259?s.substring(0,259):s;}
+    /** The car waits to install one (park, ask): whether k may go over it by a tap. The same: harmless (the car says where it
+     *  stands). Another: not an
+     *  older one, and not while the car's screen asks about the first (it closes when the car moves or on 나중에). */
+    static boolean over(Map<String,String> car,Kept k){
+        String u=car.get("up"),n=car.get("name");if(k==null||n==null||!"park".equals(u)&&!"ask".equals(u))return false;
+        if(k.name.equals(n))return true;
+        return u.equals("park")&&state(car,k)==NEW&&BuildOrder.order(n,0,k.name,k.built)>=0;}
+
     /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle; the dashboard's build
      *  as the manifest names it (name, code) and its commit time out of the APK (built, 0: a build before 12-09). */
     static final class Bundle{byte[] man,sig;File apk;String sha,name,changes;long size,built;int code;}   // changes: the APK's own 업데이트 내역 (Changes), null before it
@@ -296,19 +324,23 @@ final class CarUpdate {
      *  already on the way still come, and the next test skips them: the car answers in order, so its answer to ask comes
      *  after them all (a late {"up":"probe","have":X} taken as this test's would end its upload early). */
     String probe(Link k)throws IOException,InterruptedException{
-        start("속도 측정 · 보내기",PROBE);cur=k;
+        start("속도 측정 · 보내기",PROBE);cur=k;upKbs=-1;downT0=0;
         try{in.clear();k.send("{\"cmd\":\"up\",\"a\":\"ask\"}");
             for(Map<String,String> r;;){r=in.poll(15000,TimeUnit.MILLISECONDS);if(r==null)throw new IOException("응답 없음");
                 if(!"probe".equals(r.get("up"))&&!"echo".equals(r.get("up")))break;}
             final byte[] junk=new byte[PART];new java.util.Random(1).nextBytes(junk);
             long t0=System.currentTimeMillis();
             pump(k,"probe",0,PROBE,new Src(){byte[] at(long o,int n){return n==junk.length?junk:java.util.Arrays.copyOf(junk,n);}},"probe");
-            long up=System.currentTimeMillis()-t0;phase="속도 측정 · 받기";have=0;
-            t0=System.currentTimeMillis();long got=0,next=0;int fly=0;
+            long up=System.currentTimeMillis()-t0;upKbs=PROBE/1024*1000/Math.max(1,up);phase="속도 측정 · 받기";have=0;
+            t0=downT0=System.currentTimeMillis();long got=0,next=0;int fly=0,w=1,good=0;win=w;
             while(got<PROBE){
-                while(fly<WIN&&next<PROBE){int n=(int)Math.min(PART,PROBE-next);k.send("{\"cmd\":\"up\",\"a\":\"echo\",\"o\":"+next+",\"n\":"+n+",\"t\":"+PROBE+"}");next+=n;fly++;}
+                while(fly<w&&next<PROBE){
+                    long g=System.currentTimeMillis()-lastState;
+                    if(fly>0&&lastState>0&&g>GAP_BAD&&g<5000){w=Math.max(1,w/2);good=0;break;}   // a state line is late: fewer echoes in the air (pump's way)
+                    int n=(int)Math.min(ECHO_PART,PROBE-next);k.send("{\"cmd\":\"up\",\"a\":\"echo\",\"o\":"+next+",\"n\":"+n+",\"t\":"+PROBE+"}");next+=n;fly++;}
                 Map<String,String> r=answer(15000);if(!"echo".equals(r.get("up")))continue;
-                byte[] d=BtUpdate.unb64(r.get("d"));fly--;if(d!=null)got+=d.length;have=got;speed(got);}
+                byte[] d=BtUpdate.unb64(r.get("d"));fly--;if(d!=null)got+=d.length;have=got;speed(got);
+                if(++good>=8&&w<WIN){w++;good=0;}win=w;}
             long down=System.currentTimeMillis()-t0;
             String s=String.format(Locale.US,"1 MB up %d KB/s (%.1f s), down %d KB/s (%.1f s), state gaps avg/max %s, late>300ms %d",
                 PROBE/1024*1000/Math.max(1,up),up/1000.0,PROBE/1024*1000/Math.max(1,down),down/1000.0,gaps(),gapLate);
@@ -316,6 +348,15 @@ final class CarUpdate {
             return String.format(Locale.US,"↑%d ↓%d KB/s",PROBE/1024*1000/Math.max(1,up),PROBE/1024*1000/Math.max(1,down));
         }finally{done();}
     }
+    /** 받기 (12-21 실차: 4 echoes of 6 KB at once, the link cut under A2DP): ECHO_PART an echo, one in the air at first, one
+     *  more after 8 good up to WIN, halved on a late state line. An older car answers any n up to BtUpdate.MAX_PART. */
+    static final int ECHO_PART=4096;
+    /** A speed test cut short (the link gone): 보내기's KB/s (−1: not done) and 받기's so far. */
+    volatile long upKbs=-1,downT0;
+    String partial(){
+        long ms=System.currentTimeMillis()-downT0;
+        if(upKbs<0)return String.format(Locale.US,"↑%d KB/s",(long)kbs);
+        return downT0>0&&have>0?String.format(Locale.US,"↑%d ↓%d KB/s",upKbs,have/1024*1000/Math.max(1,ms)):String.format(Locale.US,"↑%d KB/s",upKbs);}
     void note(Link k,String s){try{k.send("{\"cmd\":\"up\",\"a\":\"note\",\"s\":\""+s.replace("\"","'").replace("\\","/")+"\"}");}catch(IOException e){/* gone */}}
 
     /** What pump sends: by default the bytes at o in parts of PART; sent(o): the bytes really sent up to target offset o (the

@@ -15,13 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
 "android/content/SharedPreferences.java": '''package android.content;
 public interface SharedPreferences {
- int getInt(String k,int d); String getString(String k,String d); float getFloat(String k,float d); boolean getBoolean(String k,boolean d);
- Editor edit(); interface Editor {Editor putInt(String k,int v);Editor putString(String k,String v);Editor putFloat(String k,float v);Editor putBoolean(String k,boolean v);boolean commit();void apply();}
+ boolean contains(String k); int getInt(String k,int d); String getString(String k,String d); float getFloat(String k,float d); boolean getBoolean(String k,boolean d);
+ Editor edit(); interface Editor {Editor remove(String k);Editor putInt(String k,int v);Editor putString(String k,String v);Editor putFloat(String k,float v);Editor putBoolean(String k,boolean v);boolean commit();void apply();}
 }''',
 "android/content/MemoryPreferences.java": '''package android.content;
 import java.util.HashMap;
 public final class MemoryPreferences implements SharedPreferences, SharedPreferences.Editor {
  public final HashMap<String,Object> values=new HashMap<String,Object>();public boolean fail;
+ public boolean contains(String k){return values.containsKey(k);}public Editor remove(String k){values.remove(k);return this;}
  public int getInt(String k,int d){return values.containsKey(k)?(Integer)values.get(k):d;}
  public String getString(String k,String d){return values.containsKey(k)?(String)values.get(k):d;}
  public float getFloat(String k,float d){return values.containsKey(k)?(Float)values.get(k):d;}
@@ -32,6 +33,7 @@ public final class MemoryPreferences implements SharedPreferences, SharedPrefere
 }''',
 "android/content/Intent.java": '''package android.content;
 public class Intent {
+ public static final String ACTION_TIME_CHANGED="time",ACTION_DATE_CHANGED="date",ACTION_TIMEZONE_CHANGED="zone";
  public static final String ACTION_SCREEN_OFF="android.intent.action.SCREEN_OFF",ACTION_SCREEN_ON="android.intent.action.SCREEN_ON",ACTION_USER_PRESENT="android.intent.action.USER_PRESENT",ACTION_BOOT_COMPLETED="android.intent.action.BOOT_COMPLETED";
  public static final String ACTION_MAIN="android.intent.action.MAIN";
  public static final int FLAG_ACTIVITY_NEW_TASK=0x10000000,FLAG_ACTIVITY_CLEAR_TOP=0x4000000,FLAG_ACTIVITY_SINGLE_TOP=0x20000000;
@@ -57,6 +59,7 @@ public class Context {
   public int starts,foregroundStarts,stops,activities,stopSelf,unregisters;public boolean foreground,failForeground,failRegister,failStart;
   public BroadcastReceiver receiver;public Service running;public Intent lastStarted,lastActivity;
  }
+ public Context getApplicationContext(){return this;}
  public SharedPreferences getSharedPreferences(String name,int mode){return env.prefs;}
  public Object getSystemService(String name){if(name.equals(WINDOW_SERVICE))return env.windows;if(name.equals(POWER_SERVICE))return env.power;if(name.equals(KEYGUARD_SERVICE))return env.keyguard;if(name.equals(NOTIFICATION_SERVICE))return env.notifications;return null;}
  public ComponentName startService(Intent i){if(env.failStart)throw new SecurityException("denied");env.starts++;env.lastStarted=i;return new ComponentName();}
@@ -83,7 +86,7 @@ public abstract class Service extends Context {
  public static final int START_NOT_STICKY=2,START_STICKY=1;
  public void onCreate(){env.running=this;}public int onStartCommand(Intent i,int f,int id){return 0;}
  public void startForeground(int id,Notification n){if(env.failForeground)throw new SecurityException("denied");env.foreground=true;}
- public void stopForeground(boolean remove){env.foreground=false;}public void stopSelf(){env.stopSelf++;}
+ public void stopForeground(boolean remove){env.foreground=false;}public void stopSelf(){env.stopSelf++;}public boolean stopSelfResult(int id){stopSelf();return true;}
  public void onConfigurationChanged(Configuration c){}public void onDestroy(){env.running=null;}public abstract IBinder onBind(Intent i);
 }''',
 "android/app/KeyguardManager.java": '''package android.app;public class KeyguardManager {public boolean locked;public boolean isKeyguardLocked(){return locked;}}''',

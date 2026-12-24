@@ -100,6 +100,7 @@ final class SoundYield {
 
     /** a listener start / end of another source */
     void source(String src,boolean start,long now){
+        if(mode==OFF)return;   // 양보 끔 on the private mix (EngineAudioRoute): only its own channel is followed (from upstream f2f5d343)
         if(start){onYieldStart(src,now,mode==DUCK&&duckable(src));return;}
         onYieldEnd(src,now);
         if(!"shared".equals(src))synchronized(channel){channel.yieldEnded(now);}

@@ -90,8 +90,10 @@ public final class DtcReader {
         return new Result(name,codes,null,null);
     }
 
-    /** One request; the positive reply (SID+0x40) or the final negative one (7F SID NRC), null on timeout. */
+    /** One request; the positive reply (SID+0x40) or the final negative one (7F SID NRC), null on timeout. Behind ObdLive's 12 s
+     *  gate too: waits the rest of them out, and with ACC off sends nothing (no reply would come). */
     private byte[] ask(IBinder svc,int ecu,byte[] request) throws Exception {
+        while(ObdLive.held()){if(ObdLive.ACC.acc()>0)return null;Thread.sleep(200);}
         int sid=request[0]&255;
         synchronized(lock){replies.clear();expectEcu=ecu;}
         Parcel in=Parcel.obtain(),out=Parcel.obtain();

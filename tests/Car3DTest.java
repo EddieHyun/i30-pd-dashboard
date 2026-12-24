@@ -194,6 +194,12 @@ public class Car3DTest {
         check(op.open[CarModel.DOOR_FL] == 0 && op.open[CarModel.MIRROR_R] == 0 && !op.animating(), "released: shut again and still");
         for (int i = 0; i < 10; i++) op.update(null, CarState.TEST_DOORS_REAR, td += 100);
         check(op.open[CarModel.DOOR_RL] == 1 && op.open[CarModel.DOOR_RR] == 1 && op.open[CarModel.DOOR_FL] == 0, "one button opens both rear doors");
+        // the car's door switches (PdSignals) open the same parts; a stale feed (not live) leaves them to the buttons
+        CarState ds = new CarState(); DriveSignals.Snapshot door = new DriveSignals.Snapshot(); door.live = true; door.driverOpen = door.hatchOpen = true;
+        for (int i = 0; i < 10; i++) ds.update(door, 0, td += 100);
+        check(ds.open[CarModel.DOOR_FL] == 1 && ds.open[CarModel.HATCH] == 1 && ds.open[CarModel.DOOR_FR] == 0 && ds.open[CarModel.BONNET] == 0, "an open driver door and trunk show open");
+        door.live = false; for (int i = 0; i < 10; i++) ds.update(door, 0, td += 100);
+        check(ds.open[CarModel.DOOR_FL] == 0 && ds.open[CarModel.HATCH] == 0, "no live feed: shut");
         check(CarState.OPENINGS == CarModel.HINGES && CarState.HINGE_AXIS.length == CarState.OPENINGS && CarState.HINGE_DEG.length == CarState.OPENINGS && CarState.HINGE_PARENT.length == CarState.OPENINGS, "an axis, a swing and a parent for every hinged part");
         for (int h = 0; h < CarState.OPENINGS; h++) {
             float[] a = CarState.HINGE_AXIS[h];

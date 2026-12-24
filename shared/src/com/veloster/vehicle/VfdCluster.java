@@ -92,7 +92,7 @@ final class VfdCluster extends ClusterKit {
         q.moveTo(x+3,y);q.lineTo(x+12,y);q.lineTo(x+9,134);q.lineTo(x,134);q.close();return BARS[i]=q;
     }
     /** This drive's distance: the one TripSummary.driveKm (owner 12-18 all_dup 2A), not a sum of its own. */
-    private float trip(){return TripSummary.driveKm;}
+    private float trip(){return Example.on()?Example.TRIP_KM:TripSummary.driveKm;}
     private void box(Canvas c,float x,float w,String label){outline(c,x,358,x+w,462,6,1,BOX);mono(c,label,x+10,376,13,DIM,Paint.Align.LEFT);}
     /** 16-cell bar, the lit cells (the unlit ones are in the still); cells below lowWarn or from highWarn up turn amber / red. */
     private void hbar(Canvas c,float x,float frac,int lowWarn,int highWarn){

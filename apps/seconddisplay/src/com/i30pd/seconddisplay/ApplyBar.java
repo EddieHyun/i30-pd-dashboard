@@ -15,7 +15,9 @@ final class ApplyBar extends LinearLayout {
     static final int GREEN=0xff7fd89a,AMBER=0xffffb84d,DIM=0xff4a565c;
     private final Src src;private final Sheet look;private final TextView left,right;private final LinearLayout btns,steps;
     private String shown="";
-    ApplyBar(MainActivity a,Src src){super(a);this.src=src;look=new Sheet(a,null);setOrientation(VERTICAL);
+    /** quiet: gone while there is nothing to send and nothing to say (엔진음). */
+    private final boolean quiet;
+    ApplyBar(MainActivity a,Src src,boolean quiet){super(a);this.src=src;this.quiet=quiet;look=new Sheet(a,null);setOrientation(VERTICAL);
         setBackgroundColor(Sheet.col(0xff090b0c));setPadding(look.px(12),look.px(9),look.px(12),look.px(12));
         LinearLayout info=new LinearLayout(a);info.setOrientation(HORIZONTAL);
         left=look.label("",13,Sheet.MUTED,false);left.setSingleLine(true);left.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -36,7 +38,7 @@ final class ApplyBar extends LinearLayout {
     static int chipColor(ApplyState s){if(!s.link)return Sheet.MUTED;return s.state==ApplyState.CHANGED||s.state==ApplyState.SENDING?AMBER:GREEN;}
 
     void sync(){
-        final ApplyState s=src.state();
+        final ApplyState s=src.state();if(quiet)setVisibility(s.state==ApplyState.SAME&&s.ok?GONE:VISIBLE);
         String when=s.doneAt>0?com.veloster.vehicle.PhoneText.tr("마지막 적용")+" "+new SimpleDateFormat("HH:mm",Locale.US).format(new Date(s.doneAt)):"";
         String l,r="";int lc=Sheet.MUTED;
         String main;int kind;   // 0 dim, 1 main, 2 busy, 3 done

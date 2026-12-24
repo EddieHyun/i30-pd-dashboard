@@ -133,8 +133,8 @@ public final class RemoteEdits {
     static Class<?> type(String k){
         SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
         if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("dyno_sheet")||k.equals("dyno_pin")||k.equals(LyricSync.KEY)||k.equals(OverviewLayout.KEY))return String.class;
-        if(k.equals("dyno_mass")||k.equals("dyno_k"))return Integer.class;
-        if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
+        if(k.equals("dyno_mass")||k.equals("dyno_k")||k.equals("eco_goal"))return Integer.class;
+        if(k.equals("torque_unit")||k.equals("grade_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
             ||k.equals("retro_style")||k.equals("tacho_style")||k.equals("power_view")||k.equals("maint_tab")||k.endsWith("_look")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
         return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
     }

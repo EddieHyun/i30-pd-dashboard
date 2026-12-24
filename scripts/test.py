@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java", default="java")
+    parser.add_argument("--shard", default="0/1", help="K/N: every Nth test program from the Kth (CI runs N jobs side by side)")
     args = parser.parse_args()
+    k, n = map(int, args.shard.split("/"))
     found = shutil.which(args.java)
     if not found:
         raise SystemExit("JDK 17 java is required")
@@ -32,7 +34,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/ShiftGuide.java",
                ROOT / "shared/src/com/veloster/vehicle/Dtc.java",
                ROOT / "shared/src/com/veloster/vehicle/DriveStats.java",
-               ROOT / "shared/src/com/veloster/vehicle/Records.java",
+               ROOT / "shared/src/com/veloster/vehicle/Records.java", ROOT / "shared/src/com/veloster/vehicle/Example.java",
                ROOT / "shared/src/com/veloster/vehicle/Theme.java", ROOT / "shared/src/com/veloster/vehicle/Look.java",
                ROOT / "shared/src/com/veloster/vehicle/HeaderTabs.java",
                ROOT / "shared/src/com/veloster/vehicle/HeaderClock.java",
@@ -41,7 +43,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/ClusterPicker.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java", ROOT / "shared/src/com/veloster/vehicle/WhyLog.java",
                ROOT / "shared/src/com/veloster/vehicle/SparkRetard.java",
-               ROOT / "shared/src/com/veloster/vehicle/VirtualDyno.java", ROOT / "shared/src/com/veloster/vehicle/FuelCheck.java",
+               ROOT / "shared/src/com/veloster/vehicle/VirtualDyno.java", ROOT / "shared/src/com/veloster/vehicle/Grade.java", ROOT / "shared/src/com/veloster/vehicle/FuelCheck.java",
                ROOT / "shared/src/com/veloster/vehicle/DayPhase.java",
                ROOT / "shared/src/com/veloster/vehicle/DayNight.java",
                ROOT / "shared/src/com/veloster/vehicle/Crossfade.java",
@@ -49,6 +51,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/TaxiTariff.java",
                ROOT / "shared/src/com/veloster/vehicle/TaxiZones.java",
                ROOT / "shared/src/com/veloster/vehicle/TaxiZoneData.java",
+               ROOT / "shared/src/com/veloster/vehicle/AmpQueue.java", ROOT / "shared/src/com/veloster/vehicle/AmpSpectrum.java",
                ROOT / "shared/src/com/veloster/vehicle/LapTimer.java",
                ROOT / "shared/src/com/veloster/vehicle/CircuitLap.java",
                ROOT / "shared/src/com/veloster/vehicle/Circuits.java",
@@ -56,6 +59,9 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/CircuitData.java",
                ROOT / "shared/src/com/veloster/vehicle/CornerPeaks.java",
                ROOT / "shared/src/com/veloster/vehicle/CircuitTrack.java",
+               ROOT / "shared/src/com/veloster/vehicle/LapLog.java",
+               ROOT / "shared/src/com/veloster/vehicle/WindingTrack.java",
+               ROOT / "shared/src/com/veloster/vehicle/WindingData.java",
                ROOT / "shared/src/com/veloster/vehicle/GpsFix.java",
                ROOT / "shared/src/com/veloster/vehicle/CarPaint.java",
                ROOT / "shared/src/com/veloster/vehicle/RoadJolt.java",
@@ -63,12 +69,12 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/Wx.java",
                ROOT / "shared/src/com/veloster/vehicle/ArcadeCarFrames.java",
                ROOT / "shared/src/com/veloster/vehicle/PlatePixels.java",
-               ROOT / "shared/src/com/veloster/vehicle/EngineSynth.java",
+               ROOT / "shared/src/com/veloster/vehicle/EngineSynth.java", ROOT / "shared/src/com/veloster/vehicle/SourceTone.java",
                ROOT / "shared/src/com/veloster/vehicle/RevPreview.java",
-               ROOT / "shared/src/com/veloster/vehicle/SpeedChime.java",
+               ROOT / "shared/src/com/veloster/vehicle/SpeedChime.java", ROOT / "shared/src/com/veloster/vehicle/DpfChime.java",
                ROOT / "shared/src/com/veloster/vehicle/ObdSchedule.java",
                ROOT / "shared/src/com/veloster/vehicle/Tiles.java",
-               ROOT / "shared/src/com/veloster/vehicle/OverviewLayout.java",
+               ROOT / "shared/src/com/veloster/vehicle/OverviewLayout.java", ROOT / "shared/src/com/veloster/vehicle/Peaks.java",
                ROOT / "shared/src/com/veloster/vehicle/RevMatch.java",
                ROOT / "shared/src/com/veloster/vehicle/ShiftCoach.java",
                ROOT / "shared/src/com/veloster/vehicle/GearRatios.java",
@@ -77,11 +83,11 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/SpeedCal.java",
                ROOT / "shared/src/com/veloster/vehicle/CarEngine.java", ROOT / "shared/src/com/veloster/vehicle/ColdRpm.java",
                ROOT / "shared/src/com/veloster/vehicle/InputLog.java",
-               ROOT / "shared/src/com/veloster/vehicle/CarOutlet.java", ROOT / "shared/src/com/veloster/vehicle/StateBin.java", ROOT / "shared/src/com/veloster/vehicle/NaviDest.java", ROOT / "shared/src/com/veloster/vehicle/NaviSearch.java", ROOT / "shared/src/com/veloster/vehicle/BtUpdate.java", ROOT / "shared/src/com/veloster/vehicle/BuildOrder.java", ROOT / "shared/src/com/veloster/vehicle/Changes.java", ROOT / "shared/src/com/veloster/vehicle/AppInfo.java",
+               ROOT / "shared/src/com/veloster/vehicle/CarOutlet.java", ROOT / "shared/src/com/veloster/vehicle/LinkRetry.java", ROOT / "shared/src/com/veloster/vehicle/StateBin.java", ROOT / "shared/src/com/veloster/vehicle/NaviDest.java", ROOT / "shared/src/com/veloster/vehicle/NaviSearch.java", ROOT / "shared/src/com/veloster/vehicle/RecordedEngine.java", ROOT / "shared/src/com/veloster/vehicle/EngineSamplePack.java", ROOT / "shared/src/com/veloster/vehicle/LoopEngine.java", ROOT / "shared/src/com/veloster/vehicle/ExhaustEngine.java", ROOT / "shared/src/com/veloster/vehicle/EnginePackZip.java", ROOT / "shared/src/com/veloster/vehicle/EnginePackIn.java", ROOT / "shared/src/com/veloster/vehicle/BtUpdate.java", ROOT / "shared/src/com/veloster/vehicle/BuildOrder.java", ROOT / "shared/src/com/veloster/vehicle/Changes.java", ROOT / "shared/src/com/veloster/vehicle/AppInfo.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsBackup.java", ROOT / "shared/src/com/veloster/vehicle/ArtCache.java", ROOT / "shared/src/com/veloster/vehicle/MediaLine.java", ROOT / "shared/src/com/veloster/vehicle/MediaState.java", ROOT / "shared/src/com/veloster/vehicle/LyricSync.java", ROOT / "shared/src/com/veloster/vehicle/Lrc.java",
                ROOT / "shared/src/com/veloster/vehicle/RemoteEdits.java",
                ROOT / "shared/src/com/veloster/vehicle/TripSummary.java",
-               ROOT / "shared/src/com/veloster/vehicle/SoundSettings.java",
+               ROOT / "shared/src/com/veloster/vehicle/SoundSettings.java", ROOT / "shared/src/com/veloster/vehicle/SynthSet.java", ROOT / "shared/src/com/veloster/vehicle/SoundPane.java", ROOT / "shared/src/com/veloster/vehicle/CpuWatch.java",
                ROOT / "shared/src/com/veloster/vehicle/FloatSettings.java",
                ROOT / "shared/src/com/veloster/vehicle/TestFiles.java",
                ROOT / "shared/src/com/veloster/vehicle/MaintItems.java",
@@ -101,12 +107,12 @@ def main():
                ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/diagnostics/Report.java", ROOT / "shared/src/com/veloster/diagnostics/CarCrash.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/BootQuiet.java"]
-    sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "UsbWatch", "RebootRequest", "QuickEntryPolicy", "StatsResetPolicy", "StatsHeader", "SupportLog")]
+    sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "UsbWatch", "RebootRequest", "QuickEntryPolicy", "BrightnessProfiles", "StatsResetPolicy", "StatsHeader", "SupportLog")]
     # USB 업데이트 (from upstream bcc6141): the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [hub / "usb/UsbBundle.java"]
     # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers
     sd = ROOT / "apps/seconddisplay/src"
-    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "Update", "DriveLog", "LastCar", "DemoDrive", "SoundPreview", "BackupStore", "CarPick", "CarUpdate", "ArtFind", "Polite", "AutoStart", "Transport", "Draft", "ApplyState", "CarScreen", "ThumbCache", "TextDrag", "WxFetch", "ReplaySeek", "DynoScan", "Places")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
+    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "Update", "DriveLog", "LastCar", "DemoDrive", "SoundPreview", "BackupStore", "CarPick", "CarUpdate", "ArtFind", "Polite", "AutoStart", "Transport", "Draft", "ApplyState", "CarScreen", "ThumbCache", "TextDrag", "WxFetch", "ReplaySeek", "DynoScan", "Places", "TileAlarm", "PhoneSoundRule", "PhoneVoice", "LagProbe")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont", "ModeLook")]
@@ -128,8 +134,8 @@ def main():
         argfile = Path(temporary) / "sources.txt"   # @file: a long checkout path (a worktree) passed Windows' 32 K command line (12-19)
         argfile.write_text("\n".join('"' + str(x).replace("\\", "/") + '"' for x in sources), encoding="utf-8")
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary, "@" + str(argfile)], check=True)
-        for test in tests:
-            cls = {"VsyncPaceTest": "com.veloster.vehicle.", "HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "StateBinTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "DragTraceTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay.", "PlacesTest": "com.i30pd.seconddisplay.", "ArtFallbackTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
+        for test in tests[k::n]:
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "SourceToneTest": "com.veloster.vehicle.", "SynthSetTest": "com.veloster.vehicle.", "SoundPaneTest": "com.veloster.vehicle.", "TrialSoundsTest": "com.veloster.vehicle.", "CpuWatchTest": "com.veloster.vehicle.", "ExhaustEngineTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "LapLogTest": "com.veloster.vehicle.", "WindingTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "BrightnessProfilesTest": "com.veloster.carplayhub.", "PhoneSoundTest": "com.i30pd.seconddisplay.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "OutletAnswerTest": "com.veloster.vehicle.", "StateBinTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "DragTraceTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay.", "PlacesTest": "com.i30pd.seconddisplay.", "TileAlarmTest": "com.i30pd.seconddisplay.", "RecordedEngineTest": "com.veloster.vehicle.", "EnginePackZipTest": "com.veloster.vehicle.", "TaxiZoneIndexTest": "com.veloster.vehicle.", "AmpTest": "com.veloster.vehicle.", "ArtFallbackTest": "com.veloster.vehicle.", "VsyncPaceTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).
@@ -139,16 +145,17 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join((str(ROOT / "shared/src"), str(ROOT / "apps/seconddisplay/src"), str(ROOT / "apps/neondrive/src"))), "-d", temporary,
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
                              + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
-        for test in render:
+        for test in render[k::n]:
             subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
         # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).
         # DejaVu where the system has it (CI's Linux default), NanumSquare Neo Bold: the widest "i30 PD" of the font pack, drawn bold.
-        for font in [ROOT / "fontpack/fonts/NanumSquareNeo-cBd.ttf",
+        for font in [] if k != n - 1 else [ROOT / "fontpack/fonts/NanumSquareNeo-cBd.ttf",
                      *[f for f in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("C:/Windows/Fonts/DejaVuSans.ttf")) if f.exists()][:1]]:
             subprocess.run([str(java), *pinned[:-1], "-Dpreview.base=" + str(font), "-ea", "-Djava.awt.headless=true", "-cp", temporary,
                             "com.veloster.vehicle.HeaderArrowTest"], check=True, cwd=ROOT)
-    tests += render
-    print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
+    ran = len(tests[k::n]) + len(render[k::n])
+    print("PASS: " + str(ran) + " synthetic host test programs" + (f" (shard {k}/{n} of {len(tests) + len(render)})" if n > 1 else "")
+          + ". Vehicle operation is outside this scope.")
 
 
 if __name__ == "__main__":

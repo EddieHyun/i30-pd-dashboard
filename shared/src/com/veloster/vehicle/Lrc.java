@@ -57,9 +57,11 @@ public final class Lrc {
      *  upper half a line back, the lower half a line on. True when it stepped. */
     // ponytail: MusicCluster's BL, BR, TOP+64 and INFO_B written out (the host tests build Lrc without MusicCluster); move with them
     static final float TAP_L=298,TAP_R=782,TAP_T=124,TAP_B=356;
-    public boolean tap(float x,float y,long ms){
-        if(!plain||x<TAP_L||x>TAP_R||y<TAP_T||y>TAP_B)return false;
-        int i=Math.max(0,index(ms)),now=shown(ms),to=Math.max(0,Math.min(line.length-1,now+(y<(TAP_T+TAP_B)/2?-1:1)));
+    public boolean tap(float x,float y,long ms){return tap(x,y,ms,TAP_L,TAP_T,TAP_R,TAP_B);}
+    /** The same in another place (가사 전체 화면: the lines from edge to edge). */
+    boolean tap(float x,float y,long ms,float l,float t,float r,float b){
+        if(!plain||x<l||x>r||y<t||y>b)return false;
+        int i=Math.max(0,index(ms)),now=shown(ms),to=Math.max(0,Math.min(line.length-1,now+(y<(t+b)/2?-1:1)));
         shift=to-i;return to!=now;
     }
     /** The line sung at ms: the last one started, -1 before the first. */

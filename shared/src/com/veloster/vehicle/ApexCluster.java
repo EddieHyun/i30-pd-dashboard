@@ -2,7 +2,6 @@ package com.veloster.vehicle;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
@@ -22,7 +21,7 @@ import android.graphics.Typeface;
 final class ApexCluster extends ClusterKit {
     private static final int ICE=0xff96e6ff,WHITE=0xfff4faff,BLUE=0xff55caff,RED=0xffff3956,AMBER=0xffffb94a,
         INK=0xff060b12,PLATE=0xff101d2a,EDGE=0xff2b4358,MUTED=0xff9eb7ca,TRAIL=0xff4acfff;
-    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266}; }
+    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266};modeTint=true; }
     private static final float X=207,Y=260,START=135,SWEEP=270,MAX_RPM=8000;
     static final String[] TABS={"코너","엔진","타이어"},VIEWS={"그림","숫자"};
     private static final String[] CORNERS={"FL","FR","RL","RR"};
@@ -43,7 +42,6 @@ final class ApexCluster extends ClusterKit {
     int shiftTarget=6000;
     ShiftGuide.Cue cue;
     private final Path needle=new Path();
-    private final Shader band=new LinearGradient(34,284,346,108,0xff008dd9,0xffbbf4ff,Shader.TileMode.CLAMP);
     private Bitmap plate;private long plateKey;
     private Telemetry.Series lateral,longitudinal,boost;private long trailAt,boostAt;
 
@@ -133,9 +131,10 @@ final class ApexCluster extends ClusterKit {
         boolean shift=cue!=null&&cue.shift;int leds=cue==null?0:cue.leds;
         if(!Float.isNaN(rpm)){
             float stop=SWEEP*target/MAX_RPM,sweep=SWEEP*f;
-            if(themedBand())arc(c,X,Y,181,START,Math.min(stop,sweep),11,ICE);
-            else bandArc(c,Math.min(stop,sweep));
-            if(sweep>stop)arc(c,X,Y,181,START+stop,sweep-stop,11,RED);
+            // Short lines that follow the reading (DialArt.sweep, from upstream 760eed8f): a new drawArc each frame was a new texture on 4.2.
+            float end=Math.min(stop,sweep);
+            DialArt.sweep(c,X,Y,181,START,end,11,col(ICE));
+            if(sweep>stop)DialArt.sweep(c,X,Y,181,START+stop,sweep-stop,11,col(RED));
         }
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setColor(col(INK));c.drawLines(DIVIDERS,0,DIVIDERS.length,p);p.setStyle(Paint.Style.FILL);
         if(!Float.isNaN(rpm)){
@@ -154,15 +153,6 @@ final class ApexCluster extends ClusterKit {
             box(c,x-5,379,x+5,389,2,i>=leds?EDGE:i<9?BLUE:i<12?0xffffcb58:RED);
         }
         thin(c,fmt("%.0f",rpm),X,436,46,shift?RED:WHITE,166);
-    }
-    /** The N theme keeps upstream's blue gradient on the rpm band; another theme or a drive-mode colour fills it plain. */
-    private boolean themedBand(){return Theme.modeAccent()!=0||!"n".equals(Theme.current().id);}
-    private final android.graphics.RectF bandR=new android.graphics.RectF(X-181,Y-181,X+181,Y+181);
-    private final Paint bandP=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private void bandArc(Canvas c,float sweep){
-        if(Float.isNaN(sweep)||sweep<.25f)return;
-        bandP.setStyle(Paint.Style.STROKE);bandP.setStrokeWidth(11);bandP.setShader(band);
-        c.drawArc(bandR,START,sweep,false,bandP);
     }
     private void corner(Canvas c){
         box(c,415,121,787,355,14,PLATE);
@@ -249,7 +239,7 @@ final class ApexCluster extends ClusterKit {
             float raw=i==0?v(id):(s!=null&&id<s.length&&s[id].valid?s[id].value:Float.NaN);   // the bar on N·m whatever the torque unit
             int on=Float.isNaN(raw)?0:Math.round(24*clamp(raw/(i==0?300:400),0,1));
             for(int j=0;j<24;j++){float x0=x+15+j*6.4f;line(c,x0,351,x0+2,344,4,j<on?ICE:EDGE);}
-            label(c,Telemetry.LABELS[id],x+16,290,153);
+            label(c,Telemetry.name(id),x+16,290,153);
             fit(c,fmt("%.1f",v(id)),x+15,337,36,WHITE,109,Paint.Align.LEFT,true);
             number(c,Telemetry.UNITS[id],x+167,336,14,47,ICE);
         }

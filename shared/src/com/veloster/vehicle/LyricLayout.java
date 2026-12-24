@@ -48,6 +48,9 @@ final class LyricLayout {
     /** Ahead (the 음악 screen, owner 12-12): at most this many sung lines above, dim, the line now right under them and the
      *  lines to come below it, all muted (-1: the line now in the middle, as many either side as fit; the floating window). */
     int before=-1;
+    /** 가사 전체 화면 (owner 12-24): a sung line too long for one row ends in … (the room is for the lines to come). */
+    boolean pastOne;
+    private String[] past(int j){String[] s=lines(j,false);if(!pastOne||s.length<2)return s;p.setTypeface(face(of.line[j],kFace,false));p.setTextSize(fitOther[j]);return new String[]{cut(of.line[j],kW,p)};}
 
     /** Lays out lyrics l with line i sung (-1 before the first) between top and bottom, w wide: the line now at sizeNow in
      *  faceNow, the rest at size in face, a line too long for two lines smaller (not under min). The same arguments as last
@@ -67,12 +70,12 @@ final class LyricLayout {
         float gap=size*.4f,gapNow=sizeNow*.4f,hNow=now.length*lhNow,cy=(top+bottom)/2,t0=cy-hNow/2;
         int above=Integer.MAX_VALUE;
         if(before>=0){float h=0;above=0;   // ahead: the line now under the last `before` sung lines (those that leave it room)
-            for(int j=i-1;j>=0&&above<before;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float hh=s.length*fitOther[j]*1.25f+(above==0?gapNow:gap);
+            for(int j=i-1;j>=0&&above<before;j--){if(l.line[j].isEmpty())continue;String[] s=past(j);float hh=s.length*fitOther[j]*1.25f+(above==0?gapNow:gap);
                 if(top+h+hh+hNow>bottom)break;h+=hh;above++;}
             t0=top+h;}
         for(int k=0;k<now.length;k++)put(now[k],t0+k*lhNow+sn*.95f,sn,0);
         float up=t0-gapNow;int tierUp=before>=0?2:1,shownUp=0;   // above: the lines before, nearest first
-        for(int j=i-1;j>=0&&n<MAX&&shownUp<above;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
+        for(int j=i-1;j>=0&&n<MAX&&shownUp<above;j--){if(l.line[j].isEmpty())continue;String[] s=past(j);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
             if(up-h<top-.5f||n+s.length>MAX)break;for(int k=s.length-1;k>=0;k--)put(s[k],up-h+k*lh+sz*.95f,sz,tierUp);up-=h+gap;tierUp=2;shownUp++;}
         float down=t0+hNow+gapNow;int tierDown=1;   // below: the lines after
         for(int j=Math.max(0,i+1);j<l.line.length&&n<MAX;j++){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;

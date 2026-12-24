@@ -11,6 +11,7 @@ import java.util.TreeMap;
  *  here: the hello carries it and the values are decoded with it (RemoteState.torque). In this package for the drawing's
  *  package-private switches. Plain Java: host-tested. */
 public final class RemoteConfig {
+    {CircuitCluster.phone=true;}   // this is the phone: 서킷 without the switch and 랩 기록
     /** What the head unit sent last (its keys, CarOutlet.SYNC). */
     public final Map<String,Object> car=new TreeMap<String,Object>();
     public boolean modeColor,clock12,speedCal;public int shiftTarget,speedCalSamples;public float speedCalRatio=Float.NaN;
@@ -32,14 +33,14 @@ public final class RemoteConfig {
         CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");
         Theme.modeThemeOn=b(l,"mode_theme");Theme.ecoTheme=s(l,"mode_theme_eco",Theme.ECO_DEFAULT);Theme.sportTheme=s(l,"mode_theme_sport",Theme.SPORT_DEFAULT);   // 모드 테마: the car's, only while following its look
         PlatePixels.wide=s(l,PlatePixels.WIDE_KEY,"");PlatePixels.narrow=s(l,PlatePixels.NARROW_KEY,"");   // the owner's plates (blank: i30 PD)
-        RpmText.set(i(u,"rpm_step",RpmText.DEFAULT));clock12=b(u,"clock_12h");PitRenderer.headerLogo=b(u,"header_logo");PitRenderer.headerLogoN=b(u,"header_logo_n");
+        RpmText.set(i(u,"rpm_step",RpmText.DEFAULT));Telemetry.setGradeUnit(i(u,"grade_unit",0));clock12=b(u,"clock_12h");PitRenderer.headerLogo=b(u,"header_logo");PitRenderer.headerLogoN=b(u,"header_logo_n");
         shiftTarget=i(u,"shift_target",0);FloatPanel.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));
         // 넘긴 하위 페이지 (owner 12-13): the car's, whatever is followed (a look, not a unit; the phone's taps write car too: Board.lookSet)
         for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,i(car,PitRenderer.lookKey(sc),0));
         MusicCluster.lyricSize=LyricLayout.clean(i(u,"lyric_size",1));   // 음악 화면 가사 글씨 (owner 12-10)
         {Object ls=u.get(LyricSync.KEY);if(ls instanceof String)LyricSync.load((String)ls);}   // 가사 싱크 per track (owner 12-12): the car's, once it has sent it
         AlbumColor.on=i(u,"lyric_color",0)!=1;   // 음악 화면 색: 0 앨범 아트, 1 테마 (owner 12-10)
-        LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(car,"eco_coins");
+        LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(car,"eco_coins");EcoCluster.vsAvg=b(car,"eco_vsavg");EcoCluster.goal=EcoCluster.goalOk(i(car,"eco_goal",0));
         speedCal=b(u,"speed_cal");speedCalSamples=i(u,"speed_cal_samples",0);
         Object r=u.get("speed_cal_ratio");speedCalRatio=r instanceof Number?((Number)r).floatValue():Float.NaN;
         UiText.configure(UiText.selection(s(u,"language","auto")),java.util.Locale.getDefault().getLanguage());
@@ -51,7 +52,9 @@ public final class RemoteConfig {
     /** The head unit's taxi meter (a taxi line, Frame.taxi) into the 택시 screen: shown as counted there, never counted here. */
     public static void taxi(Map<String,Object> v){if(v!=null)ClusterRenderer.TAXI.restore(v);}
     /** Each frame: 모드 테마 and 모드 색 (the drive mode's theme, its accent) when the car's are on, as VehicleDash.modeLook. */
-    public void mode(Telemetry.Sample s){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor?m:-1);Theme.show(Theme.forMode(m));}
+    public void mode(Telemetry.Sample s){mode(s,false);}
+    /** own: 모드 색 on this page whatever the car's setting (칸 배치's 모드별 색상, owner 12-23). */
+    public void mode(Telemetry.Sample s,boolean own){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor||own?m:-1);Theme.show(Theme.forMode(m));}
 
     private static String s(Map<String,Object> m,String k,String d){Object v=m.get(k);return v instanceof String?(String)v:d;}
     private static boolean b(Map<String,Object> m,String k){return Boolean.TRUE.equals(m.get(k));}

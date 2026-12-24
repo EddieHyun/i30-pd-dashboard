@@ -72,6 +72,10 @@ public final class CircuitLap {
         clearSplits();
     }
     boolean reverse(){return sense<0;}
+    /** The saved best lap and its course (LapLog), to race against after a restart; best -1: none, s null: no live gap. */
+    void seed(long best,double[] s,long[] t){this.best=bestBefore=best;bestS=s;bestT=t;gap=Long.MIN_VALUE;}
+    double[] bestS(){return bestS;}
+    long[] bestT(){return bestT;}
     /** GPS lost mid-lap (CircuitTrack, from upstream 61c961de): that lap goes, back to waiting for the line; no crossing is
      *  interpolated across the gap. The finished laps stay. */
     void interrupt(){

@@ -140,9 +140,13 @@ public final class ObdSchedule {
      *  plugged in. REFUSED_MAX = the three that drop it plus the first retry a minute on, so a foreign 7F at a remote start
      *  (11-27) has to last a minute too. Silence is never this: a HUD may be holding the channel (restMs). */
     static final int REFUSED_MAX=4;
+    /** Oil, clutch and tyre temperatures (owner 12-23): never unsupported for a refusal, asked every 2 min (restMs) till they answer. A
+     *  remote start refused them for minutes, and they stayed "—" for the whole drive. */
+    private static boolean kept(int key){return key==Telemetry.DID_E001||key==Telemetry.DID_CLUTCH||key==Telemetry.DID_TIRE;}
     public void done(Poll p,long sent,long now,boolean ok,int nrc){
         p.refused=!ok&&nrc!=0&&p.answered==0&&!otherTester(now)?p.refused+1:0;
-        if(p.refused>=REFUSED_MAX)p.unsupported=nrc;
+        if(p.refused>=REFUSED_MAX&&!kept(p.key))p.unsupported=nrc;
+        if(p.ecu==EMS){if(ok){unheard=0;engineAnswers=true;}else if((p.answered>0||p.key==0x00||!engineAnswers)&&++unheard>=SHARED_MISSES)restUntil=now+SHARED_REST_MS;}
         p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
         if(ok&&p.key==Telemetry.DID_CLUTCH&&gearsWanted())for(Poll g:polls)if(g.key==Telemetry.DID_TCU_GEARS&&g.active())g.due=Math.min(g.due,now);   // 01A5 right after 01A4 (owner 12-11)
         p.soon=false;long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):restMs(p));}
@@ -153,38 +157,44 @@ public final class ObdSchedule {
     static final long SLOW_MS=30000,FAST_MS=5000;static final int FAST_TRIES=10;
     private static long missedEvery(Poll p,long every){return every>=SLOW_MS&&(p.answered>0||p.misses<=FAST_TRIES)?FAST_MS:every;}
     /** Requests in a row with no reply at all (not even a refusal) after which ObdLive takes the service again and registers its
-     *  listener anew. 2026-12-05, our car: the engine off for a minute and on again without the head unit restarting (the app lived
-     *  on), and from then on every request of every ECU went unanswered for the rest of the drive (43 1086/1428, E001 258/317), so
-     *  the oil, catalyst and clutch cells stayed "—". ~15 requests is ~20 s; a car where one ECU never answers still hears the others,
-     *  which resets the count. ponytail: a re-registration is the only remedy tried; if it is not enough, the poller restarts next. */
+     *  listener anew, and says so in the log (~15 requests is ~20 s; a car where one ECU never answers still hears the others, which
+     *  resets the count). It mends a lost listener only: after a request too soon after ACC on (AccHold) nothing we do brings the
+     *  replies back. */
     public static final int SILENT_MAX=15;private int silent;
     /** When the requests stopped being answered (SILENT_MAX in a row, ObdLive), 0 while they are: the header's '—' 이유
      *  "OBD 응답 없음" (CarEngine.why) until a reply comes again. */
     public static volatile long deadAt;
     /** After each request: whether anything came back. True once SILENT_MAX in a row heard nothing (then counted afresh). */
     public boolean silent(boolean heard){silent=heard?0:silent+1;if(silent<SILENT_MAX)return false;silent=0;return true;}
-    /** The ACC hold. 12-05, 12-07 and 12-11 (logs): ACC off (DELAYMODE) and the engine started again without the head unit
-     *  restarting; ~1 s before ACCON the micom sent a status packet on device 0x2F (0xC4 NORMAL_MSG_TRANSMISSION_STATUS_RES,
-     *  MiComDefine) while our multi-frame request (22 E001 / 22 01A4) was in flight, and from then on it relayed no diagnostic
-     *  reply at all until the head unit restarted (re-registering, 12-07 even restarting the app, did nothing). Likely, not proven:
-     *  the micom's transport stuck on the request it held across the switch. So nothing is asked while ACC is not ACCON, nor for
-     *  RESUME_MS after ACCON comes back or after that status packet (only once an ACC off was seen: an app started with ACC on,
-     *  a plain engine start, asks at once). Pure, host-tested (ObdScheduleTest); ObdLive keeps one. */
+    /** 12초 문 (owner 12-23): nothing is asked while ACC is off, nor for WAIT_MS after it came on. Asked in the first seconds of ACC on, the
+     *  micom takes us for an outside tester (its status packet on device 0x2F, "OBD micom status 2F" in the log) and passes us no
+     *  reply at all until the head unit itself starts again: registering anew or starting the app again does nothing. Of 117 recorded
+     *  starts every one asked within 6.6 s of ACC on ended so and none asked from 7.4 s on, short and long requests alike; the stock
+     *  services wait about 9 s. Times are elapsedRealtime. Pure, host-tested; ObdLive.held is the gate. */
     public static final class AccHold {
-        public static final long RESUME_MS=5000;
-        private int acc=-1;private boolean offSeen;private long until=Long.MIN_VALUE/2;
-        /** A stock ACC status (0 ACCON, 6 DELAYMODE, 7 PRESYSTEMOFF, 255 OFF); initial: the sticky one at registration. True if it changed. */
-        public synchronized boolean acc(int st,long now,boolean initial){
-            int was=acc;acc=st;if(st>0)offSeen=true;
-            if(!initial&&st==0&&was>0)until=now+RESUME_MS;
-            return was!=st;}
-        /** The micom's 0x2F status packet. */
-        public synchronized void micomStatus(long now){if(offSeen)until=Math.max(until,now+RESUME_MS);}
-        public synchronized boolean hold(long now){return acc>0||now<until;}
+        public static final long WAIT_MS=12000;
+        /** ACC on, in a boot the ignition made: its broadcast came 18-34 s in (32 boots) and does not say since when; so too while no status
+         *  is known (a dashboard opened at once, a bench unit). */
+        public static final long BOOT_ON_MS=35000;
+        private int acc=-1;private long on=BOOT_ON_MS;
+        /** A stock ACC status (0 ACCON, 6 DELAYMODE, 7 PRESYSTEMOFF, 255 OFF) and since when. True if it changed. */
+        public synchronized boolean acc(int st,long at){if(acc==st)return false;acc=st;if(st==0)on=at;return true;}
+        /** wait: WAIT_MS, or the car's hidden obd_acc_wait. */
+        public synchronized boolean hold(long now,long wait){return acc>0||now<on+wait;}
         public synchronized int acc(){return acc;}
+        public synchronized long on(){return on;}
     }
-    /** Not sent this time (another tester holds the ECU): due again a period on, no miss counted. */
-    public void skip(Poll p,long now){p.due=now+period(p);}
+    /** 남의 진단기 (owner 12-23): a tester heard on the engine (ObdLive.listening) is no reason to stop asking it: beside a HUD it answers us
+     *  most of the time. Only SHARED_MISSES of our requests in a row unanswered (a DAG3 polls nonstop and the engine then answers none
+     *  of ours) rest it for SHARED_REST_MS; then 01 00 alone, which every engine answers, says whether it is free. A request this
+     *  engine never answered counts only while it has answered none (01 43 on a diesel says nothing). */
+    static final int SHARED_MISSES=3;static final long SHARED_REST_MS=10000;
+    private int unheard;private long restUntil;private boolean engineAnswers;
+    /** What to send for p, an engine request that is due while a tester is heard: p, 01 00 after a rest, or null: resting, p is due
+     *  again when that is over, no miss counted. */
+    public Poll shared(Poll p,long now){
+        if(unheard<SHARED_MISSES)return p;if(now<restUntil){p.due=restUntil;return null;}
+        for(Poll q:polls)if(q.ecu==EMS&&q.key==0x00)return q;return p;}
     /** Every request's tally on one short line ("ED1D 0/3 7F 22 31 off, 43 40/40, ..."): the 5 s diagnostics line
      *  carries it, so a record whose log tail lost the early drop lines still shows how each request went. */
     /** The request a positive reply answers (its service + 0x40, then the same PID / identifier from ecu), or null. ObdLive

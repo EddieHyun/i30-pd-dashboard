@@ -60,7 +60,9 @@ public final class CarCrash {
     // ---- the record ----
     /** One record, CHARS at most. stack: the error's (crash) or the main thread's (stall); log: the process's logcat lines,
      *  oldest first (the last LOG_LINES plain ones are kept). */
-    public static String text(long wall,String kind,String version,String thread,Throwable error,StackTraceElement[] stack,List<String> log){
+    public static String text(long wall,String kind,String version,String thread,Throwable error,StackTraceElement[] stack,List<String> log){return text(wall,kind,version,thread,error,stack,log,null);}
+    /** link: the phone link's last tries (LinkRetry.lines: result and CarPlay), null when none. */
+    public static String text(long wall,String kind,String version,String thread,Throwable error,StackTraceElement[] stack,List<String> log,List<String> link){
         StringBuilder b=new StringBuilder();
         b.append(kind).append(' ').append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US).format(new java.util.Date(wall)))
          .append(" · ").append(version).append(" · ").append(thread).append('\n');
@@ -72,6 +74,7 @@ public final class CarCrash {
                 Throwable next=c.getCause();if(next==c)break;c=next;
             }
         }else frames(b,stack,20);
+        if(link!=null&&!link.isEmpty()){b.append("-- phone link --\n");for(String l:link)b.append(l).append('\n');}
         if(log!=null){
             List<String> keep=new ArrayList<String>();
             for(int i=log.size()-1;i>=0&&keep.size()<LOG_LINES;i--){String l=plain(log.get(i));if(l!=null)keep.add(0,l.length()>200?l.substring(0,200):l);}

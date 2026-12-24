@@ -17,12 +17,17 @@
     <uses-permission android:name="android.permission.REBOOT" />
     <!-- 폰으로 차 앱 업데이트 (BtInstall): the hidden installPackage, granted to platform-signed apps; without it the stock installer screen -->
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <!-- N앰프 (from upstream e06f4977): the Visualizer on the stock player's session only (AmpSpectrum), never the microphone -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar">
         <uses-library android:name="automotive" android:required="true" />
+        <uses-library android:name="com.tcc.iap2" android:required="false" />   <!-- N앰프: the iPod play order (IpodQueueReader) -->
         <activity android:name="com.veloster.dashboard.DashboardActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
+        <!-- 엔진 사운드 in its own process (hidden engine_sound_process 1, SoundLink): this app's GC pauses never reach the audio thread -->
+        <service android:name="com.veloster.dashboard.SoundService" android:exported="false" android:process=":sound" />
         <!-- 내비 패치 (from upstream 76f968f): rewrites the head unit's own navigation in its own process; the heavy part runs in a separate dalvikvm (NaviPatchMain) -->
         <service android:name="com.veloster.navipatch.NaviPatchService" android:exported="false" android:process=":navipatch" />
         <!-- No priority: the stock CarPlay (DipoReceiver → DipoService) gets BOOT_COMPLETED before us; ahead of it our process start

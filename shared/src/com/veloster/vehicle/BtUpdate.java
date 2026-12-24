@@ -38,6 +38,9 @@ import java.util.regex.Pattern;
  *  The new APK is rebuilt byte for byte into the same apk.part (a resume does not care which way a byte came) and goes
  *  through the same end: sha256, the signatures, the install. Another base than the phone matched against: BASE_BAD, the
  *  phone sends it whole. A phone or a car without it: whole, as before.
+ *  Not upstream 627f2410's way (unchanged zip entries by name/CRC/size, 12-21 measured on released APKs): it sends only 0.2~1 %
+ *  less (v1.34.5 → 1.35.0: 2,478,468 B against these blocks' 2,492,024 B; both together 2,476,966), the rest is classes.dex
+ *  (deflated, neither way finds it) and pictures that changed. ponytail: kept the blocks, no second protocol for ~15 KB.
  *  States: idle, recv (have), check (sha256 and signatures), park (checked, waits for 정차), ask (the car's screen asks),
  *  install, done (name), fail (why). The state (with this app's name, versionCode, APK sha256 and commit time: app, code,
  *  apk, built; its newest 업데이트 내역: news) goes to every client when it

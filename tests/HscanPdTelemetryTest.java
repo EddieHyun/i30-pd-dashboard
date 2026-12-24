@@ -254,7 +254,8 @@ public final class HscanPdTelemetryTest {
         check(dzb.sample(Telemetry.DPF_REGEN,914).value==1&&dzb.sample(Telemetry.DPF_SOOT,914).value==13.125f,"byte5 1: regenerating, soot 21 x 0.625");
         dzb.hscanPd(0xc7,0x0e,b(0x16,0x36,0x39,0xd9,0x0b,0x00,0x0c,0x75),915);
         check(dzb.sample(Telemetry.DPF_REGEN,915).value==0&&dzb.sample(Telemetry.DPF_SOOT,915).value==6.875f,"regeneration over at soot 11 x 0.625");
-        check(Math.abs(odo0-208998.2f)<0.05f&&dzb.dpfRegenEnd()==odo0,"the end of a regeneration marks the odometer");
+        dzb.dpfRegenJudged(1);check(Float.isNaN(dzb.dpfRegenEnd()),"the bit off is not the end yet (a pause of 12 s on 2026-11-05)");
+        dzb.dpfRegenJudged(0);check(Math.abs(odo0-208998.2f)<0.05f&&dzb.dpfRegenEnd()==odo0,"judged over: the odometer where the bit went off");
         dzb.obd(Telemetry.DID_SOOT,new byte[]{0,0,0,0,0x10,0},916);   // 22 ED1D answers: its grams win from then on
         dzb.hscanPd(0xc7,0x0e,b(0x16,0x36,0x39,0xd9,0x0b,0x00,0x0c,0x75),917);
         check(Math.abs(dzb.sample(Telemetry.DPF_SOOT,917).value-16f)<0.01f,"ED1D soot replaces the hscan byte");
@@ -345,7 +346,7 @@ public final class HscanPdTelemetryTest {
         t.obd(0x3c,0x0b,0x54,3402);check(Math.abs(t.sample(Telemetry.CAT_TEMP,3402).value-250f)<1f,"catalyst temp ~250 C");
         t.obd(0x43,0x00,0x31,3403);check(Math.abs(t.sample(Telemetry.ABS_LOAD,3403).value-19.2f)<0.5f,"absolute load ~19%");
         t.obd(0x0b,new byte[]{0x67},3404);check(t.boostCheck(3404).startsWith("MAP 103 kPa"),"MAP 01 0B kept for the boost-scale line: "+t.boostCheck(3404));
-        check(Telemetry.LABELS.length==Telemetry.UNITS.length&&Telemetry.LABELS.length==Telemetry.DCT_GEAR_EVEN+1,"label/unit tables cover the added signals");
+        check(Telemetry.LABELS.length==Telemetry.UNITS.length&&Telemetry.LABELS.length==Telemetry.BAT_REF+1,"label/unit tables cover the added signals");
         // Engine lamp from OBD 01 PID 01 A bit 7 (the tm_hscan "MIL" is every ECU's warnings ORed and flickered on a 1.4T).
         {Telemetry m=new Telemetry();check(!m.sample(Telemetry.MIL,1000).valid,"MIL unknown before any 01 01 reply");
         m.obd(0x01,new byte[]{0x00,0x07,(byte)0xe5,0x00},1000);check(!m.sample(Telemetry.MIL,1000).valid,"one reply alone does not decide the MIL");
@@ -372,8 +373,8 @@ public final class HscanPdTelemetryTest {
         check("REGEN".equals(Telemetry.label(Telemetry.DPF_REGEN,1)),"regeneration label");
         // distance since the last regeneration (counted from the odometer where one ended) and the ECU average
         {Telemetry k=new Telemetry();k.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3420);   // odometer 12345.6 km
-        k.obd(0x8b,new byte[]{0x51,0x01,0x40,0,0,0x01,(byte)0xe0},3421);check(!k.sample(Telemetry.DPF_SINCE_KM,3421).valid&&k.sample(Telemetry.DPF_AVG_KM,3421).value==480,"regenerating: no since-km yet, average 480 km");
-        k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);check(Math.abs(k.dpfRegenEnd()-12345.6f)<0.05f&&k.sample(Telemetry.DPF_SINCE_KM,3422).value==0,"the end of a regeneration starts the count");
+        k.obd(0x8b,new byte[]{0x51,0x01,0x40,0,0,0x01,(byte)0xe0},3421);check(!k.sample(Telemetry.DPF_SINCE_KM,3421).valid&&k.sample(Telemetry.DPF_AVG_KM,3421).value==480,"regenerating: no since-km yet, average 480 km");k.dpfRegenJudged(1);
+        k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);k.dpfRegenJudged(0);k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);check(Math.abs(k.dpfRegenEnd()-12345.6f)<0.05f&&k.sample(Telemetry.DPF_SINCE_KM,3422).value==0,"the end of a regeneration starts the count");
         k.hscanPd(0xc7,0x03,b(0x74,0xe2,0x01,0x00),3423);k.obd(0x8b,new byte[]{0x51,0x00,0x06,0,0,0x01,(byte)0xe0},3424);
         check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,3424).value-5.2f)<0.05f,"5.2 km since the regeneration ended");
         Telemetry r=new Telemetry();r.dpfRegenEnd(12340.7f);r.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3425);r.obd(0x8b,new byte[]{0x11,0x00,0x05,0,0,0,0},3426);
@@ -428,7 +429,7 @@ public final class HscanPdTelemetryTest {
             k.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},4000);k.obd(Telemetry.DID_TCU_F,new byte[1],5000);k.obd(Telemetry.DID_TCU_F,new byte[0],5000);
             check(Tiles.text(Telemetry.DCT_LIFE_ODD,k.sample(Telemetry.DCT_LIFE_ODD,5000).value).equals("50.0"),"a short 01A9 keeps the last value");
             check(k.sample(Telemetry.DCT_LIFE_ODD,4000+620000).valid&&!k.sample(Telemetry.DCT_LIFE_ODD,4000+900000).valid,"asked every 300 s: two misses kept, three a dash");
-            }
+            Telemetry.transPick=VehicleProfile.Trans.AT;try{Telemetry auto=new Telemetry();auto.obd(Telemetry.DID_TCU_F,new byte[]{0,0},3439);check(!auto.sample(Telemetry.DCT_LIFE_ODD,3440).valid,"not a DCT: no clutch life");}finally{Telemetry.transPick=null;}}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);

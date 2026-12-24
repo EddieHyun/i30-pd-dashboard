@@ -42,7 +42,7 @@
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9a_cluster_classic.png" alt="클래식"><br><b>클래식</b> — 계단 회전 곡선, 길게 눌러 칸 바꾸기, 모습 4종</td>
-<td><img src="i30pd_port/app/screens/9t_cluster_analog.png" alt="아날로그"><br><b>아날로그</b> — 크롬 원형 바늘, 눌러서 5가지 모습</td>
+<td><img src="i30pd_port/app/screens/9t_cluster_analog.png" alt="아날로그"><br><b>아날로그</b> — 원형 바늘, 눌러서 5가지 모습</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9r_tacho_cruise.png" alt="RPM"><br><b>RPM</b> — 다운시프트 목표 타코미터, 모습 5종(좌우 절반 탭)</td>
@@ -50,7 +50,7 @@
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9u_cluster_neon.png" alt="신스웨이브"><br><b>신스웨이브</b> — 사이버펑크 네온, 모습 3종</td>
-<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
+<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 9종"><br><b>레트로 9종</b> [원작] — 80년대 디지털 계기판 9가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/neon_drive.png" alt="네온 드라이브"><br><b>네온 드라이브</b> [원작] — 실제 속도·핸들·등화를 따라가는 도트 화면</td>
@@ -74,7 +74,7 @@
 </tr>
 </table>
 
-그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간(모습 4종) · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
+그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간(모습 4종) · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩, 랩 기록 저장 · 와인딩 도로 6곳 지도) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
 
 **테마 21가지** (설정 → 테마)
 
@@ -84,7 +84,7 @@
 
 - **숫자 자리 고정**: RPM · 속도 · 부스트 등 화면 숫자는 같은 폭의 자리에 그려 좌우로 들썩이지 않습니다.
 - **상단 바**: 시계(길게 누르면 12/24시간), 즐겨찾기 화면 탭, 목록 ▦ · 설정 · 집(계기판을 뒤로).
-- **설정**: 화면(순서 · 즐겨찾기 · 미사용), 주행 모드(모드별 강조색 · 화면 전환), 플로팅(내비 위 작은 창, 모양 20가지 × 색감), 테마, 차량 색 · 번호판, 언어 · 단위(한국어/English · GPS 속도 보정 · 토크 단위 N·m/kgf·m/lb·ft · 상단 바 로고, 기본 끔), 글꼴 [원작](내비 시스템 글꼴 바꾸기), RPM(변속 목표 · 레드라인 · 변속 알림음, 음량 300 %까지), 엔진 사운드(합성, 기본 꺼짐), 효과음(과속 차임 50~250 km/h · 차임 소리), 진단(고장코드 읽기 · USB 디버깅 · 시험 기록 지우기).
+- **설정**: 화면(순서 · 즐겨찾기 · 미사용), 주행 모드(모드별 강조색 · 화면 전환), 플로팅(내비 위 작은 창, 모양 20가지 × 색감), 테마, 차량 색 · 번호판, 언어 · 단위(한국어/English · GPS 속도 보정 · 토크 단위 N·m/kgf·m/lb·ft · 경사 단위 %/° · 상단 바 로고, 기본 끔), 글꼴 [원작](내비 시스템 글꼴 바꾸기), RPM(변속 목표 · 레드라인 · 변속 알림음, 음량 300 %까지), 엔진 사운드(합성, 기본 꺼짐), 효과음(과속 차임 50~250 km/h · 차임 소리), 진단(고장코드 읽기 · USB 디버깅 · 시험 기록 지우기).
 - **기록실**: 제로백 · 구간 가속 · 100→0 제동 · 400 m · 서킷 랩의 종목별 상위 5개.
 - **설정 백업**: 내비 저장공간 `i30dashboard/settings.txt`, 다시 설치하면 되돌릴지 묻습니다.
 - **'내 앱'** [원작]: 홈 가장자리 `계기판` 버튼, ☆ 버튼 → 계기판(계기판에서는 ☆ 원래 기능), 운전대 MODE 버튼 → 계기판 ↔ 고른 앱(MODE 길게 → '내 앱'), USB 디버깅 켜기/끄기, USB 업데이트, 차에서 앱 삭제.
@@ -149,7 +149,7 @@
 
 MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
 
-- 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 8종, 내비 알림 · 회전 카드 · 내비 패치(test), USB 마운트 검사.
+- 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 9종, 내비 알림 · 회전 카드 · 내비 패치(test), USB 마운트 검사.
 - 외부 기여: EddieHyun(PR #7~#9, 상단 바 시계 · MODE 버튼 · ☆ 원래 기능), icq4ever(PR #5 A–A 케이블 안내 · #6 신호 목록) — 고맙습니다.
 
 **출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE`](LICENSE)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.

@@ -23,9 +23,18 @@ public final class DemoDrive {
     static void scene(String s){if(s==null)return;if(s.equals("off")){scene=null;return;}
         String[] p=s.split(",");double[] d=new double[7];for(int i=0;i<7&&i<p.length;i++)d[i]=Double.parseDouble(p[i].trim());scene=d;}
     /** km/h and odometer now (SimCar: 0 km/h lets the phone's settings go in). */
-    double kmh(){return kmh;}double odo(){return odo;}
+    public double kmh(){return kmh;}double odo(){return odo;}
     /** rpm, boost, coolant, oil, fuel L/h now (SimCar's 주행 요약, the car's TripSummary). */
-    double[] now(){return new double[]{rpm,boost,cool,oil,rate};}
+    public double[] now(){return new double[]{rpm,boost,cool,oil,rate};}
+    public int gear(){return gear;}double pedal(){return ped/100;}double brake(){return brk/60;}
+    /** 내 차 주행 (소리 미리듣기, owner 12-23): a minute of this same drive: idle, the launch through the gears (sooner), a cruise, the
+     *  brake down through them, a stop, a town part; then again. {from, to, times as fast}, s of the loop. */
+    static final double[][] LAP={{10,12,1},{12,40,1.5},{40,43,1},{120,134,1},{140,162,1}};
+    private int leg;private double at=-1;
+    public void lap(double dt){
+        if(at<0||at>=LAP[leg][1]){if(at>=0)leg=(leg+1)%LAP.length;at=prevT=LAP[leg][0];}   // on from there: the car keeps its speed
+        at+=dt*LAP[leg][2];step(at);}
+    public static double lapSeconds(){double s=0;for(double[] l:LAP)s+=(l[1]-l[0])/l[2];return s;}
     /** The labels line (Telemetry.LABELS: the dashboard's own keys). */
     public static String labels(){StringBuilder b=new StringBuilder("{\"labels\":[");
         for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.LABELS[i]).append('"');}return b.append("]}").toString();}
@@ -37,10 +46,10 @@ public final class DemoDrive {
         double[] v=new double[Telemetry.LABELS.length];java.util.Arrays.fill(v,Double.NaN);
         v[0]=rpm;v[1]=oil;v[2]=cool;v[3]=v[4]=v[5]=v[6]=v[7]=kmh;v[8]=gear;v[9]=ped;v[10]=brk;v[11]=lat;v[12]=lon;v[13]=steer;v[14]=12;
         v[Telemetry.BOOST]=boost;v[Telemetry.TPMS_FL]=35;v[Telemetry.TPMS_FR]=35;v[Telemetry.TPMS_RL]=34;v[Telemetry.TPMS_RR]=34;
-        v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
+        v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.BAT_SOC]=78;v[Telemetry.BAT_CURRENT]=ped>60?-4.5:6;v[Telemetry.BAT_TEMP]=24;v[Telemetry.BAT_REF]=0;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
         v[Telemetry.PARK_BRAKE]=0;v[Telemetry.THROTTLE_POS]=ped;v[Telemetry.FUEL_RATE]=rate;v[Telemetry.RANGE]=fuel*5.5;v[Telemetry.AVG_FUEL]=12.8;v[Telemetry.FUEL_LEVEL]=fuel;
         v[Telemetry.BRAKE_SWITCH]=brk>0?1:0;v[Telemetry.TCS]=0;v[Telemetry.ESC]=0;v[Telemetry.ABS]=0;v[Telemetry.DRIVE_MODE]=0;
-        v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;
+        v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;v[Telemetry.GRADE]=Math.round(6*Math.sin(odo*8));
         double[] sc=scene;boolean mt=false;   // a held moment (test path): gear, km/h, rpm, clutch, brake, pedal, 6MT
         if(sc!=null){v[8]=sc[0];v[3]=v[4]=v[5]=v[6]=v[7]=sc[1];v[0]=sc[2];v[Telemetry.CLUTCH]=sc[3];v[10]=sc[4];v[9]=v[Telemetry.THROTTLE_POS]=sc[5];v[Telemetry.BRAKE_SWITCH]=sc[4]>0?1:0;mt=sc[6]>0;}
         StringBuilder b=new StringBuilder("{\"seq\":").append(++seq).append(",\"at\":").append(Math.round(t*1000)).append(",\"fuel\":\"PETROL\",\"trans\":\"").append(mt?"MT":"DCT").append("\",\"shift\":").append(rpm>6200).append(",\"v\":[");

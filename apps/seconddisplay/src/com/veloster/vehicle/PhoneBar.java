@@ -83,7 +83,7 @@ public final class PhoneBar extends ClusterKit {
         // at no step: the battery. Before, the first step with the battery won: at 300 dp, 1 dp short, step 0 dropped ⚙ and the
         // battery fit in its place, though step 4 shows both (the phone's fonts decided it).
         for(int keep:new int[]{3,1,2})for(tight=0;tight<=4;tight++){float a=place1(w,l,r);
-            if(((keep&1)==0||in.editing||wd[SET]>0)&&((keep&2)==0||in.batt<0||wd[BATT]>0))return a;}
+            if(((keep&1)==0||wd[SET]>0)&&((keep&2)==0||in.batt<0||wd[BATT]>0))return a;}
         tight=0;return place1(w,l,r);   // no room even squeezed (under ~250 dp): the bar as without the battery
     }
     private float place1(float w,float l,float r){
@@ -119,7 +119,7 @@ public final class PhoneBar extends ClusterKit {
             case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+(speedUnit()==0?0:4+width(in.unit,speedUnit(),Typeface.DEFAULT));
             case CLOCK:return in.clock.isEmpty()?0:width("88:88",18,Typeface.DEFAULT_BOLD);
             case BATT:return in.batt<0?0:BW+5;   // the nub, or the charging bolt over it
-            case SET:return in.editing?0:44;
+            case SET:return 44;
             case MUSIC:return in.title.isEmpty()?0:(H-12)+8+Math.min(180,Math.max(width(in.title,13,Typeface.DEFAULT_BOLD),width(in.artist,11,Typeface.DEFAULT)))+10;
             default:return in.editing?72:44;
         }
@@ -154,10 +154,10 @@ public final class PhoneBar extends ClusterKit {
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
             if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,INK,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
             else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine fine dots (B)
-                for(int i=0;i<9;i++)dot(c,ccx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,in.listOn?INK:WHITE);}}
+                for(int i=0;i<9;i++)dot(c,ccx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,in.listOn?INK:WHITE);if(!in.listOn&&NewMarks.list())NewMarks.draw(c,p,mx+mw+1,t+2,1);}}
         if(wd[SET]>0){float gx=x[SET],gw=wd[SET],ccx=gx+gw/2;button(c,gx,t,gw,b-t,false);   // the dashboard header's gear (PitRenderer.gearButton)
             for(int i=0;i<8;i++){double a=i*Math.PI/4+Math.PI/8;line(c,ccx+(float)Math.cos(a)*7,cy+(float)Math.sin(a)*7,ccx+(float)Math.cos(a)*10,cy+(float)Math.sin(a)*10,2.6f,WHITE);}   // B: a thin ring gear
-            ring(c,ccx,cy,7,1.6f,WHITE);ring(c,ccx,cy,2.6f,1.6f,WHITE);}
+            ring(c,ccx,cy,7,1.6f,WHITE);ring(c,ccx,cy,2.6f,1.6f,WHITE);if(NewMarks.gear())NewMarks.draw(c,p,gx+gw+1,t+2,1);}
     }
     /** 지금 재생: the cover (a note when the phone has none) and the title over the artist, cut to the piece. */
     private void music(Canvas c,float l,float t,float w,float h){

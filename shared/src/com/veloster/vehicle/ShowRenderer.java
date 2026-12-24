@@ -1,256 +1,142 @@
 package com.veloster.vehicle;
 
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
-import android.graphics.Typeface;
-import java.util.Locale;
+import android.graphics.Shader;
 
-/** "Show" page of the symmetric tab (reached by tapping 퍼포먼스 again): a visual, enthusiast-facing screen that
- * reuses the data the car already sends. Three zones below the shared navigation — a powerband curve with a moving
- * dot on the left, a large analogue turbo-boost gauge with a peak-hold needle in the middle, and a traction-circle
- * (lateral vs longitudinal g) with a fading trail on the right — over a speed / gear / drive-mode strip. The accent
- * colour follows the drive mode (SPORT red, ECO green, else blue). Only received samples are drawn; missing ones
- * leave the needle at rest. No CAN writes, no simulation. */
-public final class ShowRenderer {
-    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
-    private static int T(int c){return Look.info(c);}
-    private static int D(){return Theme.current().danger;}
-    private final Paint p=new Paint(3);
-    private final KeyPath path=new KeyPath();
-    private final RectF cellRect=new RectF();
-    private final RectF oval=new RectF();
-    private static final int BG=0xff05070a,PANEL=0xff0e1318,LINE=0xff263038,TRACK=0xff1b2228,
-        WHITE=0xffe6f1f6,MUTED=0xff86969f,BLUE=0xff5bc8f5,RED=0xffff4a5e,GREEN=0xff3ddc84,AMBER=0xffffb84d;
-    private static final float BMIN=BoostCluster.LO,A0=140,SW=260;
-    /** Gauge -0.2 .. 2.0 bar (owner 12-16), wider once this session has seen more boost (tuned cars). */
-    private float bmax=2f,maxSeen=Float.NaN;
-    private Telemetry.Sample[] s;
-    private VehicleProfile prof=VehicleProfile.PETROL_DCT;
-    private long now,last;
-    private float needleBoost,peakBoost=Float.NEGATIVE_INFINITY;
-    private boolean boostInit;
-    private long peakAt;
-    private static final int TRAIL=48;
-    private final float[] tx=new float[TRAIL],ty=new float[TRAIL];
-    private final long[] tAt=new long[TRAIL];
-    private int tHead,tCount;
-    private long turnLAt=Long.MIN_VALUE/2,turnRAt=Long.MIN_VALUE/2;
+/**
+ * 쇼 (owner 2026-12-24, the larger one of two drafts): the page to look at parked. One large dial, the rpm round its rim and the boost on a ring inside it, both
+ * numbers in its middle; the G circle with its trail and the speed on the left, the powerband curve with a moving dot, the power and
+ * the drive mode on the right. The ground's edge glows under the faces: the accent with the boost, red with the brake, amber where a
+ * turn signal is on. The accent is the one on show (the theme's, 모드 색's while that is on: owner 12-24). Peaks (yellow) are this drive's.
+ * Only received samples are drawn; a missing one draws no needle.
+ */
+public final class ShowRenderer extends PlateKit {
+    { byH=true; }
+    private static final int BRAKE=0xffff4059;   // a brake light is red in every theme
+    public void draw(Canvas c,Telemetry.Sample[] samples,DriveStats stats,long time,VehicleProfile profile){frame(c,samples,null,stats,profile,time,null);}
+    /** The redline's scale and a peak as drawn (밤: dimmer). */
+    private int rz,yel;
+    @Override protected void ink(){super.ink();dusk();rz=dusk(red,.25f);yel=dusk(YEL,.25f);}
+    /** The curve's torque shade (RPM 바에 토크 농담) is in the still picture: a new Shade is a new picture. */
+    @Override protected int own(){return (acc*31+Float.floatToIntBits(boostTop()))*31+(PowerBand.onBars?System.identityHashCode(PowerCurve.shared().shade(prof.redline)):0);}
 
-    private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
-    private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
-    private int accent(){float m=v(Telemetry.DRIVE_MODE);int mode=Float.isNaN(m)?-1:(int)m;return !Theme.current().id.equals("n")?BLUE:mode==1?RED:mode==3?GREEN:BLUE;}  // drive-mode colours only in N (as before B, item 356)
+    // ---- the edge light, on the ground under the faces ----
+    private final Shader[] side=new Shader[6];private int sideC;private float sideL,sideR,sideB;
+    private long leftAt=Long.MIN_VALUE/2,rightAt=Long.MIN_VALUE/2;
+    @Override protected void under(Canvas c){
+        float l=-PixelCluster.extL*4,rr=800+PixelCluster.extR*4,t=port?0:52,b=port?H:480+PixelCluster.extB*4,w=port?90:52,brake=v(10),boost=v(Telemetry.BOOST),a=0;int k=acc;rect(c,l,t,rr,b,bg);   // the page's edges: the phone's lying down (body())
+        if(brake>8){k=BRAKE;a=.75f*(1-(float)Math.exp((8-brake)/12));}else if(boost>.25f)a=.55f*(1-(float)Math.exp((.25f-boost)/.6f));   // both from nothing at their threshold: no flicker there
+        if(side[0]==null||k!=sideC||l!=sideL||rr!=sideR||b!=sideB){sideC=k;sideL=l;sideR=rr;sideB=b;
+            side[0]=fall(0,t,0,t+w,k);side[1]=fall(0,b,0,b-w,k);side[2]=fall(l,0,l+w,0,k);side[3]=fall(rr,0,rr-w,0,k);side[4]=fall(l,0,l+90,0,AMB);side[5]=fall(rr,0,rr-90,0,AMB);}
+        if(a>0){light(c,0,l,t,rr,t+w,a);light(c,1,l,b-w,rr,b,a);light(c,2,l,t,l+w,b,a);light(c,3,rr-w,t,rr,b,a);}
+        if(v(Telemetry.TURN_LEFT)>0)leftAt=now;if(v(Telemetry.TURN_RIGHT)>0)rightAt=now;
+        if(now/350%2==0){if(now-leftAt<900)light(c,4,l,t,l+90,b,1);if(now-rightAt<900)light(c,5,rr-90,t,rr,b,1);}
+    }
+    private static Shader fall(float x0,float y0,float x1,float y1,int k){return new LinearGradient(x0,y0,x1,y1,k|0xff000000,k&0xffffff,Shader.TileMode.CLAMP);}
+    /** One side at strength a (the paint's alpha over a kept shader); 밤: a quarter less. */
+    private void light(Canvas c,int i,float l,float t,float rr,float b,float a){p.setStyle(Paint.Style.FILL);p.setColor(Math.round((Look.night?191:255)*a)<<24|0xffffff);p.setShader(side[i]);c.drawRect(l,t,rr,b,p);p.setShader(null);}
 
-    public void draw(Canvas c,Telemetry.Sample[] samples,long frameTime,VehicleProfile profile){
-        s=samples;now=frameTime;prof=profile;
-        long dt=last==0?16:Math.max(1,Math.min(200,now-last));last=now;
-        int accent=accent();
-        p.setStyle(Paint.Style.FILL);p.setColor(T(BG));c.drawRect(0,48,800,480,p);
-        powerband(c,12,56,256,432,accent);
-        boostGauge(c,268,56,532,432,accent,dt);
-        traction(c,544,56,788,432,accent);
-        strip(c,accent);
-        edgeGlow(c);
+    // ---- the dial: rpm outside, boost inside, 260 degrees from 140 ----
+    /** Its middle (x 400) and the rpm ring's radius; PageCeremony's light too. */
+    static float dialY(){return port?dialR()+(H<1450?44:92):266;}
+    static float dialR(){return port?H<1450?H*.21f:344:190;}
+    private float rpmDeg(float q){return 140+260*clamp(q/prof.maxRpm,0,1);}
+    private float boostDeg(float q){return 140+260*clamp(BoostCluster.scale(q,boostTop()),0,1);}
+    private void dialStill(Canvas c,float y,float rad,float w,float in,float iw,float size){
+        dot(c,400,y,rad+w*.5f+2,face);arc(c,400,y,rad,140,260,w,trk);float a=rpmDeg(prof.redline);arc(c,400,y,rad,a,400-a,w,mix(rz,face,.45f));
+        for(int i=0,k=Math.round(prof.maxRpm/1000);i<=k;i++){boolean h=i*1000>=prof.redline;ray(c,400,y,rad-w*.5f-9,rad-w*.5f-2,rpmDeg(i*1000),2.5f,h?rz:mut);at(c,NumText.str((char)('0'+i)),400,y,rad-w*.5f-11-size*.62f,rpmDeg(i*1000),size,h?rz:soft);}
+        arc(c,400,y,in,140,260,iw,trk);ray(c,400,y,in-iw*.5f-3,in+iw*.5f+3,boostDeg(0),2,mut);
     }
+    private void dialLive(Canvas c,float y,float rad,float w,float in,float iw){
+        float q=v(0),b=Glide.bar(Telemetry.BOOST,v(Telemetry.BOOST)),top=st==null?Float.NaN:st.maxBoost,cold=ColdRpm.at(prof.maxRpm);
+        if(!Float.isNaN(q)){DialArt.sweep(c,400,y,rad,140,rpmDeg(q)-140,w,q>=prof.redline?red:acc);hand(c,y,rad,w,rpmDeg(q),5,fg);}
+        if(!Float.isNaN(cold))hand(c,y,rad,w,140+260*cold,5,ColdRpm.AMBER);
+        if(!Float.isNaN(b)){float z=boostDeg(0),d=boostDeg(b);DialArt.sweep(c,400,y,in,Math.min(z,d),Math.abs(d-z),iw,mix(acc,fg,.45f));}
+        if(!Float.isNaN(top))hand(c,y,in,iw+2,boostDeg(top),4,yel);
+    }
+    /** Across a ring, no further in: the figures are inside it. */
+    private void hand(Canvas c,float y,float rad,float w,float deg,float width,int color){ray(c,400,y,rad-w*.5f-3,rad+w*.5f+3,deg,width,color);}
 
-    // ---- C: ambient edge glow reacting to brake / boost / turn signals -------------------------
-    private void edgeGlow(Canvas c){
-        float brake=v(10),boost=v(Telemetry.BOOST);
-        if(v(Telemetry.TURN_LEFT)>0)turnLAt=now;
-        if(v(Telemetry.TURN_RIGHT)>0)turnRAt=now;
-        if(!Float.isNaN(brake)&&brake>8)border(c,RED,Math.min(0.85f,brake/40f));
-        else if(!Float.isNaN(boost)&&boost>0.25f)border(c,BLUE,Math.min(0.75f,(boost-0.25f)/1.0f));
-        boolean blinkOn=(now/350)%2==0;
-        if(now-turnLAt<900&&blinkOn)sideGlow(c,true);
-        if(now-turnRAt<900&&blinkOn)sideGlow(c,false);
+    // ---- the powerband: a stylised torque curve (rises, a broad plateau, tapers past the power's peak), the learned torque on it ----
+    private static float curve(float f){float up=(float)(1-Math.exp(-f*6)),down=1-Math.max(0,(f-.75f)/.25f)*.45f;return clamp(up*down,0,1);}
+    private void bandStill(Canvas c,float l,float t,float rr,float b,float size){
+        float w=rr-l,h=b-t;rect(c,l+w*prof.redline/prof.maxRpm,t,rr,b,mix(rz,face,.24f));PowerCurve.Shade sh=PowerBand.active(prof.redline);
+        if(sh==null){path.reset();path.moveTo(l,b);for(int i=0;i<=64;i++)path.lineTo(l+w*i/64,b-h*curve(i/64f));path.lineTo(rr,b);path.close();poly(c,alpha(acc,.16f));}
+        else for(int i=0;i<64;i++)rect(c,l+w*i/64,b-h*Math.min(curve(i/64f),curve((i+1)/64f)),l+w*(i+1)/64,b,alpha(acc,(0x22+0x8c*sh.tint((i+.5f)/64*prof.maxRpm))/255));   // RPM 바에 토크 농담
+        path.reset();path.moveTo(l,b);for(int i=1;i<=64;i++)path.lineTo(l+w*i/64,b-h*curve(i/64f));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3.5f);p.setColor(mix(acc,face,.85f));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
+        rect(c,l,b,rr,b+1.5f,mix(mut,face,.5f));for(int i=0,k=Math.round(prof.maxRpm/1000);i<=k;i+=2){float x=l+w*i/k;rect(c,x-1,b,x+1,b+6,mut);text(c,NumText.str((char)('0'+i)),x,b+Math.max(8,size*.5f)+size,size,mut,MID,scale());}   // clear of the dot at 0 rpm
     }
-    private void border(Canvas c,int color,float intensity){
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
-        for(int i=0;i<12;i++){float a=intensity*(1-i/12f);p.setColor(T(withAlpha(color,(int)(a*150))));float ins=1.5f+i*2.3f;c.drawRect(ins,48+ins,800-ins,480-ins,p);}
-        p.setStyle(Paint.Style.FILL);
-    }
-    private void sideGlow(Canvas c,boolean left){
-        for(int i=0;i<44;i++){float a=0.55f*(1-i/44f);p.setColor(T(withAlpha(AMBER,(int)(a*140))));float x=left?i:799-i;c.drawRect(x,48,x+1,480,p);}
-    }
-
-    // ---- F: powerband curve with a moving dot --------------------------------------------------
-    private void powerband(Canvas c,float l,float t,float r,float b,int accent){
-        panel(c,l,t,r,b);
-        text(c,"POWERBAND",l+16,t+24,13,MUTED,true);
-        float rpm=v(0);
-        text(c,Float.isNaN(rpm)?"—":Fmt.f("%.0f",RpmText.step(rpm)),r-16,t+26,20,WHITE,Paint.Align.RIGHT);
-        text(c,"rpm",r-16,t+42,11,MUTED,Paint.Align.RIGHT);
-        float gl=l+20,gr=r-20,gt=t+70,gb=b-52;                  // curve plot box
-        // stylised 1.6 T-GDI torque feel: rises, broad plateau, tapers past the power peak.
-        int N=64;float[] cx=new float[N+1],cy=new float[N+1];
-        for(int i=0;i<=N;i++){float f=i/(float)N;float shape=curve(f);cx[i]=gl+(gr-gl)*f;cy[i]=gb-(gb-gt)*shape;}
-        // redline zone
-        float rx=gl+(gr-gl)*(prof.redline/prof.maxRpm);
-        p.setStyle(Paint.Style.FILL);p.setColor(T(0x22ff4a5e));c.drawRect(rx,gt,gr,gb,p);
-        // area under the curve
-        path.reset();path.moveTo(cx[0],gb);for(int i=0;i<=N;i++)path.lineTo(cx[i],cy[i]);path.lineTo(cx[N],gb);path.close();
-        PowerCurve.Shade sh=PowerBand.active(prof.redline);
-        if(sh==null){p.setColor(T(withAlpha(accent,0x22)));c.drawPath(path.kept(),p);}
-        else for(int i=0;i<N;i++){float rr=(i+.5f)/N*prof.maxRpm;p.setColor(T(withAlpha(accent,0x22+(int)(0x8c*sh.tint(rr)))));c.drawRect(cx[i],Math.max(cy[i],cy[i+1]),cx[i+1]+.5f,gb,p);}   // RPM 바에 토크 농담
-        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,gl,gb+34,10,MUTED,Paint.Align.LEFT);}
-        // curve line
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(T(withAlpha(accent,0xcc)));
-        path.reset();path.moveTo(cx[0],cy[0]);for(int i=1;i<=N;i++)path.lineTo(cx[i],cy[i]);c.drawPath(path.kept(),p);
-        p.setStyle(Paint.Style.FILL);
-        // baseline + rpm ticks
-        p.setColor(T(LINE));p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);
-        int km=(int)(prof.maxRpm/1000f),stepk=km>6?2:1;
-        for(int k=0;k<=km;k+=stepk){float x=gl+(gr-gl)*Math.min(1f,k*1000f/prof.maxRpm);c.drawLine(x,gb,x,gb+4,p);text(c,String.valueOf(k),x,gb+18,10,MUTED,Paint.Align.CENTER);}
-        {float f=ColdRpm.at(prof.maxRpm);if(!Float.isNaN(f)){float x=gl+(gr-gl)*f;ColdRpm.mark(c,x-1.5f,gt,x+1.5f,gb+4);}}   // 냉간 한계
-        // moving dot on the curve
-        if(!Float.isNaN(rpm)){
-            float f=Math.max(0,Math.min(1,rpm/prof.maxRpm));float dx=gl+(gr-gl)*f,dy=gb-(gb-gt)*curve(f);
-            boolean red=rpm>=prof.redline;int col=red?RED:accent;
-            p.setColor(T(withAlpha(col,0x55)));c.drawCircle(dx,dy,11,p);
-            p.setColor(T(col));c.drawCircle(dx,dy,6,p);
-            p.setColor(T(0xffffffff));c.drawCircle(dx,dy,2.5f,p);
-            p.setColor(T(withAlpha(col,0x66)));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);c.drawLine(dx,dy+6,dx,gb,p);p.setStyle(Paint.Style.FILL);
-        }
-    }
-    private static float curve(float f){           // 0..1 rpm -> 0..1 height, broad mid plateau
-        float rise=(float)(1-Math.exp(-f*6));
-        float fall=1-Math.max(0,(f-0.75f)/0.25f)*0.45f;
-        return Math.max(0,Math.min(1,rise*fall));
+    private void bandLive(Canvas c,float l,float t,float rr,float b,float d){
+        float q=v(0),cold=ColdRpm.at(prof.maxRpm);if(!Float.isNaN(cold))rect(c,l+(rr-l)*cold-1.5f,t,l+(rr-l)*cold+1.5f,b+4,ColdRpm.AMBER);
+        if(Float.isNaN(q))return;float f=clamp(q/prof.maxRpm,0,1),x=l+(rr-l)*f,y=b-(b-t)*curve(f);int k=q>=prof.redline?red:acc;
+        rect(c,x-1.5f,y,x+1.5f,b,k);dot(c,x,y,d*1.7f,alpha(k,.35f));dot(c,x,y,d,fg);
     }
 
-    // ---- B: analogue turbo boost gauge with peak hold ------------------------------------------
-    private void boostGauge(Canvas c,float l,float t,float r,float b,int accent,long dt){
-        panel(c,l,t,r,b);
-        float cx=(l+r)/2,cy=t+(b-t)*0.52f,rad=Math.min((r-l),(b-t))*0.40f;
-        float boost=v(Telemetry.BOOST);
-        if(!Float.isNaN(boost)){
-            if(!boostInit){needleBoost=boost;boostInit=true;}
-            else needleBoost+=(boost-needleBoost)*Math.min(1f,dt/120f);
-            if(Float.isNaN(maxSeen)||boost>maxSeen){maxSeen=boost;bmax=DriveStats.boostTop(maxSeen);}
-            if(peakBoost==Float.NEGATIVE_INFINITY||boost>peakBoost){peakBoost=boost;peakAt=now;}
-            else if(now-peakAt>1800)peakBoost=Math.max(boost,peakBoost-dt*0.0006f);
-        }
-        text(c,"TURBO BOOST",cx,t+26,13,MUTED,Paint.Align.CENTER);
-        // track arc
-        oval.set(cx-rad,cy-rad,cx+rad,cy+rad);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeWidth(14);p.setColor(T(TRACK));c.drawArc(oval,A0,SW,false,p);
-        // positive-boost fill from the zero mark to the needle, glowing when high
-        float zf=(0-BMIN)/(bmax-BMIN);
-        float nb=Float.isNaN(boost)?Float.NaN:Math.max(BMIN,Math.min(bmax,needleBoost));
-        if(!Float.isNaN(nb)&&nb>0){
-            float a=SW*((nb-0)/(bmax-BMIN));
-            float glow=Math.max(0,Math.min(1,nb/bmax));
-            p.setStrokeWidth(Math.round((14+10*glow)*2)/2f);p.setColor(T(withAlpha(accent,0x33)));   /* half-pixel steps: the glow width is part of the arc texture key */c.drawArc(oval,KeyPath.arc(A0+SW*zf),KeyPath.arc(a),false,p);
-            p.setStrokeWidth(14);p.setColor(T(accent));c.drawArc(oval,KeyPath.arc(A0+SW*zf),KeyPath.arc(a),false,p);
-        }else if(!Float.isNaN(nb)&&nb<0){
-            float a=SW*((0-nb)/(bmax-BMIN));
-            p.setStrokeWidth(14);p.setColor(T(0xff4a5a63));c.drawArc(oval,KeyPath.arc(A0+SW*zf-a),KeyPath.arc(a),false,p);
-        }
-        p.setStrokeCap(Paint.Cap.BUTT);
-        // ticks + labels every 0.5 bar
-        for(float bl=BMIN;bl<=bmax+0.01f;bl=bl<0?0:bl+0.5f){
-            float ang=(float)Math.toRadians(A0+SW*((bl-BMIN)/(bmax-BMIN)));
-            float c1=(float)Math.cos(ang),s1=(float)Math.sin(ang);
-            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f;
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(major?3:2);p.setColor(T(major?WHITE:MUTED));
-            c.drawLine(cx+c1*(rad-12),cy+s1*(rad-12),cx+c1*(rad+2),cy+s1*(rad+2),p);
-            p.setStyle(Paint.Style.FILL);
-        }
-        // peak-hold needle
-        if(peakBoost!=Float.NEGATIVE_INFINITY){
-            float pa=(float)Math.toRadians(A0+SW*((Math.max(BMIN,Math.min(bmax,peakBoost))-BMIN)/(bmax-BMIN)));
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(T(AMBER));
-            c.drawLine(cx+(float)Math.cos(pa)*(rad-18),cy+(float)Math.sin(pa)*(rad-18),cx+(float)Math.cos(pa)*(rad+2),cy+(float)Math.sin(pa)*(rad+2),p);
-            p.setStyle(Paint.Style.FILL);
-        }
-        // live needle
-        if(!Float.isNaN(nb)){
-            float na=(float)Math.toRadians(A0+SW*((nb-BMIN)/(bmax-BMIN)));
-            float nx=cx+(float)Math.cos(na)*(rad-6),ny=cy+(float)Math.sin(na)*(rad-6);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(T(accent));
-            c.drawLine(cx,cy,nx,ny,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
-        }
-        p.setColor(T(PANEL));c.drawCircle(cx,cy,20,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(T(accent));c.drawCircle(cx,cy,20,p);p.setStyle(Paint.Style.FILL);
-        // tick labels last, on a panel-coloured rim: the needle passes under them instead of hiding them (+1.0 at 1.1 bar)
-        for(float bl=BMIN;bl<=bmax+0.01f;bl=bl<0?0:bl+0.5f){
-            float ang=(float)Math.toRadians(A0+SW*((bl-BMIN)/(bmax-BMIN)));
-            float lx=cx+(float)Math.cos(ang)*(rad-30),ly=cy+(float)Math.sin(ang)*(rad-30)+4;
-            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f;String s=(bl>0?"+":"")+Fmt.f("%.1f",bl);
-            for(int k=0;k<4;k++)text(c,s,lx+(k==0?-1.5f:k==1?1.5f:0),ly+(k==2?-1.5f:k==3?1.5f:0),11,PANEL,Paint.Align.CENTER);
-            text(c,s,lx,ly,11,major?WHITE:MUTED,Paint.Align.CENTER);
-        }
-        // numeric readout
-        // numeric readout below the arc's end labels (-0.2 and the top), which it overlapped at cy + 0.62 rad
-        text(c,fmt("%+.2f",boost),cx,cy+rad*0.83f,40,WHITE,Paint.Align.CENTER);
-        text(c,"bar",cx,cy+rad*0.83f+20,13,MUTED,Paint.Align.CENTER);
-        if(peakBoost!=Float.NEGATIVE_INFINITY)text(c,"PEAK "+fmt("%+.2f",peakBoost),cx,b-16,12,AMBER,Paint.Align.CENTER);
+    // ---- the G circle, its rim 1.2 g: braking up, as the body is thrown ----
+    private static final int TRAIL=48;private final float[] tx=new float[TRAIL],ty=new float[TRAIL],seg=new float[4*TRAIL];private int tN;private long tAt;
+    /** The point into the trail, 48 of them at 40 ms or more; a gap (another page, no value) starts it over. */
+    private void trail(float x,float y){
+        if(now-tAt>1000||now<tAt)tN=0;if(tN>0&&now-tAt<40)return;tAt=now;
+        if(tN==TRAIL){System.arraycopy(tx,1,tx,0,TRAIL-1);System.arraycopy(ty,1,ty,0,TRAIL-1);tN--;}tx[tN]=x;ty[tN++]=y;
+    }
+    private void gStill(Canvas c,float x,float y,float rad,float size){
+        dot(c,x,y,rad,mix(line,face,.62f));dot(c,x,y,rad/2,mix(line,face,.38f));int q=mix(mut,face,.45f);line(c,x-rad,y,x+rad,y,1.5f,q);line(c,x,y-rad,x,y+rad,1.5f,q);ring(c,x,y,rad,2,q);
+        text(c,"1.2",x+rad*.72f+size*.6f,y-rad*.72f-size*.35f,size,mut,LEFT,scale());
+    }
+    private void gLive(Canvas c,float x,float y,float rad,float d){
+        float a=v(11),o=v(12);if(Float.isNaN(a)||Float.isNaN(o)){tN=0;return;}
+        float k=Telemetry.pinG(a,o,1.2f)/1.2f;a*=k;o*=k;trail(a,o);
+        p.setStyle(Paint.Style.STROKE);   // six runs, older ones thinner and fainter, a drawLines each
+        for(int g=0;g<6;g++){int n=0;for(int i=1+g*(tN-1)/6;i<1+(g+1)*(tN-1)/6;i++){seg[n]=x+tx[i-1]*rad;seg[n+1]=y+ty[i-1]*rad;seg[n+2]=x+tx[i]*rad;seg[n+3]=y+ty[i]*rad;n+=4;}
+            if(n>0){float u=(g+1)/6f;p.setStrokeWidth(d*(.35f+.65f*u));p.setColor(alpha(acc,.15f+.6f*u));c.drawLines(seg,0,n,p);}}
+        p.setStyle(Paint.Style.FILL);dot(c,x+a*rad,y+o*rad,d*1.7f,alpha(acc,.35f));dot(c,x+a*rad,y+o*rad,d,fg);
     }
 
-    // ---- D: traction circle with a fading trail ------------------------------------------------
-    private void traction(Canvas c,float l,float t,float r,float b,int accent){
-        panel(c,l,t,r,b);
-        text(c,"TRACTION",l+16,t+24,13,MUTED,true);
-        float cx=(l+r)/2,cy=t+(b-t)*0.50f,rad=Math.min((r-l),(b-t))*0.40f;
-        float lat=v(11),lon=v(12);                 // g, signed
-        float scale=rad/1.2f;                       // 1.2 g to the edge
-        // rings
-        p.setStyle(Paint.Style.STROKE);p.setColor(T(LINE));p.setStrokeWidth(1.5f);
-        c.drawCircle(cx,cy,rad,p);c.drawCircle(cx,cy,rad*0.5f,p);
-        c.drawLine(cx-rad,cy,cx+rad,cy,p);c.drawLine(cx,cy-rad,cx,cy+rad,p);
-        p.setStyle(Paint.Style.FILL);
-        text(c,"1.2g",cx+rad-14,cy-6,9,MUTED,Paint.Align.RIGHT);
-        // push current point into the trail
-        if(!Float.isNaN(lat)&&!Float.isNaN(lon)){
-            float k=Telemetry.pinG(lat,lon,1.2f),px=cx+lat*k*scale,py=cy+lon*k*scale;   // +lon (accel) down, braking up, +lat (left) ... keep lat right-positive visual
-            tx[tHead]=px;ty[tHead]=py;tAt[tHead]=now;tHead=(tHead+1)%TRAIL;if(tCount<TRAIL)tCount++;
-        }
-        // trail, older = fainter
-        for(int i=0;i<tCount;i++){
-            int idx=(tHead-1-i+TRAIL*2)%TRAIL;long age=now-tAt[idx];if(age>2500)continue;
-            int a=(int)(0x88*(1-age/2500f));p.setColor(T(withAlpha(accent,Math.max(0,a))));
-            c.drawCircle(tx[idx],ty[idx],2.5f,p);
-        }
-        // current point
-        if(!Float.isNaN(lat)&&!Float.isNaN(lon)){
-            float k=Telemetry.pinG(lat,lon,1.2f),px=cx+lat*k*scale,py=cy+lon*k*scale;
-            p.setColor(T(withAlpha(accent,0x55)));c.drawCircle(px,py,10,p);
-            p.setColor(T(accent));c.drawCircle(px,py,5,p);
-            p.setColor(T(0xffffffff));c.drawCircle(px,py,2,p);
-        }
-        float g=(Float.isNaN(lat)||Float.isNaN(lon))?Float.NaN:(float)Math.hypot(lat,lon);
-        text(c,Float.isNaN(g)?"—":Fmt.f("%.2f g",g),cx,b-30,22,WHITE,Paint.Align.CENTER);
-        float peakG=CarEngine.stats.maxG;   // DriveStats' (owner 12-18 all_dup 8A)
-        if(peakG>0)text(c,Fmt.f("PEAK %.2f g",peakG),cx,b-12,12,AMBER,Paint.Align.CENTER);
+    // ---- numbers ----
+    private String g(){float a=v(11),o=v(12);return fmt("%.2f",(float)Math.sqrt(a*a+o*o));}
+    private void peak(Canvas c,int i,String f,float v,float x,float y,float size){text(c,join(i,"PEAK ",fmt(f,v)),x,y,size,yel,MID,REG);}
+    private float maxG(){float k=st==null?Float.NaN:st.maxG;return k>0?k:Float.NaN;}
+    private String mode(){float m=v(Telemetry.DRIVE_MODE);return Float.isNaN(m)?"—":Telemetry.driveModeLabel((int)m);}
+    private void rpm(Canvas c,float y,float size){float q=v(0);val(c,fmt("%.0f",RpmText.step(q)),400,y,size,Float.isNaN(q)?mut:q>=prof.redline?red:fg,MID);}
+
+    // ---- the car's screen ----
+    @Override protected void ground(Canvas c){
+        if(port){portGround(c);return;}
+        plate(c,12,64,180,356);plate(c,620,64,788,356);plate(c,12,364,180,468);plate(c,620,364,788,468);
+        firm(c,"TRACTION",28,89,14,acc,LEFT);firm(c,"POWERBAND",636,89,14,acc,LEFT);firm(c,"SPEED",28,389,14,acc,LEFT);firm(c,"MODE",636,389,14,acc,LEFT);
+        gStill(c,96,180,70,13);bandStill(c,636,110,772,234,13);String n=PowerBand.barsNote(prof.redline);if(n!=null)fitText(c,n,704,271,13,156,mut,MID,REG);
+        dialStill(c,266,190,24,139,10,19);firm(c,"GEAR",400,166,14,mut,MID);text(c,"rpm",400,324,15,mut,MID,REG);   // GEAR: the gear is no figure of the scale
+    }
+    @Override protected void live(Canvas c){
+        if(port){portLive(c);return;}
+        dialLive(c,266,190,24,139,10);rpm(c,300,102);sub(c,gear(),400,208,40,acc,MID);
+        float b=v(Telemetry.BOOST),w=v(Telemetry.POWER);num(c,fmt("%+.2f",b),"bar",400,378,40,15,on(b),MID);peak(c,0,"%+.2f",st==null?Float.NaN:st.maxBoost,400,406,16);
+        gLive(c,96,180,70,5);num(c,g(),"g",96,304,38,15,on(v(11)),MID);peak(c,1,"%.2f",maxG(),96,334,16);
+        bandLive(c,636,110,772,234,5);num(c,fmt("%.0f",w),Telemetry.UNITS[Telemetry.POWER],704,304,38,15,on(w),MID);peak(c,2,"%.0f",Telemetry.peak(Telemetry.POWER).value,704,334,16);
+        num(c,fmt("%.0f",v(7)),"km/h",96,440,40,15,on(v(7)),MID);sub(c,mode(),704,436,28,acc,MID);
     }
 
-    // ---- bottom strip: speed / gear / mode -----------------------------------------------------
-    private void strip(Canvas c,int accent){
-        float y=440,h=34;
-        cellLabel(c,12,y,260,h,"SPEED",fmt("%.0f",v(7)),"km/h",WHITE);
-        String gear=Telemetry.gearText(v(8),v(Telemetry.GEAR_SELECTOR),prof);   // P/R/N and "—" like the other pages, never an invented N
-        cellLabel(c,272,y,256,h,"GEAR",gear,"",accent);
-        float m=v(Telemetry.DRIVE_MODE);String mode=Float.isNaN(m)?"—":Telemetry.driveModeLabel((int)m);
-        cellLabel(c,532,y,256,h,"DRIVE MODE",mode,"",accent);
+    // ---- 폰 세로 (800 x H): the dial on top, the two plates under it, speed and mode at the bottom ----
+    private float pt,pb,ps,hero,small,gr,gy;   // the plates' top and bottom, the lower ones' top; the large number, the others; the G circle
+    private void lay(){
+        float rad=dialR(),in=rad-91;hero=in*.735f;small=hero/2.52f;pt=dialY()+rad+(H<1450?42:70);
+        float h=Math.min(Math.max(610,H-1080),H-190-pt);pb=pt+h;ps=pb+16;gr=Math.min(158,(h-226)/2);gy=(pt+58+pb-88-small*.72f)/2;
     }
-    private void cellLabel(Canvas c,float l,float y,float w,float h,String cap,String val,String unit,int color){
-        panel(c,l,y,l+w,y+h);
-        text(c,cap,l+12,y+h/2+5,12,MUTED,Paint.Align.LEFT);
-        text(c,unit,l+w-10,y+h/2+5,11,MUTED,Paint.Align.RIGHT);
-        p.setTextSize(11);float uw=unit.length()==0?0:p.measureText(unit)+8;
-        text(c,val,l+w-10-uw,y+h/2+6,18,color,Paint.Align.RIGHT);
+    private void portGround(Canvas c){lay();
+        plate(c,24,pt,392,pb);plate(c,408,pt,776,pb);plate(c,24,ps,392,H-24);plate(c,408,ps,776,H-24);
+        firm(c,"TRACTION",46,pt+44,26,acc,LEFT);firm(c,"POWERBAND",430,pt+44,26,acc,LEFT);firm(c,"SPEED",46,ps+44,26,acc,LEFT);firm(c,"MODE",430,ps+44,26,acc,LEFT);
+        gStill(c,208,gy,gr,24);bandStill(c,438,pt+84,746,gy+gr-30,24);String n=PowerBand.barsNote(prof.redline);if(n!=null)fitText(c,n,592,(gy+gr+6+pb-70-small*.72f)/2+7,20,316,mut,MID,REG);   // halfway from the figures to the value
+        float y=dialY(),rad=dialR();dialStill(c,y,rad,46,rad-91,18,36);firm(c,"GEAR",400,Math.max(y-rad*.46f-14,y-rad+129),26,mut,MID);text(c,"rpm",400,y+rad*.31f,30,mut,MID,REG);
     }
-
-    // ---- helpers -------------------------------------------------------------------------------
-    private void panel(Canvas c,float l,float t,float r,float b){
-        ThemeShapes.face(c,p,cellRect,l,t,r,b,T(PANEL));   // B: a face (the 34 px strip a pill), no frame
+    private void portLive(Canvas c){lay();
+        float y=dialY(),rad=dialR(),b=v(Telemetry.BOOST),w=v(Telemetry.POWER),s=H-24-(H-24-ps>170?44:32);
+        dialLive(c,y,rad,46,rad-91,18);rpm(c,y+rad*.18f,hero);sub(c,gear(),400,y-rad*.30f,rad*.22f,acc,MID);
+        num(c,fmt("%+.2f",b),"bar",400,y+rad*.60f,small,30,on(b),MID);peak(c,0,"%+.2f",st==null?Float.NaN:st.maxBoost,400,y+rad*.60f+48,34);
+        gLive(c,208,gy,gr,10);num(c,g(),"g",208,pb-70,small,28,on(v(11)),MID);peak(c,1,"%.2f",maxG(),208,pb-26,30);
+        bandLive(c,438,pt+84,746,gy+gr-30,10);num(c,fmt("%.0f",w),Telemetry.UNITS[Telemetry.POWER],592,pb-70,small,28,on(w),MID);peak(c,2,"%.0f",Telemetry.peak(Telemetry.POWER).value,592,pb-26,30);
+        num(c,fmt("%.0f",v(7)),"km/h",46,s,small,28,on(v(7)),LEFT);sub(c,mode(),430,s,Math.min(60,small),acc,LEFT);
+        shiftEdge(c);
     }
-    private void text(Canvas c,String str,float x,float y,float size,int color,boolean bold){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT));p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);NumText.draw(c,str,x,y,p);
-    }
-    private void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);p.setTextAlign(Paint.Align.LEFT);
-    }
-    private static int withAlpha(int color,int alpha){return (color&0x00ffffff)|((alpha&0xff)<<24);}
 }

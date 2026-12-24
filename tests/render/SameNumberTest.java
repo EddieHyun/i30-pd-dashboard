@@ -76,6 +76,10 @@ public final class SameNumberTest {
         float[] car=st.numbers();
         TripSummary.driveKm=0;TripSummary.sumKm=TripSummary.sumFuelKm=TripSummary.sumFuelL=0;EcoCluster.k0=EcoCluster.f0=EcoCluster.l0=0;
         DriveStats phone=new DriveStats();check(CarSums.take(line,phone),"the phone reads it");
+        // 기록's 역대 최고 (12-23): 기록실's bests ride in the same line; an older car's has none, and is read as before
+        String five="\"r\":[8.42,null,3.9,38.4,16.21]",with=line.replaceFirst("\"r\":\\[[^]]*]",five);check(with.contains(five)&&with.length()<600&&CarSums.take(with,new DriveStats()),"the bests in the line: "+with);
+        for(int pass=0;pass<2;pass++){check(Records.best(Records.SHOWN[0])==8.42f&&Float.isNaN(Records.best(Records.SHOWN[1]))&&Records.best(Records.SHOWN[2])==3.9f&&Records.best(Records.SHOWN[3])==38.4f&&Records.best(Records.SHOWN[4])==16.21f,"역대 최고 on the phone"+(pass==0?"":" stay"));
+            check(CarSums.take(with.replace(","+five,""),new DriveStats()),"an older car's line");}
         ClusterRenderer.trips(dm.snapshot(dt),VehicleProfile.PETROL_DCT,dt+50);
         float[] got=phone.numbers();boolean same=true;for(int i=0;i<car.length;i++)same&=Float.isNaN(car[i])?Float.isNaN(got[i]):Math.abs(car[i]-got[i])<1e-3f;   // the line keeps 4 places
         check(same&&phone.maxLat==0.5f,"기록 · 세션 최대 · G MAX: the car's ("+phone.maxLat+")");

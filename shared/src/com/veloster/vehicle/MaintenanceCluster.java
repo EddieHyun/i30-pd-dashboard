@@ -199,8 +199,8 @@ final class MaintenanceCluster extends ClusterKit {
 
     private void build(){
         builtAt=now;stale=false;
-        MaintItems.Store s=store;builtStore=s;float odo=v(Telemetry.ODOMETER);int today=MaintItems.today(),first=MaintItems.firstRegDate(s);
-        MaintLog.Usage u=MaintLog.sinceOil();
+        boolean ex=Example.on();MaintItems.Store s=ex?null:store;builtStore=s;float odo=v(Telemetry.ODOMETER);int today=ex?Example.TODAY:MaintItems.today(),first=MaintItems.firstRegDate(s);
+        MaintLog.Usage u=ex?new MaintLog.Usage():MaintLog.sinceOil();
         MaintJudge.Mode md=MaintJudge.mode(s);MaintJudge.Verdict vd=MaintJudge.judge(md,u,odo);
         odoText=Float.isNaN(odo)?"ODO —":Fmt.f("ODO %,d km",Math.round(odo));
         String used=t(vd.severe?"가혹":"일반");
@@ -244,7 +244,7 @@ final class MaintenanceCluster extends ClusterKit {
             float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}}
         if(prof.fuel==VehicleProfile.Fuel.DIESEL){Row dp=new Row();dp.name="DPF";dp.icon=I_FILTER;dp.value=t("재생")+" "+u.dpfRegens+t("회");
             if(u.dpfRegens>0)dp.aside=t("평균")+Fmt.f(" %,d km",Math.round((float)u.movingKm/u.dpfRegens));items.add(dp);}
-        {FuelCheck fc=FuelCheck.shared();FuelCheck.Refuel fu;synchronized(fc){fu=fc.latest();}   // 주유 기록 · 연료 품질 (FuelCheck, 12-11)
+        {FuelCheck fc=FuelCheck.shared();FuelCheck.Refuel fu;synchronized(fc){fu=ex?null:fc.latest();}   // 주유 기록 · 연료 품질 (FuelCheck, 12-11)
             Row fq=new Row();fq.name=t("주유 · 연료 품질");fq.icon=I_FLUID;
             if(fu==null)fq.value=t("주유 기록 없음");
             else{java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(fu.wall);

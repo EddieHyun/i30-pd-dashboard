@@ -34,7 +34,7 @@ final class NightCluster extends ClusterKit {
         if(style==0){fill(c,0,52,800,480,0xff000000);caps(c);main(c);}
         else{
             String key=style+"/"+thAcc+"/"+ownPal+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.maxRpm+"/"+prof.redline;
-            if(face==null||!key.equals(faceKey)){face=recycle(face);face=bitmap(800,428);Canvas f=new Canvas(face);f.translate(0,-52);
+            if(face==null||!key.equals(faceKey)){face=recycle(face);face=opaqueBitmap(800,428);Canvas f=new Canvas(face);f.translate(0,-52);
                 fill(f,0,52,800,480,0xff000000);dimK=style==3?DARK:1;still(f);dimK=1;faceKey=key;}
             c.drawBitmap(face,0,52,null);
             if(style==1)speed(c);else if(style==2)line(c);else{dimK=DARK;main(c);dimK=1;}

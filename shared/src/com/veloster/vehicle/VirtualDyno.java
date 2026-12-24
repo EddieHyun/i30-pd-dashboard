@@ -173,7 +173,8 @@ public final class VirtualDyno {
     }
     /** The one list of the car (VehicleDash saves it, the 휠 다이노 tab draws it). */
     private static final Saved SHARED=new Saved();
-    public static Saved saved(){return SHARED;}
+    public static Saved saved(){return Example.on()?NONE:SHARED;}
+    private static final Saved NONE=new Saved();
     /** The last pull that did not count: its reason and when (the tab shows it for a while). */
     public static volatile String lastWhy="";public static volatile long lastWhyAt;
     /** Run after the 휠 다이노 tab changed the kept list (its [기준으로]): the car saves it, the phone sends the 기준 to the car. */

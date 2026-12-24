@@ -340,6 +340,8 @@ public final class TabsPreview {
         CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
+        SettingsLayout.diesel=true;DpfChime.on=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_dpf",rec,model,now,false,false);   // a diesel: DPF 재생 알림
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_fx_dpf_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");DpfChime.on=false;SettingsLayout.diesel=false;rec.setOrder(null,0);
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
         {   // 진단 → 연결 상태 (owner 12-19: the '—' 이유 here, not in the header): OBD 95 s, hscan 8 s, hscan now
             java.util.Calendar k=java.util.Calendar.getInstance();k.set(2026,11,19,13,2,0);long w0=k.getTimeInMillis();WhyLog g=WhyLog.SHARED;
@@ -350,10 +352,18 @@ public final class TabsPreview {
             rec.linkOpen=false;g.note(0,w0+3_612_000);rec.devOpen=true;}
         SettingsLayout.spick=SettingsLayout.SPK_BEEP;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_sheet_beep",rec,model,now,false,false);   // the sound sheet
         SettingsLayout.spick=SettingsLayout.SPK_DOWN1;save(out,"9_settings_sheet_down",rec,model,now,false,false);
-        SettingsLayout.spick=SettingsLayout.SPK_ENGINE;rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);save(out,"9_settings_sheet_engine",rec,model,now,false,false);
-        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_sheet_engine_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");SettingsLayout.spick=-1;
-        SettingsLayout.spick=SettingsLayout.SPK_EXHAUST;save(out,"9_settings_sheet_exhaust",rec,model,now,false,false);SettingsLayout.spick=-1;   // 배기: a sheet like 엔진 (12-14)
-        SettingsLayout.soundAdv=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_adv",rec,model,now,false,false);rec.setOrder(null,0);SettingsLayout.soundAdv=false;   // 고급 open, scrolled to its end
+        SettingsLayout.spick=-1;rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);
+        {   // 엔진 사운드 (owner 12-23, 안 가): each family's engines and sliders, a recording, 재생 설정, values moved
+            java.util.Map<String,Object> m=new java.util.HashMap<String,Object>();String[] ko={"ko","ko"},eng={"en","ko"};
+            for(String[] l:new String[][]{ko,eng}){com.veloster.i18n.UiText.configure(l[0],l[1]);String x=l==eng?"_en":"";
+                for(int k=0;k<3;k++){m.put("engine_sound_kind",k);SynthSet.vals=SynthSet.read(m);SoundPane.open();save(out,"9_settings_sound"+k+"_engines"+x,rec,model,now,false,false);
+                    SoundPane.tab=SoundPane.TUNE;save(out,"9_settings_sound"+k+"_tune"+x,rec,model,now,false,false);SoundPane.fine=1;save(out,"9_settings_sound"+k+"_fine"+x,rec,model,now,false,false);}
+                SoundPane.tab=SoundPane.PLAY;save(out,"9_settings_sound_play"+x,rec,model,now,false,false);}
+            com.veloster.i18n.UiText.configure("ko","ko");
+            m.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(m);rec.setSound(false,0,12,0,new int[]{70,100,100,100,100,80,100,0,0,0});SoundPane.open();SoundPane.tab=SoundPane.TUNE;save(out,"9_settings_sound_recording",rec,model,now,false,false);
+            m.put("engine_sound_kind",1);m.put("engine_sound_a",5);m.put("engine_sound_a_v10_pipe",50);m.put("engine_sound_a_v10_pops",0);m.put("engine_sound_a_v10_turbo",100);SynthSet.vals=SynthSet.read(m);
+            SoundPane.open();SoundPane.tab=SoundPane.TUNE;save(out,"9_settings_sound1_moved",rec,model,now,false,false);SynthSet.vals=SynthSet.read(null);SoundPane.open();rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
+        }
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_dev_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.devOpen=false;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
         rec.setSettings(SettingsLayout.PAINT,"auto",-1,targets);save(out,"9_settings_paint_plates",rec,model,now,false,false);PlatePixels.wide="";PlatePixels.narrow="";
@@ -463,8 +473,6 @@ public final class TabsPreview {
         com.veloster.i18n.UiText.configure("en","ko");   // English: the longer words must still fit
         for(int k:new int[]{SettingsLayout.SCREENS,SettingsLayout.FLOAT,SettingsLayout.SOUND,SettingsLayout.PAINT,SettingsLayout.LANG}){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k]+"_en",rec,model,now,false,false);}
         com.veloster.i18n.UiText.configure("ko","ko");
-        rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);rec.setOrder(null,80);save(out,"9_settings_sound_scrolled",rec,model,now,false,false);   // hints above and below
-        rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_end",rec,model,now,false,false);   // the last rows
         rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);rec.setOrder(null,62);rec.setScreenDrag(2,250);save(out,"9_settings_screens_drag",rec,model,now,false,false);rec.setScreenDrag(-1,0);
         rec.setOrder(null,62*4.5f);save(out,"9_settings_screens_line",rec,model,now,false,false);   // the favourites line between the 7th and 8th screen
         com.veloster.i18n.UiText.configure("en","en");save(out,"9_settings_screens_line_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.setOrder(null,0);
@@ -940,7 +948,7 @@ public final class TabsPreview {
                   new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now+f*50L,null);}
               ImageIO.write(img,"png",new File(out,"9t_analog_style"+s+".png"));}
          AnalogCluster.style=0;
-         // 레트로 8종: every style
+         // 레트로 9종: every style
          for(int s=0;s<RetroCluster.COUNT;s++){RetroCluster.style=s;RetroCluster k=new RetroCluster();BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
               Telemetry.Sample[] q=with(model,now,ix,new float[]{96,4300,4,55,0,0,0,0,90,0.8f,98});android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
               new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);

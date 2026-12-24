@@ -3,6 +3,7 @@ package com.veloster.vehicle;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.os.SystemClock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,23 +15,59 @@ import java.util.List;
  * a trouble-code read runs (the channel is shared). The engine ECU answered these in the 2026-11-02 probe.
  * It also asks the diesel DPF PIDs 0x7A/0x7C/0x8B; a PID that gets no positive reply three times in a row (a petrol
  * engine) is dropped for the session, and their raw replies are logged at most every 10 s for a diesel owner's record.
- * Probe (2026-11-04, read only): 20 s after the gate opens and then every 5 minutes (up to 2 hours), it asks a few
+ * Probe (2026-11-04, read only; since 12-23 on the command alone, TEST obd probe): it asks a few
  * Hyundai data identifiers (mode 22) once each and logs the raw reply: engine oil temperature, boost / wastegate and
  * per-cylinder knock retard from the engine, DCT clutch temperatures from the transmission. Which identifiers to try
  * came from the OBDb Hyundai-i30 signal set (CC BY-SA 4.0); nothing is decoded or shown until our own car's replies
- * confirm the layout. The car's log ring is small and the installers keep only its tail, so every later round logs the
- * first (cold start) round's replies again, marked "round 1 again".
+ * confirm the layout.
  */
 public final class ObdLive {
     public interface Sink { void value(int pid,byte[] data); }   // data: the reply bytes after the PID
     public interface Gate { boolean open(); }
     /** DtcReader raises this while it reads trouble codes; the poller pauses so the two never share the channel. */
     public static volatile boolean diagBusy;
-    /** ACC off and on again under a live head unit: no request then, nor for 5 s after (ObdSchedule.AccHold, 12-11). */
+    // ---- 12초 문 (owner 12-23, ObdSchedule.AccHold): nothing to the micom while ACC is off, nor in its first 12 s on ----
     static final ObdSchedule.AccHold ACC=new ObdSchedule.AccHold();
-    /** The stock ACC status from VehicleDash.accWatch (initial: the sticky one at registration). */
-    public static void acc(int st,boolean initial){
-        if(ACC.acc(st,System.currentTimeMillis(),initial))android.util.Log.i("VehicleDash","OBD acc "+st+(st==0?(initial?"":": ask again in "+ObdSchedule.AccHold.RESUME_MS/1000+" s"):": paused"));}
+    static final String ACC_ACTION="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED",ACC_EXTRA="android.ibox.mode.EXTRA_ACC_STATUS";
+    private static android.content.SharedPreferences prefs;private static android.content.BroadcastReceiver accRx;
+    /** The gate: both ways out to the micom (askRaw here, DtcReader.ask) look at it right before they send. */
+    static boolean held(){return ACC.hold(SystemClock.elapsedRealtime(),waitMs());}
+    /** The hidden obd_acc_wait (whole seconds, TEST set), to try another wait in the car; anything else in it is the 12 s. */
+    private static long waitMs(){
+        try{return prefs==null?ObdSchedule.AccHold.WAIT_MS:Math.max(0,prefs.getInt("obd_acc_wait",(int)(ObdSchedule.AccHold.WAIT_MS/1000)))*1000L;}
+        catch(ClassCastException e){return ObdSchedule.AccHold.WAIT_MS;}}
+    /** The stock ACC status in its broadcast (0 ACCON, 6 DELAYMODE, 7 PRESYSTEMOFF, 255 OFF); -1: none. */
+    static int accOf(android.content.Intent i){
+        Object v=i==null||i.getExtras()==null?null:i.getExtras().get(ACC_EXTRA);
+        try{return v==null?-1:Integer.parseInt(v.toString());}catch(NumberFormatException e){return -1;}}
+    /** Hears the stock ACC status for the process's life: from the boot receiver, and from the car data's start before anything can
+     *  ask. The status now is what registerReceiver returns; its callback comes 0.5-9.5 s later, the main thread being busy at a start. Main thread. */
+    public static void watch(android.content.Context c){
+        if(accRx!=null)return;
+        android.content.Context app=c.getApplicationContext();prefs=app.getSharedPreferences("pit_vehicle_ui",0);
+        accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
+            if(!isInitialStickyBroadcast())acc(accOf(i),false);}};
+        try{acc(accOf(app.registerReceiver(accRx,new android.content.IntentFilter(ACC_ACTION))),true);}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","OBD acc: "+e);}
+    }
+    /** first: on already when we began to listen, and since when is not said: if the ignition itself booted the head unit, BOOT_ON_MS
+     *  in at the latest, else counted from now. ponytail: for that boot's first BOOT_MS only; ACC off and on again within them, unheard (our process
+     *  dead), and asked at once would still lock us out: keep the last ACC change in a file if that is ever seen. */
+    private static void acc(int st,boolean first){
+        if(st<0)return;   // not said (a bench unit)
+        long now=SystemClock.elapsedRealtime();boolean boot=first&&st==0&&now<BOOT_MS&&bootedByAcc();
+        if(!ACC.acc(st,boot?Math.min(now,ObdSchedule.AccHold.BOOT_ON_MS):now))return;
+        android.util.Log.i("VehicleDash","OBD acc "+st+(st!=0?": paused":": ask in "+Math.max(0,ACC.on()+waitMs()-now)/1000+" s"+(boot?" (on since boot)":"")));
+        if(st==0)ObdSchedule.show(ObdSchedule.missing(null));   // the engine starts again: every slow value reads "—" by now
+    }
+    private static final long BOOT_MS=180000;
+    /** The stock boot reason: 1 BOOT_NORMAL = the ignition (every cold start in the logs), 2 a door, 5 a remote start. By name: its
+     *  number differs between firmwares. Not to be had: false, the 12 s are waited. */
+    private static boolean bootedByAcc(){
+        try{Object s=Class.forName("com.hkmc.micom.ISystemService$Stub").getMethod("asInterface",IBinder.class).invoke(null,service("com.hkmc.micom.system"));
+            return ((Number)Class.forName("com.hkmc.micom.ISystemService").getMethod("getMicomBootMode").invoke(s)).intValue()==1;}
+        catch(Throwable e){return false;}}
+    private static IBinder service(String name) throws Exception {return (IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,name);}
     /** A request of ours is in flight (DtcReader waits for it to end before it sends its own). */
     static volatile boolean asking;
     /** Our last request that timed out: its reply, arriving late, is ours and not another tester's. */
@@ -56,8 +93,9 @@ public final class ObdLive {
         {EMS,0x22,0xED,0x1D},
         // exhaust gas temperature bank 1, the standard PID (01 7C, DPF temperature, got no answer on a diesel PD)
         {EMS,0x01,0x78}};
-    private static final long PROBE_FIRST=20000,PROBE_EVERY=300000;private static final int PROBE_ROUNDS=24;
-    private final List<String> coldProbe=new ArrayList<String>();
+    /** TEST obd probe: each of them once, read only (owner 12-23: no longer by itself 20 s into every start, when the values on
+     *  show are due too). */
+    static volatile boolean probeNow;
     private static final long REPLY_MS=300,SLOW_REPLY_MS=1200;   // a mode 01 PID is one frame; a mode 22 block (ED03 ~59 B, 01A4) is multi-frame and slower
     private final long[] dpfLogged=new long[256];
     /** Burst (sports drive): while the pedal is past half or the engine is past 4000 rpm, and 3 s after, ask the
@@ -77,8 +115,8 @@ public final class ObdLive {
     /** The live requests' tally for the diagnostics line; empty before the poller starts (or off the PD). */
     public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(System.currentTimeMillis()));
         if(passive>0)b.append(" | passive ").append(passive);
-        if(ACC.hold(System.currentTimeMillis()))b.append(" | acc hold ").append(ACC.acc());
-        if(listening(System.currentTimeMillis()))b.append(" | listen");
+        if(held())b.append(" | acc hold ").append(ACC.acc());
+        if(listening(System.currentTimeMillis()))b.append(" | listen ").append(sharedHeard).append('/').append(sharedSent);
         synchronized(RAW){if(!RAW.isEmpty()){java.util.List<String> keys=new java.util.ArrayList<String>(RAW.keySet());   // two raw blocks a line, in turn
             for(int i=0;i<Math.min(2,keys.size());i++){String k=keys.get((rawTurn+i)%keys.size());b.append(" | raw ").append(k).append(": ").append(RAW.get(k));}
             rawTurn+=2;}}
@@ -107,14 +145,15 @@ public final class ObdLive {
         for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
         synchronized(RAW){if(RAW.containsKey(k)||RAW.size()<8)RAW.put(k,b.toString());}
     }
-    /** Another tester on the engine (a DAG3 polls it nonstop and the engine then answers none of ours, 2026-11-07/08): three of
-     *  its replies within 10 s start a 30 s listen-only spell, renewed while they keep coming. */
+    /** Another tester on the engine: three of its replies within 10 s, and for 30 s after the last one ObdSchedule.shared decides
+     *  whether the engine is asked (a HUD: yes; a DAG3 polls it nonstop and it then answers none of ours, 2026-11-07/08: once in 10 s). */
     private static volatile long foreignLast,foreignAt=Long.MIN_VALUE/2;private static int foreignN;
     private static void noteForeign(int ecu){
         if(ecu!=EMS)return;long now=System.currentTimeMillis();
         if(now-foreignLast>10000)foreignN=0;foreignLast=now;if(++foreignN>=3)foreignAt=now;
     }
     static boolean listening(long now){return now-foreignAt<30000;}
+    private static volatile int sharedSent,sharedHeard;   // our engine requests while a tester was heard, and how many were answered
     /** The latest probe answer per request ("27 22ED03" -> "none" / "7F 22 31" / "62 ED 03 59B"), for the status line. */
     private static final java.util.Map<String,String> PROBED=new java.util.LinkedHashMap<String,String>();
     /** A positive reply that is not the answer to our request in flight: if it answers one of our requests, use it; else
@@ -126,7 +165,7 @@ public final class ObdLive {
         if(!own&&(p==null||p.key!=Telemetry.DID_E001))ObdSchedule.otherTesterAt=System.currentTimeMillis();   // not the N Mode feeder's oil ask
         if((r[0]&255)==0x7f)return;
         // The stock N Mode app's feeder asks E001 (oil) itself when it hears no one else ask it: its replies are not a tester
-        // holding the engine, so they do not count towards the listen-only spell (a DAG3 asks other blocks too).
+        // holding the engine, so they do not count towards listening (a DAG3 asks other blocks too).
         if(!own&&(p==null||p.key!=Telemetry.DID_E001))noteForeign(ecu);
         keepRaw(ecu,r);keepTcu(ecu,r);
         if(p!=null&&k!=null){byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);k.value(p.key,d);passive++;return;}
@@ -149,33 +188,35 @@ public final class ObdLive {
         // One miss used to end the polling for the drive: running stayed true, so start() did nothing more.
         IBinder svc=null;Binder listener=new Listener(),token=new Binder();
         while(running){
-            try{svc=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);if(svc!=null)call(svc,1,listener,token);}
+            try{svc=service(SERVICE);if(svc!=null)call(svc,1,listener,token);}
             catch(Throwable e){svc=null;}
             if(svc!=null)break;
             android.util.Log.i("VehicleDash","OBD service not ready, again in 30 s");nap(30000);
         }
         if(svc==null)return;   // stopped while waiting
-        long nextProbe=-1;int rounds=0;ObdSchedule sched=ObdSchedule.standard();current=sched;this.sink=sink;
+        ObdSchedule sched=ObdSchedule.standard();current=sched;this.sink=sink;
+        ObdSchedule.show(ObdSchedule.missing(null));   // 보이는 칸 먼저, whoever shows them: the floating window at boot has no screen change to say so (owner 12-23)
         try{
             while(running){
-                if(diagBusy||gate==null||!gate.open()||ACC.hold(System.currentTimeMillis())){nap(500);continue;}
+                if(diagBusy||gate==null||!gate.open()||held()){nap(500);continue;}
+                if(probeNow){probeNow=false;probe(svc);continue;}
                 sched.diesel=VehicleDash.profileNow().fuel==VehicleProfile.Fuel.DIESEL;
                 long now=System.currentTimeMillis();
-                if(nextProbe<0)nextProbe=now+PROBE_FIRST;
-                else if(now>=nextProbe&&rounds<PROBE_ROUNDS){probe(svc,++rounds);nextProbe=now+PROBE_EVERY;continue;}
                 float rpm=VehicleDash.now(0),ped=VehicleDash.now(9);
                 if(ped>=BURST_PEDAL||rpm>=BURST_RPM)burstUntil=now+BURST_HOLD;
                 if(now<burstUntil&&now>=nextBurst&&burstLines<BURST_MAX&&!listening(now)){burst(svc);long end=System.currentTimeMillis();nextBurst=end+Math.max(BURST_EVERY,2*(end-now));continue;}   // from its end, and two thirds of the time to the schedule: one burst takes longer than BURST_EVERY, so counted from its start the next was always due and nothing scheduled (clutch, oil, catalyst) was asked while driving hard
                 ObdSchedule.Poll p=sched.next(now);
                 if(p==null){long w=sched.untilNext(now);nap(w<0?1000:Math.min(w,500));continue;}
-                if(p.ecu==EMS&&listening(now)){sched.skip(p,now);continue;}   // another tester holds the engine: listen, ask the rest
+                boolean beside=p.ecu==EMS&&listening(now);   // another tester on the engine: ask it too, unless it leaves us no answer
+                if(beside){p=sched.shared(p,now);if(p==null)continue;sharedSent++;}
                 long sentAt=System.currentTimeMillis();
                 byte[] r=askRaw(svc,p.ecu,p.req,p.req[0]==0x01?REPLY_MS:SLOW_REPLY_MS);
                 long deadAt=ObdSchedule.deadAt;if(r!=null&&deadAt!=0){android.util.Log.i("VehicleDash","OBD replies back after "+(System.currentTimeMillis()-deadAt)/1000+" s");ObdSchedule.deadAt=0;}
-                if(sched.silent(r!=null)){   // nothing heard for a while (the engine restarted under a live app): register again
+                if(beside&&r!=null)sharedHeard++;
+                if(sched.silent(r!=null||listening(now))){   // nothing heard for a while, another tester's replies included: register again
                     if(ObdSchedule.deadAt==0)ObdSchedule.deadAt=sentAt;
                     try{call(svc,2,listener,token);}catch(Throwable e){}
-                    IBinder again=null;try{again=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);if(again!=null)call(again,1,listener,token);}catch(Throwable e){again=null;}
+                    IBinder again=null;try{again=service(SERVICE);if(again!=null)call(again,1,listener,token);}catch(Throwable e){again=null;}
                     if(again!=null)svc=again;
                     android.util.Log.i("VehicleDash","OBD "+ObdSchedule.SILENT_MAX+" requests unanswered: listener registered again"+(again!=null?"":" (service missing, kept the old one)")+", acc "+ACC.acc());}
                 boolean ok=positive(r,p.req);
@@ -206,8 +247,8 @@ public final class ObdLive {
         android.util.Log.i("VehicleDash","OBD "+String.format("%02X",p.key)+(ok?": "+b.toString().trim():": "+(r==null?"no reply":b.toString().trim())+" "+p.dropAfter()+"x, dropped"));
     }
     static boolean positive(byte[] r,byte[] req){return ObdSchedule.positive(r,req);}
-    /** One round of the mode 22 probe into the log: the whole reply in hex, a negative response code, or no reply. */
-    private void probe(IBinder svc,int round){
+    /** The probe into the log: the whole reply in hex, a negative response code, or no reply. */
+    private void probe(IBinder svc){
         for(int[] p:PROBE){
             if(!running||diagBusy)return;
             if(p[0]==EMS&&listening(System.currentTimeMillis()))continue;   // the engine is another tester's for now: keep the last answer
@@ -217,14 +258,12 @@ public final class ObdLive {
             if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
             StringBuilder q=new StringBuilder();for(int i=1;i<p.length;i++)q.append(String.format(i==2?" %02X":"%02X",p[i]));
             String what=String.format("ecu %02X ",p[0])+q+": "+(r==null?"no reply":b.toString().trim()+" ("+r.length+" B)");
-            android.util.Log.i("VehicleDash","OBD probe round "+round+" "+what);
-            if(round==1)coldProbe.add(what);
+            android.util.Log.i("VehicleDash","OBD probe "+what);
             StringBuilder k=new StringBuilder(String.format("%02X ",p[0]));for(int i=1;i<p.length;i++)k.append(String.format("%02X",p[i]));
             StringBuilder v=new StringBuilder();if(r==null)v.append("none");else{for(int i=0;i<Math.min(3,r.length);i++)v.append(i==0?"":" ").append(String.format("%02X",r[i]&255));if(r[0]!=0x7f)v.append(' ').append(r.length).append('B');}
             synchronized(PROBED){PROBED.put(k.toString(),v.toString());}
             nap(ObdSchedule.gapAfter(r==null?0:r.length));   // the probe keeps to the same budget (its replies run to 104 B)
         }
-        if(round>1)for(String s:coldProbe)android.util.Log.i("VehicleDash","OBD probe round 1 again "+s);
     }
     private void burst(IBinder svc){
         int n=burstStep++%10==0?3:2;
@@ -239,8 +278,17 @@ public final class ObdLive {
     }
     private void nap(long ms){try{Thread.sleep(ms);}catch(InterruptedException e){}}
 
-    /** One request; the positive reply, the negative one (7F sid code), or null on a timeout. */
+    /** One request; the positive reply, the negative one (7F sid code), or null on a timeout or while the gate is shut (held). */
     private byte[] askRaw(IBinder svc,int ecu,byte[] req,long waitMs){
+        if(held())return null;
+        long on=ACC.on(),at=SystemClock.elapsedRealtime();byte[] r=send(svc,ecu,req,waitMs);
+        if(on!=told){told=on;boolean boot=on==ObdSchedule.AccHold.BOOT_ON_MS;   // whether the micom passes us replies this time: decided by the first request after ACC on
+            StringBuilder q=new StringBuilder();for(int i=1;i<req.length;i++)q.append(String.format("%02X",req[i]&255));
+            android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"OBD first ask %.1f s after %s: %s %s",(boot?at:at-on)/1000f,boot?"boot":"acc on",q,r==null?"none":"answered"));}
+        return r;
+    }
+    private static long told=-1;   // the ACC on (AccHold.on) whose first request is in the log
+    private byte[] send(IBinder svc,int ecu,byte[] req,long waitMs){
         int sid=req[0]&255;
         synchronized(lock){replies.clear();expectEcu=ecu;}
         asking=true;
@@ -281,8 +329,8 @@ public final class ObdLive {
             if(code==3){
                 int rcv=data.readByte()&255;data.readByte();int fl=data.readByte()&255;
                 byte[] d=data.createByteArray();
-                if(rcv==0xc7&&(fl&0x80)==0x80&&(fl&0x7f)==0x2f&&d!=null){   // the micom's transmission status (ObdSchedule.AccHold)
-                    ACC.micomStatus(System.currentTimeMillis());StringBuilder x=new StringBuilder();for(byte b:d)x.append(String.format("%02X",b&255));
+                if(rcv==0xc7&&(fl&0x80)==0x80&&(fl&0x7f)==0x2f&&d!=null){   // the micom took us for an outside tester (ObdSchedule.AccHold): only logged, nothing brings the replies back
+                    StringBuilder x=new StringBuilder();for(byte b:d)x.append(String.format("%02X",b&255));
                     android.util.Log.i("VehicleDash","OBD micom status 2F: "+x+", acc "+ACC.acc()+(asking?", asking":""));}
                 if(rcv==0xc7&&(fl&0x80)!=0&&d!=null){int k=fl&0x7f;boolean mine,asking;
                     synchronized(lock){mine=k==expectEcu;asking=expectEcu>=0;if(mine){replies.add(d);lock.notifyAll();}}

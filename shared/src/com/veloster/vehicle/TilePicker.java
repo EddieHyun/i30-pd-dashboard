@@ -35,6 +35,15 @@ final class TilePicker {
                 group(title,p,tiles,reset,current,gs[w-top],pick);
             }}).setNegativeButton(UiText.t("닫기"),null));
     }
+    /** 트리플 게이지: one short list, the values with a dial scale (Tiles.dials), after the line that puts the default back. */
+    void dials(String title,VehicleProfile p,int current,final Pick pick){
+        final int[] ss=Tiles.dials(p);int at=-1;String[] names=new String[ss.length+1];names[0]=UiText.t("기본값으로 되돌리기");
+        CarEngine.CarState st=CarEngine.state;Telemetry.Sample[] now=st==null?null:st.samples;
+        for(int i=0;i<ss.length;i++){names[i+1]=UiText.t(Tiles.label(ss[i]))+now(now,ss[i]);if(ss[i]==current)at=i+1;}
+        show(new Win(activity).setTitle(title)
+            .setSingleChoiceItems(names,at,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){pick.pick(w==0?-1:ss[w-1]);dismiss();}})
+            .setNegativeButton(UiText.t("닫기"),null));
+    }
     /** "  · 35 °C" for a reading the car has now, "" for none (a bundle, a statistic, no value yet). */
     static String now(Telemetry.Sample[] q,int s){
         if(q==null||s<0||s>=q.length||s>=Telemetry.UNITS.length||q[s]==null||!q[s].valid||Float.isNaN(q[s].value))return "";

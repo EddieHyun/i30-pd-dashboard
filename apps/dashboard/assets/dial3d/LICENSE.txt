@@ -1,0 +1,2 @@
+The classic 3D dial: our own 3D shapes, materials and lights, rendered with Blender. No outside model, photo or logo.
+Source: scripts/classic_dial_render.py, scripts/classic_dial_pack.py. Under this repository's licence, as its code.
