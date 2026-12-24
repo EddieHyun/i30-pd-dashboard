@@ -55,6 +55,7 @@ final class RetroCluster extends ClusterKit {
             round(c,323,466,477,483,7,0xf5090b0d);
             line(c,332,466,468,466,1,0xff52575a);
             for(int i=0;i<COUNT;i++)dot(c,400+(i-(COUNT-1)*.5f)*12,474,i==style?3:2.3f,i==style?0xffe9f4f2:0xff49575d);
+            for(int i=0;i<COUNT;i++)if(i!=style&&NewMarks.look(ClusterPicker.RETRO8,i)){p.setStyle(Paint.Style.FILL);p.setColor(Look.accent());c.drawCircle(400+(i-(COUNT-1)*.5f)*12,474,2.8f,p);NewMarks.draw(c,p,480+NewMarks.W,474,1);}
             bold(c,"‹",338,479,15,0xff98a6a8,Paint.Align.CENTER);
             bold(c,"›",462,479,15,0xff98a6a8,Paint.Align.CENTER);
         }

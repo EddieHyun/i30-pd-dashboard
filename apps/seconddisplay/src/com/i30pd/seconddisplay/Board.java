@@ -11,6 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.NewMarks;
 import com.veloster.vehicle.PageGrid;
 import com.veloster.vehicle.PitRenderer;
 import com.veloster.vehicle.SpareCell;
@@ -245,6 +246,7 @@ final class Board extends View {
         fade.look(w,h,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
         if(listOpen&&entering())renderer(a.current().screen).cancelEntry();   // ☷ over the page: no entrance under it (the car's picker too)
         boolean oneOff=entering()||introAt==0;   // the entrance's and the first frames are not the page's cost (12-18, as the car's drawCost)
+        {Pages.Page pg=a.current();int s=pg.type==Pages.DASH?pg.screen:-1;NewMarks.tick(s,PitRenderer.look(s),listOpen,false,-1,0);if(NewMarks.dirty)post(a.newSave);}
         long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog&&!oneOff){long d=System.nanoTime()-t0;drawNs+=d;measured++;drawMax=Math.max(drawMax,d);}
         if(introAt==0)introAt=now;
         if(now-introAt<INTRO_MS&&PitRenderer.screenFx)intro(c,w,h,(now-introAt)/(float)INTRO_MS);else introR=null;
@@ -313,6 +315,7 @@ final class Board extends View {
             for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,a.portrait);   // placed as it would show (peek), its preview too
                 if(a.peek!=null&&a.peek.type==o.type&&a.peek.screen==o.screen)pk=i;}
             thumbWant=null;if(thumbCache.look(com.veloster.vehicle.Theme.current(),com.veloster.vehicle.CarPaint.index(),com.veloster.i18n.UiText.language()))thumbDisk();
+            {boolean[] fresh=new boolean[n.length+1+on.length];for(int i=0;i<fresh.length;i++){Pages.Page o=i<n.length?l.get(i):i>n.length?others.get(i-n.length-1):null;fresh[i]=o!=null&&o.type==Pages.DASH&&NewMarks.tile(o.screen);}PageGrid.fresh=fresh;}
             PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll,listEdit,off,listEdit&&listDragging?listDrag:-1,dragX,dragY,thumbs);c.restore();
             if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}   // turned, or a page added: no further than the end
             if(thumbWant!=null&&!touching&&listFling.isFinished()){if(listAt==0)listAt=now;long t1=System.nanoTime();makeThumb(thumbWant,w,h,now);   // one preview a frame (as the dashboard's screen list), none while scrolled: the next frame shows it and asks for the next
@@ -371,14 +374,14 @@ final class Board extends View {
         if(!a.fresh()){List<Map<String,Double>> d=demo();
             if(fake==null||now-fakeAt>40000){if(fake==null)fake=new Telemetry();com.veloster.vehicle.RemoteState.fill(fake,d,500,now);fakeAt=now;}   // fresh again before its values go stale (60 s)
             fakeVals=d.isEmpty()?null:d.get(d.size()-1);}
-        shooting=true;
+        shooting=true;NewMarks.quiet=true;
         try{c.scale(s[0]/(float)w,s[1]/(h-b));c.translate(0,-b);c.clipRect(0,b,w,h);
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
             thumbCache.put(thumbWantKey,bm);writeThumb(thumbWantKey,bm);}
         catch(NotYet e){neonWait=thumbWantKey;bm.recycle();}   // 네온 드라이브 drawn on its own thread: the next tiles go on
         catch(RuntimeException e){android.util.Log.w(MainActivity.TAG,"preview",e);thumbCache.put(thumbWantKey,bm);}   // kept as far as it drew: not tried again every frame
-        finally{shooting=sh;fakeVals=null;cutNow=cn;cutTop=ct;pic=pp;recKey=rk;recLines=rl;recAt=ra;recDirty=rd;thumbK=1;spareKey=0;
+        finally{shooting=sh;NewMarks.quiet=false;fakeVals=null;cutNow=cn;cutTop=ct;pic=pp;recKey=rk;recLines=rl;recAt=ra;recDirty=rd;thumbK=1;spareKey=0;
             Pages.Page cur=a.current();for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(cur.type!=Pages.DASH||e.getKey()!=cur.screen)e.getValue().trim();
             for(PitRenderer r:spareR)r.trim();}
     }
@@ -504,6 +507,8 @@ final class Board extends View {
     private void lookOverlay(Canvas c,int w,int h){
         p.setStyle(Paint.Style.FILL);
         if(lkDots>1)for(int i=0;i<lkDots;i++){p.setColor(i==lkDot?com.veloster.vehicle.Look.TEXT2:com.veloster.vehicle.Look.S3);c.drawCircle(w/2f+(i-(lkDots-1)/2f)*11*dp,h-7*dp,(i==lkDot?3f:2.4f)*dp,p);}
+        if(lkDots>1){int s=a.current().screen;for(int i=0;i<lkDots;i++)if(i!=lkDot&&NewMarks.look(s,PitRenderer.lookAt(s,i))){p.setStyle(Paint.Style.FILL);p.setColor(com.veloster.vehicle.Look.accent());c.drawCircle(w/2f+(i-(lkDots-1)/2f)*11*dp,h-7*dp,3*dp,p);
+            NewMarks.draw(c,p,w/2f+(lkDots-1)*5.5f*dp+(9+NewMarks.W)*dp,h-7*dp,dp);}}
         if(lkBand==null)return;
         p.setTypeface(Typeface.DEFAULT);p.setTextSize(15*dp);p.setTextAlign(Paint.Align.CENTER);
         float bw=p.measureText(lkBand)+32*dp,top=10*dp,bh=34*dp;r.set(w/2f-bw/2,top,w/2f+bw/2,top+bh);

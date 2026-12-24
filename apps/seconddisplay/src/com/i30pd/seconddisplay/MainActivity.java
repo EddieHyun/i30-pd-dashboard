@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
         up=true;live=this;com.veloster.vehicle.PitRenderer.onPhone();
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
-        prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
+        prefs=getSharedPreferences("sd",0);newLoad();edits.load(prefs.getString("edits",null));
         dynoIn();com.veloster.vehicle.VirtualDyno.changed=new Runnable(){public void run(){runOnUiThread(new Runnable(){public void run(){dynoPin();}});}};   // 휠 다이노 tab's [기준으로] on the phone: sent to the car
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
             if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simtacho"))SimCar.put("tacho_style",getIntent().getIntExtra("simtacho",0));if(getIntent().hasExtra("simtheme"))SimCar.put("theme",getIntent().getStringExtra("simtheme"));simLook(getIntent());DemoDrive.scene(getIntent().getStringExtra("simscene"));if(getIntent().hasExtra("simcoins"))SimCar.put("eco_coins",getIntent().getBooleanExtra("simcoins",false));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
@@ -152,6 +152,13 @@ public final class MainActivity extends Activity {
         {final int ct=in.getIntExtra("crashtest",-1);   // --ei crashtest S: an uncaught exception S seconds in (the test path: the crash record and the next start's notice)
             if(ct>=0)new Thread("crash-test"){public void run(){SystemClock.sleep(ct*1000L);throw new IllegalStateException("crashtest 5C:AB:12:34:56:78 010-1234-5678 someone@example.com");}}.start();}
     }
+    /** NEW 표시 (NewMarks), the phone's own: read before this start writes anything (report_added: it ran here before). */
+    private void newLoad(){
+        long at=0;try{at=getPackageManager().getPackageInfo(getPackageName(),0).lastUpdateTime;}catch(Exception e){/* no update counted */}
+        com.veloster.vehicle.NewMarks.load(prefs.getString(com.veloster.vehicle.NewMarks.KEY,null),prefs.contains("news_seen")||prefs.contains("report_added"),prefs.getString("news_seen",null),null,at,(int)(System.currentTimeMillis()/86400000L),true);newSave.run();
+    }
+    final Runnable newSave=new Runnable(){public void run(){if(!com.veloster.vehicle.NewMarks.dirty)return;com.veloster.vehicle.NewMarks.dirty=false;
+        prefs.edit().putString(com.veloster.vehicle.NewMarks.KEY,com.veloster.vehicle.NewMarks.state()).apply();}};
     /** Left before anything was set up (the report screen took this start): onDestroy has nothing to undo. */
     private boolean bare;
     /** A receiver for system broadcasts only (battery, network, Bluetooth). Android 13+ wants the export said; exported,

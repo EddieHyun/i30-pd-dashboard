@@ -223,6 +223,8 @@ public final class PitRenderer {
     private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look"};   // cassette_needles (0 music, 1 pedal and boost): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
     /** The setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
     public static String lookKey(int s){for(int i=0;i<LOOK_SCREENS.length;i++)if(LOOK_SCREENS[i]==s)return LOOK_KEYS[i];return null;}
+    /** The number look(s) gives for screen s's look dot i (클래식: its kept numbers are not in the dots' order). */
+    public static int lookAt(int s,int i){return s==ClusterPicker.CLASSIC?i<ClusterRenderer.CLASSIC_IDS.length?ClusterRenderer.CLASSIC_IDS[i]:-1:i;}
     /** The look or tab screen s shows now (에코: its left panel, for the phone's previews). */
     public static int look(int s){
         switch(s){case ClusterPicker.TACHO:return tachoStyle();case ClusterPicker.RETRO8:return retroStyle();case ClusterPicker.ANALOG:return AnalogCluster.style;
@@ -569,6 +571,7 @@ public final class PitRenderer {
         }
         cellRect.set(0,52,800,480);c.drawBitmap(backdrop,null,cellRect,null);
         if(editing&&settingsCat!=SettingsLayout.DONE&&SettingsLayout.shown(settingsCat)){boolean was=b(true);try{catCell(c,settingsCat,true);}finally{bBack(was);}}
+        if(editing)for(int i=0;i<SettingsLayout.CATS.length;i++)if(i!=settingsCat&&NewMarks.cat(i))NewMarks.draw(c,paint,SettingsLayout.CAT_L+SettingsLayout.CAT_W+4,SettingsLayout.catTop(i)+SettingsLayout.CAT_H/2,1);   // live, not in the backdrop: one that goes would bake the page under it again
     }
     // Page background and header strip, painted into two bitmaps and repainted only when they change. On Android 4.2's
     // GPU renderer each drawPath (every chamfered tab and its outline: ~50 a frame) is rasterised on the UI thread every
@@ -623,7 +626,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -636,12 +639,13 @@ public final class PitRenderer {
             drawClock(h);
             h.save();h.clipRect(header.visL(),0,header.visR(),52);   // the tabs stop short of an arrow's zone (owner 12-10: the ◀ sat on the current tab)
             for(int i=0;i<header.count();i++)if(header.shown(i)){String nm=UiText.t(ClusterPicker.NAMES[header.screenAt(i)]);float x=header.x(i),w=header.width(i);
-                if(bOn)headTab(h,nm,x,w,i==curTab);else button(h,nm,x,HeaderTabs.TOP,w,HeaderTabs.H,i==curTab,BLUE);}
+                if(bOn)headTab(h,nm,x,w,i==curTab);else button(h,nm,x,HeaderTabs.TOP,w,HeaderTabs.H,i==curTab,BLUE);if(i!=curTab&&NewMarks.tab(header.screenAt(i)))NewMarks.draw(h,paint,x+w,8f,1);}
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
             if(chip!=null)drawChip(h,chip);
             listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
+            if(!listOn&&NewMarks.list())NewMarks.draw(h,paint,HeaderTabs.LIST_L+HeaderTabs.GEAR_W+1,8f,1);if(!gearOn&&NewMarks.gear())NewMarks.draw(h,paint,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W+1,8f,1);
             }finally{bBack(wasB);}
             headKey=k;headVersion++;
         }
@@ -707,7 +711,7 @@ public final class PitRenderer {
                 String nm=UiText.t(ClusterPicker.NAMES[s]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);float nw=NumText.width(nm,paint);
                 text(c,nm,l+12,t+h*0.47f,nw>w-24?17*(w-24)/nw:17,on?WHITE:WHITE,true);
                 String d=UiText.t(ClusterPicker.DESC[s]);paint.setTextSize(11);paint.setTypeface(Typeface.DEFAULT);float dw=NumText.width(d,paint);
-                text(c,d,l+12,t+h-12,dw>w-20?11*(w-20)/dw:11,0xff566068,false);continue;}
+                text(c,d,l+12,t+h-12,dw>w-20?11*(w-20)/dw:11,0xff566068,false);if(NewMarks.tile(s))NewMarks.draw(c,paint,l+w-8,t,1);continue;}
             box(c,l,t,l+w,t+h,s==cur?0xff1c303b:own?OWN_TILE:0xff101315);
             if(ClusterPicker.starred(order,fav,s))star(c,l+w-12,t+12,6.5f,STAR);
             if(s==cur){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
@@ -734,7 +738,8 @@ public final class PitRenderer {
     private void catCell(Canvas c,int i,boolean on){
         float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);
         if(bOn){if(on){round(c,l,t+1,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H-1,Look.R_BTN,Look.S3);paint.setColor(T(BLUE));c.drawCircle(l+11,t+SettingsLayout.CAT_H/2,3.5f,paint);}   // B: the open one a lit face with an accent dot
-            text(c,UiText.t(SettingsLayout.CATS[i]),l+(on?22:16),t+SettingsLayout.CAT_H/2+7,18,on?WHITE:MUTED,on);return;}
+            boolean fresh=!on&&NewMarks.cat(i);String cn=UiText.t(SettingsLayout.CATS[i]);float cs=18;if(fresh){paint.setTypeface(android.graphics.Typeface.DEFAULT);paint.setTextSize(18);cs=Math.min(18,18*(SettingsLayout.CAT_W-16-NewMarks.W)/paint.measureText(cn));}   // room for its NEW (settingsBackdrop draws that live)
+            text(c,cn,l+(on?22:16),t+SettingsLayout.CAT_H/2+7,cs,on?WHITE:MUTED,on);return;}
         box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,on?0xff1c303b:0xff101315);
         if(on)box(c,l,t,l+4,t+SettingsLayout.CAT_H,BLUE);
         text(c,UiText.t(SettingsLayout.CATS[i]),l+16,t+SettingsLayout.CAT_H/2+7,18,on?BLUE:WHITE,true);
@@ -905,6 +910,7 @@ public final class PitRenderer {
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices
                 else text(c,UiText.t(sub),tx,t+h/2+17,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
+            if(t+h>SettingsLayout.TOP&&t<SettingsLayout.BOTTOM&&NewMarks.row(cat,i)){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(ns);NewMarks.draw(c,paint,tx+NumText.width(UiText.t(name),paint)+8+NewMarks.W,sub==null?t+h/2+.5f:t+h/2-9,1);}
             if(step){
                 float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too

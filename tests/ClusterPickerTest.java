@@ -171,6 +171,21 @@ public final class ClusterPickerTest {
          int[] o4=ClusterPicker.defaultOrder();check(ClusterPicker.joinNew(o4,0,7,ClusterPicker.ALL&~(1L<<o4[2]))==7,"a new screen already a favourite stays");
          int[] o5=ClusterPicker.validOrder(java.util.Arrays.copyOf(ClusterPicker.defaultOrder(),ClusterPicker.LISTED-1));   // the order saved by the build before 트리플 게이지 (40)
          if(P==1)check(ClusterPicker.TRIPLE==40&&ClusterPicker.NAMES[40].equals("트리플 게이지")&&!ClusterPicker.own(40)&&o5[o5.length-1]==40&&ClusterPicker.joinNew(o5,0,7,ClusterPicker.ALL&~(1L<<40))==8&&o5[7]==40&&o5[6]==ClusterPicker.defaultOrder()[6],"트리플 게이지: after a saved order, then the last tab once");}
+        // N앰프 and 트리플 게이지 for an install without cluster_known (v1.35.8 and older; owner 12-24): its order names 0..38 only.
+        if(P==1){int NA=ClusterPicker.NAMP,TR=ClusterPicker.TRIPLE,n=0;int[] full=ClusterPicker.defaultOrder(),old=new int[ClusterPicker.LISTED-2];
+         for(int i=full.length-1;i>=0;i--)if(full[i]<NA)old[n++]=full[i];   // an owner's own order
+         check(n==old.length,"v1.35.8 had every screen but the two");
+         check((ClusterPicker.ALL&~ClusterPicker.known(null,old))==((1L<<NA)|(1L<<TR)),"no record: just the two are new");
+         check(ClusterPicker.joinNew(ClusterPicker.validOrder(old),0,5,ClusterPicker.ALL)==5,"(what it did before: counted as known, no tab)");
+         long off=1L<<old[1];int[] o=ClusterPicker.validOrder(old);int f=ClusterPicker.joinNew(o,off,5,ClusterPicker.known(null,old));int[] tabs=ClusterPicker.tabs(o,off,f,-1);
+         check(f==7&&tabs.length==6&&tabs[4]==NA&&tabs[5]==TR,"the two at the end of the tabs, the switched-off one still off");
+         check(java.util.Arrays.equals(java.util.Arrays.copyOf(o,5),java.util.Arrays.copyOf(old,5))&&java.util.Arrays.equals(java.util.Arrays.copyOfRange(o,7,o.length),java.util.Arrays.copyOfRange(old,5,old.length)),"the owner's order stays, above and below the line");
+         int[] again=o.clone();check(ClusterPicker.joinNew(again,off,f,ClusterPicker.known(ClusterPicker.ALL,o))==f&&java.util.Arrays.equals(again,o),"the next start: nothing joins twice");
+         int[] down=new int[o.length];int k=0;for(int s:o)if(s!=TR)down[k++]=s;down[k]=TR;   // the owner takes 트리플 게이지 off the tabs
+         check(ClusterPicker.joinNew(down,off,6,ClusterPicker.known(ClusterPicker.ALL,down))==6&&ClusterPicker.joinNew(down,off,6,ClusterPicker.known(null,down))==6,"taken off the tabs: no update brings it back");
+         check(ClusterPicker.joinNew(o.clone(),off|(1L<<NA),f,ClusterPicker.known(null,o))==f,"switched off: stays off");
+         int[] r=ClusterPicker.validOrder(old);check(ClusterPicker.joinNew(r,0,5,ClusterPicker.known(ClusterPicker.ALL,old))==7,"old settings put back into this build: they join as in an update");
+         check(ClusterPicker.known(null,null)==ClusterPicker.ALL,"no order saved: the default order has them, nothing joins");}
         System.out.println("PASS "+checks+" cluster picker checks");
     }
 }

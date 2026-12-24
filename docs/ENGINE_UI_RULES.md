@@ -172,6 +172,10 @@
 - 어기면: `release.py stable`(맨 위가 그 버전이 아님) · `release.py test`(맨 위가 지금 `test`의 APK와 같음, 사용자에게 바뀐 게 없는 재빌드는 `--same-changes`) · `build.py seconddisplay`(맨 위가 매니페스트 versionName이 아님)가 빌드 전에 멈춘다.
 - main에는 정식에 실제로 들어간 것만 `[car vX.Y.Z]` 한 묶음으로.
 - 확인: `python scripts/changes.py`, `ChangesTest`.
+**5-5. 새 화면·모습·설정 줄을 넣으면 [`NewMarks.TABLE`](../shared/src/com/veloster/vehicle/NewMarks.java) 맨 위에 한 줄을 더한다**(owner 12-24). 종류, 번호 둘, 처음 들어간 차 버전(`1224j`)과 폰 버전(`2.34`, 없으면 `null`).
+- 왜: 업데이트한 사람에게만 그 자리(탭·☷·⚙·모습 점·설정 분류와 줄)에 NEW 표시가 한 번 붙는다. 처음 설치한 사람과 이미 그 버전을 쓰던 사람에게는 안 붙는다.
+- 줄의 번호는 저장되므로 바꾸지 않는다. 20줄이 넘으면 맨 아래(가장 오래된 것)부터 뺀다. 사라지는 규칙은 `NewMarks` 머리말.
+- 어기면: `NewMarksTest`가 빠진 화면·모습·줄 이름을 적고 실패한다. 시험 속 기준 숫자(`LOOKS`·`ROWS`)를 올려서 넘기지 않는다.
 
 ## 6. 검증
 

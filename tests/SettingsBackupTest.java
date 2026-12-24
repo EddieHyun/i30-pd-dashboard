@@ -39,14 +39,14 @@ public final class SettingsBackupTest {
         ui.put("theme","n \"quoted\" \\ 한글\t");ui.put("cluster_order","3,1,2");ui.put("float_shape",1);ui.put("float_hide_button",true);
         ui.put("float_x_1",120);ui.put("torque_unit",1);ui.put("rpm_step",50);ui.put("shift_beep",true);ui.put("speed_chime_kmh",105);
         ui.put("header_logo","i30N");ui.put("eco_price_0",1689);
-        ui.put("power_curve","LEARNED");ui.put("maint_log","oil");ui.put("speed_cal_ratio",0.97f);ui.put("backup_asked",true);ui.put("usb_debug_at_boot",true);ui.put("dpf_regen_end_odo",1234f);
+        ui.put("power_curve","LEARNED");ui.put("maint_log","oil");ui.put("speed_cal_ratio",0.97f);ui.put("backup_asked",true);ui.put("usb_debug_at_boot",true);ui.put("dpf_regen_end_odo",1234f);ui.put("new_marks","1|2|s40.0|s40.0:1:0:0");
         cur.put("pit_vehicle_ui",ui);
         Map<String,Object> rec=new TreeMap<String,Object>();rec.put("run_0","5.36@2026-11-21");cur.put("pit_vehicle_records",rec);
         Map<String,Object> neon=new TreeMap<String,Object>();neon.put("hud",false);neon.put("lat",37.5f);neon.put("lon",127f);cur.put("neon_drive",neon);
         Map<String,Object> c3=new TreeMap<String,Object>();c3.put("yaw",1f);c3.put("scene",2);cur.put("car3d",c3);
         String json=SettingsBackup.toJson("1.27.2","2026-12-06 10:00",cur);
         check(json.contains("\"version\": \"1.27.2\"")&&json.contains("\"rpm_step\": 50")&&json.contains("\"yaw\": 1.0"),"readable, with the version: "+json);
-        for(String out:new String[]{"LEARNED","maint_log","speed_cal","backup_asked","usb_debug_at_boot","dpf_regen","run_0","\"lat\""})check(!json.contains(out),"not exported: "+out);
+        for(String out:new String[]{"LEARNED","maint_log","speed_cal","backup_asked","usb_debug_at_boot","dpf_regen","new_marks","run_0","\"lat\""})check(!json.contains(out),"not exported: "+out);
         Map<String,Object> parsed=SettingsBackup.parseJson(json);
         check(SettingsBackup.version(parsed).equals("1.27.2"),"version read");
         // the round trip onto the same unit: nothing changes
@@ -54,10 +54,11 @@ public final class SettingsBackupTest {
         check(SettingsBackup.changes(cur,same).isEmpty(),"exported then imported here changes nothing: "+SettingsBackup.changes(cur,same)+" "+same);
         // onto a unit set differently: the settings come over, its records and learned values stay
         Map<String,Map<String,Object>> other=new TreeMap<String,Map<String,Object>>();
-        Map<String,Object> ou=new TreeMap<String,Object>();ou.put("theme","red");ou.put("float_shape",0);ou.put("float_hide_button",false);ou.put("power_curve","MINE");ou.put("maint_log","mine");ou.put("fx_vol",30);ou.put("eco_price_0",1500);
+        Map<String,Object> ou=new TreeMap<String,Object>();ou.put("theme","red");ou.put("float_shape",0);ou.put("float_hide_button",false);ou.put("power_curve","MINE");ou.put("maint_log","mine");ou.put("fx_vol",30);ou.put("new_marks","mine");ou.put("eco_price_0",1500);
         other.put("pit_vehicle_ui",ou);Map<String,Object> oc=new TreeMap<String,Object>();oc.put("yaw",2f);other.put("car3d",oc);other.put("pit_vehicle_records",new TreeMap<String,Object>(rec));
         Map<String,Map<String,Object>> after=SettingsBackup.imported(parsed,other);Map<String,Object> au=after.get("pit_vehicle_ui");
         check(au.get("theme").equals(ui.get("theme"))&&au.get("rpm_step").equals(50)&&au.get("torque_unit").equals(1)&&au.get("float_shape").equals(1)&&au.get("float_hide_button").equals(true),"settings over: "+au);
+        check("mine".equals(au.get("new_marks")),"NEW 표시: what this unit has opened stays its own");
         check(au.get("power_curve").equals("MINE")&&au.get("maint_log").equals("mine")&&!after.containsKey("pit_vehicle_records"),"learned curve, 정비 and records stay");
         check(!au.containsKey("fx_vol"),"a key the file lacks goes back to its default");
         check(au.get("eco_price_0").equals(1689)&&after.get("car3d").get("yaw") instanceof Float,"an int stays an int, a float a float");

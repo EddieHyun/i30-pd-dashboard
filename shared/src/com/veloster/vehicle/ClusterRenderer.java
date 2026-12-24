@@ -91,7 +91,7 @@ public final class ClusterRenderer {
         k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT_BOLD);k=k*31+accent();
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++){int sig=Tiles.signal(Tiles.CLASSIC,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
         int[] cs={BG,PANEL,LINE,TRACK,MUTED,WHITE};for(int x:cs)k=k*31+col(x);
-        return (k*31+validClassic(classic))*31+(split?1:0);
+        return (k*31+validClassic(classic))*31+(split?1:0)+(NewMarks.look(ClusterPicker.CLASSIC,4)?2:0);
     }
     public void draw(Canvas c,int layout,Telemetry.Sample[] samples,long frameTime,DriveStats stats,VehicleProfile profile,Telemetry model,MediaState.Snapshot music){
         s=samples;now=frameTime;st=stats;if(profile!=null)prof=profile;
@@ -123,7 +123,8 @@ public final class ClusterRenderer {
         if(lp())bigItalic(c,fmt("%.0f",v(7)),335,170,34,hero,Paint.Align.CENTER);if(sp())text(c,"km/h",335,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         if(lp())bigItalic(c,fmt("%.0f",RpmText.step(v(0))),465,170,34,WHITE,Paint.Align.CENTER);if(sp())text(c,"rpm",465,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         }else if(lk==3)digitalCentre(c,hero);else if(lk>=4)solidCentre(c,hero);else dialCentre(c,hero);
-        if(sp())for(int i=0;i<CLASSIC_NAMES.length;i++){p.setStyle(Paint.Style.FILL);p.setColor(col(CLASSIC_IDS[i]==lk?0xff8a949a:0xff23282b));c.drawCircle(400+(i-(CLASSIC_NAMES.length-1)/2f)*12,133,2.4f,p);}   // which look; a tap steps them
+        if(sp())for(int i=0;i<CLASSIC_NAMES.length;i++){p.setStyle(Paint.Style.FILL);p.setColor(col(CLASSIC_IDS[i]==lk?0xff8a949a:0xff23282b));c.drawCircle(400+(i-(CLASSIC_NAMES.length-1)/2f)*12,133,2.4f,p);
+            if(CLASSIC_IDS[i]!=lk&&NewMarks.look(ClusterPicker.CLASSIC,CLASSIC_IDS[i])){p.setColor(Look.accent());c.drawCircle(400+(i-(CLASSIC_NAMES.length-1)/2f)*12,133,2.8f,p);NewMarks.draw(c,p,400+(CLASSIC_NAMES.length-1)*6+10+NewMarks.W,133,1);}}   // which look; a tap steps them
         if(!lp()){bottomStill(c);return;}
         if(lk==0){
         gearNumeral(c,400,350,180,hero);

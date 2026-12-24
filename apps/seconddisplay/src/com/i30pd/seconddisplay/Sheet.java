@@ -115,8 +115,14 @@ public final class Sheet {
     }
     /** A note line (ⓘ · ): no button of its own, unless the caller gives it one (설정's 'ⓘ 부족' asks again). */
     static boolean note(String s){return s.startsWith("ⓘ ")||s.startsWith("· ");}
+    /** NEW (NewMarks) beside the next row's name. */
+    boolean fresh;
+    LinearLayout.LayoutParams mk(){LinearLayout.LayoutParams m=new LinearLayout.LayoutParams(px(com.veloster.vehicle.NewMarks.W*1.1f),px(16));m.leftMargin=px(8);return m;}
+    final class Mark extends View{final android.graphics.Paint q=new android.graphics.Paint(1);Mark(){super(a);}
+        @Override protected void onDraw(android.graphics.Canvas c){com.veloster.vehicle.NewMarks.draw(c,q,getWidth(),getHeight()/2f,getWidth()/com.veloster.vehicle.NewMarks.W);}}
     /** One row: a heading, a note, or a box with the name left and its value right (also the 설정 screen's rows). */
     View row(String s,View.OnClickListener tap,boolean first){
+        boolean fresh=this.fresh;this.fresh=false;
         if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));h.setTag(ROW);return h;}
         boolean note=note(s);
         boolean off=s.startsWith("⊘ ");if(off){s=s.substring(2);tap=null;}   // owner 12-10: no car, no send that looks sent
@@ -129,7 +135,7 @@ public final class Sheet {
         boolean lit=on||"켬".equals(value);
         LinearLayout r=new LinearLayout(a);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);r.setMinimumHeight(px(note?32:48));
         r.setPadding(px(note?2:14),px(6),px(14),px(6));
-        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:warn?ApplyBar.AMBER:WHITE,!note&&on);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));   // B: the name regular, the chosen one bold
+        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:warn?ApplyBar.AMBER:WHITE,!note&&on);n.setLineSpacing(px(2),1);if(fresh){r.addView(n,new LinearLayout.LayoutParams(-2,-2));r.addView(new Mark(),mk());r.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));}else r.addView(n,new LinearLayout.LayoutParams(0,-2,1));   // B: the name regular, the chosen one bold
         int nl=n.getText().toString().indexOf('\n');   // a second line under the name (설정 → 업데이트's kept builds: date · size): small, muted
         if(nl>0){android.text.SpannableString sp=new android.text.SpannableString(n.getText());sp.setSpan(new android.text.style.ForegroundColorSpan(col(MUTED)),nl,sp.length(),0);sp.setSpan(new android.text.style.RelativeSizeSpan(0.82f),nl,sp.length(),0);n.setText(sp);}
         if("켬".equals(value)||"끔".equals(value)){Switch w=new Switch("켬".equals(value));LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(px(44),px(24));sl.leftMargin=px(10);r.addView(w,sl);}   // on / off: a switch, as 플로팅's (점검 5단계)

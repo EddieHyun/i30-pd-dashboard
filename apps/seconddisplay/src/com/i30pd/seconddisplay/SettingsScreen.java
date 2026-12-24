@@ -107,6 +107,7 @@ final class SettingsScreen extends FrameLayout {
     private void build(){
         int w=getWidth()>0?getWidth():getResources().getDisplayMetrics().widthPixels,h=getHeight()>0?getHeight():getResources().getDisplayMetrics().heightPixels;
         land=w>=h;built=getWidth()>0;
+        com.veloster.vehicle.NewMarks.tick(-1,0,false,true,land||!list?com.veloster.vehicle.NewMarks.PHONE+group:-1,0);a.newSave.run();
         removeAllViews();pane=null;rows=null;sliding=false;
         setBackgroundColor(col(0xff000000|Sheet.COVER));
         int sl=0,st=0,sr=0;   // a notch or hole kept clear, as the page bar (Board.insets)
@@ -152,7 +153,7 @@ final class SettingsScreen extends FrameLayout {
             if(ORDER[o]<0){TextView h=look.label(HEADS[-1-ORDER[o]],13,Sheet.MUTED,true);h.setPadding(look.px(2),look.px(14),0,look.px(6));l.addView(h);continue;}
             final int g=ORDER[o];boolean on=land&&(g==group||g==SOUND&&group==ENGINE);
             LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);
-            TextView n=look.label(NAMES[g],17,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+            TextView n=look.label(NAMES[g],17,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);if(!on&&com.veloster.vehicle.NewMarks.cat(com.veloster.vehicle.NewMarks.PHONE+g)){c.addView(n,new LinearLayout.LayoutParams(-2,-2));c.addView(look.new Mark(),look.mk());c.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));}else c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
             TextView b=look.label("",11,Sheet.DARK_INK,true);b.setPadding(look.px(7),look.px(2),look.px(7),look.px(2));b.setVisibility(GONE);c.addView(b);badges[g]=b;
             if(!land)c.addView(look.label("›",20,Sheet.MUTED,true),new LinearLayout.LayoutParams(-2,-2){{leftMargin=look.px(8);}});
             c.setBackgroundDrawable(Sheet.press(new Cat(on),new Cat(true)));
@@ -218,6 +219,7 @@ final class SettingsScreen extends FrameLayout {
     private View row(String s,final int i){
         if(acts.get(i) instanceof Card)return ((Card)acts.get(i)).view(look);
         View.OnClickListener tap=acts.get(i)==null?null:new OnClickListener(){public void onClick(View v){Runnable r=i<acts.size()?acts.get(i):null;if(r!=null)r.run();}};
+        look.fresh=group==SOUND&&s.startsWith("엔진음 — ")&&com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,0);
         View v=look.row(s,tap,i==0);if(tap==null)v.setClickable(false);return v;
     }
     /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */

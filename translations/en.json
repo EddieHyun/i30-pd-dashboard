@@ -3458,5 +3458,11 @@
   "새 기록": "New best",
   "클러치 홀수 · 짝수": "Clutch odd · even",
   "DPF 재생 간격": "DPF regen interval",
-  "촉매 전 배기 온도": "Exhaust, pre-cat"
+  "촉매 전 배기 온도": "Exhaust, pre-cat",
+  "빨강": "Red",
+  "기준 파일 다름": "Base file differs",
+  "기준 파일 없음": "No base file",
+  "기준 파일 너무 큼": "Base file too large",
+  "기준 파일 읽기 실패": "Could not read the base file",
+  "설치 확인 실패 · 다른 파일": "Install check failed · another file"
 }

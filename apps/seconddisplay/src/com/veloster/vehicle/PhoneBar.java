@@ -154,10 +154,10 @@ public final class PhoneBar extends ClusterKit {
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
             if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,INK,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
             else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine fine dots (B)
-                for(int i=0;i<9;i++)dot(c,ccx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,in.listOn?INK:WHITE);}}
+                for(int i=0;i<9;i++)dot(c,ccx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,in.listOn?INK:WHITE);if(!in.listOn&&NewMarks.list())NewMarks.draw(c,p,mx+mw+1,t+2,1);}}
         if(wd[SET]>0){float gx=x[SET],gw=wd[SET],ccx=gx+gw/2;button(c,gx,t,gw,b-t,false);   // the dashboard header's gear (PitRenderer.gearButton)
             for(int i=0;i<8;i++){double a=i*Math.PI/4+Math.PI/8;line(c,ccx+(float)Math.cos(a)*7,cy+(float)Math.sin(a)*7,ccx+(float)Math.cos(a)*10,cy+(float)Math.sin(a)*10,2.6f,WHITE);}   // B: a thin ring gear
-            ring(c,ccx,cy,7,1.6f,WHITE);ring(c,ccx,cy,2.6f,1.6f,WHITE);}
+            ring(c,ccx,cy,7,1.6f,WHITE);ring(c,ccx,cy,2.6f,1.6f,WHITE);if(NewMarks.gear())NewMarks.draw(c,p,gx+gw+1,t+2,1);}
     }
     /** 지금 재생: the cover (a note when the phone has none) and the title over the artist, cut to the piece. */
     private void music(Canvas c,float l,float t,float w,float h){

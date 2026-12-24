@@ -568,6 +568,14 @@ public final class VehicleDash extends View implements Runnable {
         gauges=screen==ClusterPicker.GAUGES;graphs=screen==ClusterPicker.GRAPHS;cluster=screen==ClusterPicker.F1;
         symmetric=screen>ClusterPicker.F1;page=symmetric?ClusterPicker.page(screen):0;
     }
+    /** NEW 표시 (NewMarks): read at start, before this start writes its own settings: an order saved means this app ran here before. */
+    private void newLoad(SharedPreferences p,int[] savedOrder){
+        String s=null,prev=null;try{s=p.getString(NewMarks.KEY,null);}catch(ClassCastException e){s="";}try{prev=p.getString("news_seen",null);}catch(ClassCastException e){/* unknown */}
+        NewMarks.load(s,p.contains("cluster_order")||p.contains("news_seen"),prev,savedOrder,installedAt,(int)(System.currentTimeMillis()/86400000L),false);newSave.run();
+    }
+    private long installedAt;
+    /** Posted, not in the drawing; apply() writes the file on its own thread. */
+    private final Runnable newSave=new Runnable(){public void run(){if(!NewMarks.dirty)return;NewMarks.dirty=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(NewMarks.KEY,NewMarks.state()).apply();}};
     private void showCluster(){
         applyScreen();FloatPanel.screen=screen;
         if(ownView(screen)&&shownScreen!=screen&&shownScreen>=0&&!ownView(shownScreen))overlayBack=shownScreen;
@@ -584,7 +592,7 @@ public final class VehicleDash extends View implements Runnable {
         recordsAttach(a);   // 기록실
         maintAttach(a);
         try{android.content.pm.PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);renderer.appVersion=pi.versionName;
-            updated=pi.firstInstallTime!=pi.lastUpdateTime;}   // 업데이트 내역: installed over an older build, not a first install
+            updated=pi.firstInstallTime!=pi.lastUpdateTime;installedAt=pi.lastUpdateTime;}   // 업데이트 내역: installed over an older build, not a first install
         catch(Exception e){/* the status row shows no name */}
         {SharedPreferences tp=a.getSharedPreferences("pit_vehicle_ui",0);   // the tiles' picks (Tiles), -1 = default
          for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)
@@ -639,7 +647,7 @@ public final class VehicleDash extends View implements Runnable {
             int v=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);
             screen=ClusterPicker.has(v)?v:ClusterPicker.OVERVIEW;
             hidden=ClusterPicker.valid(ClusterPicker.mask(p.getInt("cluster_hidden",0),p.getInt("cluster_hidden_hi",0)));   // two ints: screens 0-31, then 32 and up
-            int[] savedOrder=parseOrder(p.getString("cluster_order",null));int ov=p.getInt("cluster_order_v",0);
+            int[] savedOrder=parseOrder(p.getString("cluster_order",null));newLoad(p,savedOrder);int ov=p.getInt("cluster_order_v",0);
             order=ClusterPicker.validOrder(savedOrder);
             // The order is saved on every screen change, so every install has one. Before v3 a new default replaced it once;
             // v3 -> v4 (정비 30) keeps the owner's order: 정비 after 택시 (a test build's WRC 30 -> 31, which this build drops).
@@ -653,10 +661,10 @@ public final class VehicleDash extends View implements Runnable {
             // The favourites line (2026-11-28): none saved = under the 7th screen switched on, of the order as it is now; a test
             // build's count may include its WRC (ClusterPicker.favOf)
             fav=p.contains("cluster_fav")?ClusterPicker.favOf(savedOrder,p.getInt("cluster_fav",ClusterPicker.FAV_DEFAULT)):ClusterPicker.defaultFav(order,hidden);
-            // A screen an update brings joins the end of the favourites once (upstream 447e5fe1). None saved (an install before
-            // this): every screen of this build counts as known, so only later screens join.
-            long known=p.getLong("cluster_known",ClusterPicker.ALL);
-            if((known|ClusterPicker.ALL)!=known||!p.contains("cluster_known")){
+            // A screen an update brings joins the end of the favourites once (upstream 447e5fe1), also from an install before
+            // cluster_known (ClusterPicker.known).
+            boolean hadKnown=p.contains("cluster_known");long known=ClusterPicker.known(hadKnown?Long.valueOf(p.getLong("cluster_known",0)):null,savedOrder);
+            if((known|ClusterPicker.ALL)!=known||!hadKnown){
                 int nf=ClusterPicker.joinNew(order,hidden,fav,known);
                 SharedPreferences.Editor ke=p.edit().putLong("cluster_known",known|ClusterPicker.ALL);
                 if(nf!=fav){fav=nf;ke.putString("cluster_order",orderCsv(order)).putInt("cluster_fav",fav);}
@@ -804,7 +812,8 @@ public final class VehicleDash extends View implements Runnable {
     }
     private static boolean backupRestore(android.content.Context c){
         try{java.util.Map<String,java.util.Map<String,Object>> all=SettingsBackup.values(SettingsBackup.read(backupFile()));if(all.isEmpty())return false;
-            PrefsSnap.put(c,all);
+            SharedPreferences ui=c.getSharedPreferences("pit_vehicle_ui",0);Object marks=ui.getAll().get(NewMarks.KEY);PrefsSnap.put(c,all);
+            if(marks instanceof String)ui.edit().putString(NewMarks.KEY,(String)marks).commit();   // this install's own: a new install has no NEW, old settings put back or not
             c.getSharedPreferences(SettingsBackup.PREFS,0).edit().putBoolean(SettingsBackup.ASKED,true).commit();return true;
         }catch(Exception e){android.util.Log.w("VehicleDash","settings backup not restored: "+e);return false;}
     }
@@ -1827,6 +1836,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(!fadeCapture)FloatPanel.dayNight(CarEngine.fresh(now)?CarEngine.state.samples:null,now);   // B 밤 (Look.sync): the car's day / night, once a second, as the floating window judges it
         if(!fadeCapture)fade.look(getWidth(),getHeight(),now,fadeOld);   // 테마, 모드 색 or the day / night changed: the old look fades out (Crossfade)
+        if(!fadeCapture){NewMarks.tick(screen,PitRenderer.look(screen),picker&&!editing,picker&&editing,settingsCat,hidden);if(NewMarks.dirty)post(newSave);}
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);
         if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);renderer.shiftSet=shiftTarget!=0;renderer.redSet=redline!=0;

@@ -678,6 +678,10 @@ public final class UiText {
         EN.put("기준","baseline");
         EN.put("기준 결과","Baseline run");
         EN.put("기준 다이노","Baseline dyno");
+        EN.put("기준 파일 너무 큼","Base file too large");
+        EN.put("기준 파일 다름","Base file differs");
+        EN.put("기준 파일 없음","No base file");
+        EN.put("기준 파일 읽기 실패","Could not read the base file");
         EN.put("기준 해제","Unpin");
         EN.put("기준에 맞추기","Match baseline");
         EN.put("기준으로","Pin as baseline");
@@ -1476,6 +1480,7 @@ public final class UiText {
         EN.put("빠름","Fast");
         EN.put("빠름: 소리가 덜 늦음 · 화면이 느려질 때 소리가 끊기면 보통으로","Fast: less sound delay · if the sound breaks up when the screen slows down, go back to Normal");
         EN.put("빨간 버튼 3초 누르면 삭제 · 떼면 취소","Hold the red button 3 s to remove · release to cancel");
+        EN.put("빨강","Red");
         EN.put("삐빅","Double beep");
         EN.put("삐빅 · 3번","Beep · 3 times");
         EN.put("삐빅 · 4번 빠르게","Beep · 4 quick");
@@ -1627,6 +1632,7 @@ public final class UiText {
         EN.put("설치 허용 필요","Install permission needed");
         EN.put("설치 화면 열기 실패","Can't open the installer");
         EN.put("설치 화면에서 [설치]","Press [Install] on the install screen");
+        EN.put("설치 확인 실패 · 다른 파일","Install check failed · another file");
         EN.put("설치된 앱과 서명 다름 · 설치기로 다시 설치","Signature differs from the installed app · reinstall with the installer");
         EN.put("설치됨","Installed");
         EN.put("설치하는 중…","Installing…");
