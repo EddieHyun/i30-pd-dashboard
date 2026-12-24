@@ -1,6 +1,8 @@
 package com.veloster.vehicle;
 
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 
 /**
@@ -13,10 +15,8 @@ public final class PerformanceRenderer extends PlateKit {
     /** The lap card (VehicleDash hit-tests it): bottom row, right. */
     public static final float LAP_L=380,LAP_T=339,LAP_R=788,LAP_B=468;
     private final LapTimer idle=new LapTimer();private LapTimer lap=idle;
-    private final PowerBand.Strip strip=new PowerBand.Strip();
     /** timer null (previews, the phone): an idle one, without the words that say to tap it. */
     public void draw(Canvas c,Telemetry.Sample[] samples,LapTimer timer,long time,VehicleProfile profile){lap=timer==null?idle:timer;frame(c,samples,null,null,profile,time,null);}
-    @Override void trim(){super.trim();strip.trim();}
     private boolean mt(){return prof.trans==VehicleProfile.Trans.MT;}
 
     @Override protected void ground(Canvas c){
@@ -98,31 +98,51 @@ public final class PerformanceRenderer extends PlateKit {
     private int temps(){return mt()?2:4;}
     private float step(){return mt()?112:84;}
     private float at(float rpm,float l,float rr){return l+(rr-l)*clamp(rpm/prof.maxRpm,0,1);}
+    // The RPM bar. Still: the track over the whole scale, the redline and the figures. Live: 토크 농담 and the cold limit laid on that track, then the lit part.
     private void rpmGround(Canvas c,float l,float t,float rr,float b,float rad,float num){
-        rr(c,l,t,rr,b,rad,trk);cut(c,at(prof.redline,l,rr),rr,l,t,rr,b,rad,mix(zone,trk,.38f));marks(c,rr,soft,0xffffffff,l,t,rr,b,num);
+        sh=null;match=false;cold=0;rr(c,l,t,rr,b,rad,trk);cut(c,at(prof.redline,l,rr),rr,l,t,rr,b,rad,mix(zone,trk,.38f));marks(c,rr,false,l,t,rr,b,num);
     }
-    private PowerCurve.Shade sh;   // RPM 바에 토크 농담, else null
-    private int shaded(){return mix(trk,bg,.6f);}
-    /** The scale inside the bar, up to x: a gap at each 500 rpm (the half ones short) and the thousands, each left of its gap, in ink
-     *  (0: by the shade's colour there) and from the redline on in hot. */
-    private void marks(Canvas c,float x,int ink,int hot,float l,float t,float rr,float b,float num){
+    private boolean match;private int cold;   // 6MT, clutch in: the blip is on a lower gear's rpm; the cold limit (0: none)
+    /** RPM 바에 토크 농담 (null: off) as this bar takes it: on the track and the accent of the plain bar, each bin the mean of the five round it and
+     *  run into the next, the lit part never under .58 of the accent. What is not learned yet leaves no hole, and no edge behind a figure
+     *  (the car, 12-24: a darker track, bins as they were). Made again when the shade, the colours or the place change. */
+    private PowerCurve.Shade sh,of,made;private LinearGradient on,off;private int key;
+    private void shade(PowerCurve.Shade s,float l,float rr){
+        if(s==null){sh=null;return;}
+        int k=((acc*31+trk)*31+(int)l)*31+(int)(prof.maxRpm+prof.redline);
+        if(s!=of||k!=key){of=s;key=k;made=new PowerCurve.Shade();int n=Math.min(PowerCurve.N,(int)((prof.redline-PowerCurve.LO)/PowerCurve.STEP));int[] a=new int[n],z=new int[n];float[] x=new float[n];
+            for(int i=0;i<n;i++){int m=0;for(int j=Math.max(0,i-2);j<Math.min(n,i+3);j++,m++){made.lit[i]+=1-.6f*(1-s.lit[j]);made.tint[i]+=s.tint[j];}
+                made.lit[i]/=m;made.tint[i]/=m;float q=PowerCurve.rpmOf(i);x[i]=q/prof.maxRpm;a[i]=PowerBand.lit(made,q,acc,trk);z[i]=PowerBand.unlit(made,q,trk,acc);}
+            on=new LinearGradient(l,0,rr,0,a,x,Shader.TileMode.CLAMP);off=new LinearGradient(l,0,rr,0,z,x,Shader.TileMode.CLAMP);}
+        sh=made;
+    }
+    /** A figure's ink at q rpm: on the lit part by its colour there (under the cold limit's veil too), else light. */
+    private int ink(float q,boolean lit){
+        boolean hot=q>=prof.redline&&!(match&&lit),veil=cold>0&&q>=cold;
+        if(!lit)return hot||veil?0xffffffff:sh!=null?fg:soft;
+        int g=hot?zone:match?GRN:sh==null?acc:PowerBand.lit(sh,Math.max(q,PowerCurve.rpmOf(0)),acc,trk);   // under the first bin (the 1): its colour, as the gradient
+        return veil?inkOn(mix(ColdRpm.AMBER,g,.35f)):hot?onZone():inkOn(g);
+    }
+    /** The scale inside the bar, up to x: a gap at each 500 rpm (the half ones short) and the thousands, each left of its gap. */
+    private void marks(Canvas c,float x,boolean lit,float l,float t,float rr,float b,float num){
         for(int i=1;i*500<prof.maxRpm;i++){float q=at(i*500,l,rr),w=i%2==0?1:.5f;if(q-w>x)break;rect(c,q-w,w==1?t:b-(b-t)*.3f,q+w,b,face);}
-        for(int k=1;k*1000<=prof.maxRpm;k++){if(digit(k,l,rr,num)-num*.7f>x)break;digit(c,k,k*1000>=prof.redline?hot:ink!=0?ink:inkOn(PowerBand.lit(sh,k*1000-num*.65f/(rr-l)*prof.maxRpm,acc,shaded())),l,t,rr,b,num);}
+        for(int k=1;k*1000<=prof.maxRpm;k++){if(digit(k,l,rr,num)-num*.7f>x)break;digit(c,k,ink(k*1000-num*.65f/(rr-l)*prof.maxRpm,lit),l,t,rr,b,num);}
     }
     /** Thousand k's right edge, and its figure there. */
     private float digit(int k,float l,float rr,float num){return at(k*1000,l,rr)-num*.35f;}
     private void digit(Canvas c,int k,int ink,float l,float t,float rr,float b,float num){firm=true;text(c,NumText.str((char)('0'+k)),digit(k,l,rr,num),(t+b)/2+num*.35f,num,ink,RIGHT,scale());firm=false;}
     private void rpmLive(Canvas c,float l,float t,float rr,float b,float rad,float num){
-        float rpm=v(0),x=at(rpm,l,rr),xr=at(prof.redline,l,rr);boolean match=RevMatch.matched(s,prof)>0;   // 6MT, clutch in: the blip is on a lower gear's rpm
-        sh=match?null:PowerBand.active(prof.redline);
-        if(sh!=null){int tk=shaded();cut(c,l,l+rad,l,t,rr,b,rad,tk);   // RPM 바에 토크 농담: the bar shaded by the learned torque, its round ends and the redline as ever
-            c.save();c.clipRect(l+rad,t,xr,b);strip.draw(c,sh,l,t,rr,b,prof.maxRpm,rpm,prof.redline,acc,tk,zone,zone);c.restore();marks(c,rr,soft,0xffffffff,l,t,rr,b,num);}
+        float rpm=v(0),x=at(rpm,l,rr),xr=at(prof.redline,l,rr);cold=ColdRpm.shown;float xc=cold>0?at(cold,l,rr):rr;
+        match=RevMatch.matched(s,prof)>0;shade(match?null:PowerBand.active(prof.redline),l,rr);
+        if(sh!=null){p.setShader(off);cut(c,l,xr,l,t,rr,b,rad,0xffffffff);p.setShader(null);}
+        cut(c,xc,rr,l,t,rr,b,rad,ColdRpm.TINT);if(sh!=null||cold>0)marks(c,rr,false,l,t,rr,b,num);
         if(rpm>0){
-            cut(c,l,match?x:Math.min(x,sh!=null?l+rad:xr),l,t,rr,b,rad,match?GRN:acc);if(!match)cut(c,xr,x,l,t,rr,b,rad,zone);
-            c.save();c.clipRect(l,t,x,b);marks(c,x,match?0xff06140a:sh!=null?0:onAcc(),match?0xff06140a:onZone(),l,t,rr,b,num);c.restore();
+            if(sh!=null)p.setShader(on);cut(c,l,match?x:Math.min(x,xr),l,t,rr,b,rad,sh!=null?0xffffffff:match?GRN:acc);p.setShader(null);
+            if(!match)cut(c,xr,x,l,t,rr,b,rad,zone);cut(c,xc,x,l,t,rr,b,rad,ColdRpm.TINT);
+            c.save();c.clipRect(l,t,x,b);marks(c,x,true,l,t,rr,b,num);c.restore();
             float q=digit((int)Math.ceil(rpm/1000),l,rr,num),h=x>q-num*.7f-3&&x<q+3?num*.35f+3:0;   // over a figure the needle leaves it free
             rect(c,x-1.5f,t-3,x+1.5f,(t+b)/2-h,fg);rect(c,x-1.5f,(t+b)/2+h,x+1.5f,b+3,fg);}
-        ColdRpm.hbar(c,l,t,rr,b,prof.maxRpm,4);
+        if(cold>0)rect(c,xc-1.5f,t-4,xc+1.5f,b+4,ColdRpm.AMBER);
     }
     private void gearGround(Canvas c,float l,float t,float rr,float b){rr(c,l,t,rr,b,Look.R_CARD,mix(dim,face,.45f));}
     private void gearLive(Canvas c,float l,float t,float rr,float b,float size){
