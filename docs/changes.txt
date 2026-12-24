@@ -1079,6 +1079,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.43] 2026-12-24
+모든 화면: 옆 카드보다 계기판을 먼저 크게 | All pages: the dash itself larger, before side cards
+가로: 8비트 · 아케이드 · 네온 드라이브를 화면 끝까지 | Sideways: 8-bit, Arcade, Neon Drive edge to edge
+세로: 잘리던 숫자 · 눈금 · 경고등 고침 | Upright: cut numbers, scales, warning lights fixed
+변속 알림: 빨간 테두리가 화면 전체에 | Shift alert: the red edge goes round the whole screen
+
 [phone 2.42] 2026-12-24
 음악 화면 세로: 큰 가사, 아래 버튼 다섯 개 | Music upright: large lyrics, buttons at the foot
 가사 없는 곡: 표지를 화면 폭까지 | No lyrics: cover as wide as the phone
