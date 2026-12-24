@@ -1296,11 +1296,13 @@ public final class VehicleDash extends View implements Runnable {
             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
     }
     private static final Telemetry.Sample[] FLOAT_Q=new Telemetry.Sample[Telemetry.LABELS.length];
+    private static final int[] BAT_Q={Telemetry.BAT_VOLTAGE,Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP,Telemetry.BAT_REF};
     /** Only the signals the floating window's n cells show, in an array indexed by signal that is reused (main thread only). */
     public static Telemetry.Sample[] floatSamples(int n){long now=SystemClock.elapsedRealtime();
         if(CarEngine.fresh(now))return CarEngine.state.samples;   // 데이터 엔진 4단계: the tick's snapshot (read only), not 3 × ~15 locked reads a window tick
         VehicleProfile prof=DATA.profile();   // the boot rush (no tick yet): the cells' own signals
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);if(FloatPanel.quad(sig))for(int w=0;w<4;w++){int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);}else if(sig==FloatPanel.DCT2){FLOAT_Q[Telemetry.CLUTCH_ODD]=DATA.sample(Telemetry.CLUTCH_ODD,now);FLOAT_Q[Telemetry.CLUTCH_EVEN]=DATA.sample(Telemetry.CLUTCH_EVEN,now);}   // both clutches in one cell
+            else if(sig==FloatPanel.BAT4){for(int s:BAT_Q)FLOAT_Q[s]=DATA.sample(s,now);}
             else if(sig>=0&&sig<FLOAT_Q.length)FLOAT_Q[sig]=DATA.sample(sig,now);}
         if(FloatPanel.powerStrip){FLOAT_Q[Telemetry.POWER]=DATA.sample(Telemetry.POWER,now);FLOAT_Q[Telemetry.TORQUE]=DATA.sample(Telemetry.TORQUE,now);}
         FLOAT_Q[0]=DATA.sample(0,now);FLOAT_Q[8]=DATA.sample(8,now);FLOAT_Q[Telemetry.GEAR_SELECTOR]=DATA.sample(Telemetry.GEAR_SELECTOR,now);FLOAT_Q[Telemetry.HEAD_LAMP]=DATA.sample(Telemetry.HEAD_LAMP,now);return FLOAT_Q;}   // rpm and gear: the pill, 단수 중심 and 변속등 머리 show them; the headlamp: the day/night fallback

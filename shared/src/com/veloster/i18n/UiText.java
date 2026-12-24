@@ -1290,6 +1290,7 @@ public final class UiText {
         EN.put("배터리 전압 낮음","Battery voltage low");
         EN.put("배터리 전압 높음","Battery voltage high");
         EN.put("배터리 전압 불안정","Battery voltage unstable");
+        EN.put("배터리 종합","Battery, all");
         EN.put("배터리 충전율","Battery charge");
         EN.put("배터리 통계 자동 정리","Auto-clear battery stats");
         EN.put("배터리(시스템) 전압 이상","Battery (system) voltage fault");

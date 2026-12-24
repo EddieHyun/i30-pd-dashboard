@@ -18,7 +18,7 @@ public final class FloatSettingsTest {
         check(Arrays.equals(FloatSettings.row("float_skin_day").names,FloatSkin.NAMES),"skins");
         check(FloatSettings.WHITE==FloatSkin.WHITE&&FloatSettings.row("float_skin_day").def==FloatSettings.WHITE,"the day look");
         SoundSettings.Row c=FloatSettings.row("float_cell_0");
-        int nc=FloatSettings.CALC.length+FloatPanel.TRAIN.length;   // the 계산 값, then the 파워트레인 칸
+        int nc=FloatSettings.CALC.length+FloatPanel.TRAIN.length+1;   // the 계산 값, then the 파워트레인 칸 and 배터리 종합
         check(c.vals.length==1+Telemetry.LABELS.length+4+nc&&c.vals[0]==-1,"cell choices: 자동, the short list, every other signal, four pseudo, the 계산 값");
         for(int i=0;i<FloatPanel.CHOICES.length;i++)check(c.vals[i+1]==FloatPanel.CHOICES[i]&&c.names[i+1].equals(FloatPanel.CHOICE_NAMES[i]),"cell "+i);
         for(int s=0;s<Telemetry.LABELS.length;s++)check(c.index(s)>0,"every signal the car's chooser offers is taken from the phone: "+s);
@@ -31,6 +31,7 @@ public final class FloatSettingsTest {
              check(s!=Telemetry.RETIRED_77,"no retired slot");}
          for(int s:new int[]{Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN})check(seen.contains(s)==Telemetry.DCT_LIFE_KNOWN,"DCT clutch life listed: "+s);
          check("78".equals(FloatPanel.valText(null,Telemetry.DCT_LIFE_ODD,77.778f))&&"—".equals(FloatPanel.valText(null,Telemetry.DCT_LIFE_ODD,Float.NaN)),"clutch life in a floating cell: whole percent");
+         check(seen.contains(FloatPanel.BAT4)&&FloatPanel.groupOf(FloatPanel.BAT4)==Tiles.groupOf(Telemetry.BAT_VOLTAGE),"배터리 종합 listed with the battery");
          for(int s:FloatSettings.CALC)check(seen.contains(s),"계산 값 listed: "+s);
          for(int s:new int[]{FloatPanel.READY,FloatPanel.SLIP2,FloatPanel.UPDN})check(seen.contains(s),"파워트레인 칸 listed on a 7DCT: "+s);
          check(!seen.contains(FloatPanel.MATCH),"no 레브 매칭 on a 7DCT");

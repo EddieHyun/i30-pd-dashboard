@@ -518,7 +518,7 @@ public final class PitRenderer {
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
     private int overviewKey(){
         int k=overviewShape(overviewLayout,profile);k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+ovPeakGen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
-        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;
+        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;k=k*31+(batFour()?batRef()?2:1:0);
         return k;
     }
     /** Its cards alone (place, size, style, title): the same number in every run, for the kept previews (screenKey) too. */
@@ -1142,6 +1142,7 @@ public final class PitRenderer {
     private String floatValue(int sig){
         if(FloatPanel.quad(sig))return samples==null?"—":FloatPanel.inline(samples,sig);
         if(FloatPanel.calc(sig)||FloatPanel.train(sig)){float v=FloatPanel.value(samples,sig);return Float.isNaN(v)?"—":FloatPanel.valText(samples,sig,v)+" "+FloatPanel.unit(sig);}   // 계산 값: the trip, the last corner / 0-100
+        if(sig==FloatPanel.BAT4)return floatValue(Telemetry.BAT_VOLTAGE)+" · "+floatValue(Telemetry.BAT_SOC);
         if(sig==FloatPanel.WX)return Wx.temp.isEmpty()?"—":UiText.t(Wx.name)+" "+Wx.temp;
         if(samples==null||sig<0||sig>=samples.length||samples[sig]==null||!samples[sig].valid)return "—";
         String u=Telemetry.UNITS[sig];return Tiles.text(sig,samples[sig].value)+(u==null||u.isEmpty()?"":" "+u);
@@ -2348,6 +2349,7 @@ public final class PitRenderer {
             if(ovEdit){if(lpP())editMarks(c,i,x,y,w,h);continue;}   // 편집: the name and the chips only (owner 12-21: values under the chips crowded them)
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
                 if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
+            else if(i==Telemetry.BAT_VOLTAGE&&o.style(i)==2&&batFour())batteryCard(c,x,y,w,h,sz);
             else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.name(i));
                 if(sz==OverviewLayout.S11)overviewCard(c,i,title,x,y,w,h);else bigCard(c,i,title,x,y,w,h,sz);}
         }
@@ -2491,6 +2493,38 @@ public final class PitRenderer {
         if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
         peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);   // the unit's line, at the right
         if(i==Telemetry.GRADE&&ok)GradeMark.draw(c,paint,x+w-10,y+85,24,Telemetry.displayValue(i,samples[i].value),T(BLUE));
+    }
+    // ---- 배터리 칸 (owner 12-24, "가"): the voltage card as a number carries the battery sensor's charge, current and temperature on a line under it ----
+    private static final int[] BAT={Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP};
+    private static final String[] BAT_KO={"충전율","전류","온도"},BAT_EN={"Charge","Current","Temp"},BAT_U={"%","A","°C"};
+    /** The sensor has been heard since the start (a short gap shows —). A car without one keeps the voltage's own card, and so does a card turned to its bar or arc. */
+    private boolean batFour(){return samples!=null&&samples.length>Telemetry.BAT_REF&&samples[Telemetry.BAT_SOC].seen;}
+    private boolean batRef(){return samples[Telemetry.BAT_REF].valid&&samples[Telemetry.BAT_REF].value>0;}
+    private static String batName(int k){return ("ko".equals(UiText.language())?BAT_KO:BAT_EN)[k];}
+    /** Reading k with its unit small after it; al: x is its left end (-1), middle (0) or right end (1). Returns its width. */
+    private float batVal(Canvas c,int k,String u,float x,float y,float size,int al){
+        String s=value(BAT[k]);float us=Math.max(11,size*.68f);
+        paint.setTypeface(light());paint.setTextSize(size);float w=NumText.width(s,paint);
+        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(us);float uw=widths.width(u,paint)+1;
+        float l=al<0?x:al>0?x-w-uw:x-(w+uw)/2;num(c,s,l,y,size,BLUE);text(c,u,l+w+1,y,us,MUTED,false);return w+uw;}
+    /** The voltage and its V, in the room of "00.00" always, so the V stays put. Returns the V's right end. */
+    private float batVolt(Canvas c,float x,float y,float size){
+        float dw=digitW.of(paint,size,light())[10],vw=4*dw+NumText.advance(paint,'.'),us=Math.max(12,size*.4f);
+        fittedNumber(c,value(Telemetry.BAT_VOLTAGE),x,y,size,vw+1,WHITE);text(c,"V",x+vw+3,y,us,MUTED,false);return x+vw+3+us*.7f;}
+    /** A bolt while charging, a down arrow while discharging, nothing at 0 A or without the reading: middle cx, foot b, h high. */
+    private void batMark(Canvas c,float cx,float b,float h){
+        Telemetry.Sample a=samples[Telemetry.BAT_CURRENT];if(!a.valid||a.value==0)return;BatteryMark.draw(c,paint,cx,b,h,a.value>0,a.value>0?T(BLUE):T(WHITE));}
+    private void batteryCard(Canvas c,float x,float y,float w,float h,int sz){
+        boolean big=sz==OverviewLayout.S22,wide=sz==OverviewLayout.S21,tall=sz==OverviewLayout.S12,one=!big&&!wide&&!tall;float l=x+10,r=x+w-10;
+        if(spP()){panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);float z=big?16:13,ty=y+(big?26:one?20:22);text(c,UiText.t("배터리"),l,ty,z,MUTED,false);
+            if(batRef()){String nt=UiText.t("충전율 참고");float ns=big?14:11;paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(ns);text(c,nt,r-widths.width(nt,paint),ty,ns,MUTED,false);}
+            for(int k=0;k<3&&!one;k++){if(wide)text(c,batName(k),l+(k==0?0:k==1?92:208),y+88,11,MUTED,false);else if(tall)text(c,batName(k),l,y+114+k*34,12,MUTED,false);else text(c,batName(k),l+(k==2?202:k*96),y+148,15,MUTED,false);}}
+        if(!lpP())return;
+        if(one){batVolt(c,l,y+58,35);batMark(c,r-7,y+58,22);
+            float a=l+batVal(c,0,"%",l,y+86,16,-1),b=r-batVal(c,2,"°",r,y+86,16,1);batVal(c,1,"A",(a+b)/2,y+86,16,0);return;}
+        if(wide){batMark(c,batVolt(c,l,y+63,44)+22,y+63,28);for(int k=0;k<3;k++)batVal(c,k,BAT_U[k],l+(k==0?79:k==1?198:282),y+88,17,1);}
+        else if(tall){batVolt(c,l,y+66,38);batMark(c,r-8,y+66,24);for(int k=0;k<3;k++)batVal(c,k,BAT_U[k],r,y+114+k*34,22,1);}
+        else{batMark(c,batVolt(c,l,y+96,66)+24,y+96,40);for(int k=0;k<3;k++)batVal(c,k,BAT_U[k],l+(k==2?202:k*96),y+180,26,-1);}
     }
     /** A value card larger than 1 x 1 (owner 12-13): the number larger and its gauge with the scale's ends, whatever the
      *  1 x 1 style. 2 x 1: the number at the left, a bar at the right; 1 x 2: the number on top, an arc under it; 2 x 2: a
